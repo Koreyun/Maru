@@ -1,0 +1,46 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The program is Maru.exe (the project and namespaces stay Couch.Shell); avares:// URIs use this name. -->
+    <AssemblyName>Maru</AssemblyName>
+    <RootNamespace>Couch.Shell</RootNamespace>
+    <!-- Maru's mark, the same file as the agent's (src/Couch.Agent/maru.ico). -->
+    <ApplicationIcon>..\Couch.Agent\maru.ico</ApplicationIcon>
+    <!-- Published (scripts/package.ps1) precompiled, so the start does not wait for the JIT:
+         Home's first frame 1.74 s -> 0.84 s from the process start, warm (docs/perf/README.md,
+         "Start-up"). Only `dotnet publish -r` reads it; builds and tests are unchanged. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The window icon: the agent's maru.ico, so there is one file. -->
+    <InternalsVisibleTo Include="Couch.Tests" />
+    <AvaloniaResource Include="..\Couch.Agent\maru.ico" Link="Assets\maru.ico" />
+    <!-- Wanted Sans (SIL OFL 1.1), subset to Latin, punctuation and 마루: the shell's typeface. -->
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="QRCoder" Version="1.8.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Couch.Core\Couch.Core.csproj" />
+    <ProjectReference Include="..\Couch.Platform.Windows\Couch.Platform.Windows.csproj" />
+    <ProjectReference Include="..\Couch.Library\Couch.Library.csproj" />
+    <ProjectReference Include="..\Couch.Media\Couch.Media.csproj" />
+    <!-- Read-only TV pieces for setup: the saved address and the wake command it previews. -->
+    <ProjectReference Include="..\Couch.Tv\Couch.Tv.csproj" />
+  </ItemGroup>
+</Project>

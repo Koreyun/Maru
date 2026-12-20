@@ -1,0 +1,232 @@
+<!--
+  The design system's styles: type defaults and scale, the one focus look, and the open/close
+  states. Included once in App.axaml after FluentTheme. Screens use the TextBlock classes below
+  and never set a font size, weight, colour or duration of their own.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Couch.Shell.Design.Controls"
+        xmlns:d="using:Couch.Shell.Design">
+
+  <!-- The one typeface, inherited by everything in every window. ":is", because a plain TopLevel
+       matches no Window (this rule did nothing, and all text was the Fluent theme's Inter). Size
+       and background are each window's and text class's own: some windows are see-through. -->
+  <Style Selector=":is(TopLevel)">
+    <Setter Property="FontFamily" Value="{DynamicResource CouchFont}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+
+  <!-- Type scale. Combine a size class with a colour class: <TextBlock Classes="caption secondary"/> -->
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeCaptionLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeCaptionWeight}" />
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="FontSize" Value="{DynamicResource TypeLabelSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeLabelLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeLabelWeight}" />
+    <Setter Property="LetterSpacing" Value="{DynamicResource TypeLabelTracking}" />
+  </Style>
+  <Style Selector="TextBlock.body">
+    <Setter Property="FontSize" Value="{DynamicResource TypeBodySize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeBodyLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeBodyWeight}" />
+  </Style>
+  <Style Selector="TextBlock.subtitle">
+    <Setter Property="FontSize" Value="{DynamicResource TypeSubtitleSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeSubtitleLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+    <Setter Property="LetterSpacing" Value="{DynamicResource TypeSubtitleTracking}" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="{DynamicResource TypeTitleSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeTitleLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeTitleWeight}" />
+    <Setter Property="LetterSpacing" Value="{DynamicResource TypeTitleTracking}" />
+    <!-- The big types' lines are shorter than Inter Bold's ascent plus descent: never clip to the
+         box, or a trimmed title loses the foot of its g and p. Width is kept by the layout, not a clip. -->
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="TextBlock.headline">
+    <Setter Property="FontSize" Value="{DynamicResource TypeHeadlineSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeHeadlineLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeHeadlineWeight}" />
+    <Setter Property="LetterSpacing" Value="{DynamicResource TypeHeadlineTracking}" />
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="TextBlock.display">
+    <Setter Property="FontSize" Value="{DynamicResource TypeDisplaySize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeDisplayLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeDisplayWeight}" />
+    <Setter Property="LetterSpacing" Value="{DynamicResource TypeDisplayTracking}" />
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <!-- Numbers that change in place (times, the clock, percentages, a download's progress):
+       tabular figures, so the line keeps its width as it counts. Combine with a size class. -->
+  <Style Selector="TextBlock.numeric">
+    <Setter Property="FontFeatures" Value="{DynamicResource TabularFigures}" />
+  </Style>
+  <Style Selector="TextBlock.secondary">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+  </Style>
+  <Style Selector="TextBlock.tertiary">
+    <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+  </Style>
+
+  <!--
+    THE FOCUS LOOK. One look for every focusable control: it lifts. It grows (1.08; rows 1.03),
+    its shadow deepens, it catches a specular highlight, and buttons, rows and keys turn paper.
+    Nothing else on screen moves. The lift and highlight use the FocusMove token (150 ms, spring); the fill and words the
+    FocusFill token (150 ms, eased: a colour never springs).
+    ".focus-preview" shows the look without focus, for the gallery.
+  -->
+  <!-- Never clipped to its own box: the lifted shadow falls well outside it. Clipped, only the bit
+       of shadow in the rounded corners showed, as a dark square around every focused pill and row
+       (seen on a TV, 2026-12-14). Tiles had this in their own themes already; now every pressable has it. -->
+  <Style Selector=":is(c|CouchPressable)">
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Rest}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform"
+                                       Duration="{x:Static d:CouchMotion.FocusMoveTime}"
+                                       Easing="{x:Static d:CouchMotion.FocusMoveEasing}" />
+        <!-- The fill and the words turn to the focus colours as the lift grows, never in one
+             frame (a white button popping on was the one hard cut left in a focus move). -->
+        <BrushTransition Property="Background"
+                         Duration="{x:Static d:CouchMotion.FocusFillTime}"
+                         Easing="{x:Static d:CouchMotion.FocusFillEasing}" />
+        <BrushTransition Property="Foreground"
+                         Duration="{x:Static d:CouchMotion.FocusFillTime}"
+                         Easing="{x:Static d:CouchMotion.FocusFillEasing}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector=":is(c|CouchPressable) /template/ Border#PART_Surface">
+    <Setter Property="Transitions">
+      <Transitions>
+        <!-- Eased, never the lift's spring: past its end the shadow's alpha ran below nothing. -->
+        <BoxShadowsTransition Property="BoxShadow"
+                              Duration="{x:Static d:CouchMotion.FocusFillTime}"
+                              Easing="{x:Static d:CouchMotion.FocusFillEasing}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector=":is(c|CouchPressable) /template/ Border#PART_Specular">
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <!-- Eased, never the lift's spring: an opacity past 1 draws it almost clear for a moment. -->
+        <DoubleTransition Property="Opacity"
+                          Duration="{x:Static d:CouchMotion.FocusFillTime}"
+                          Easing="{x:Static d:CouchMotion.FocusFillEasing}" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <!-- Class "still": its looks change at once (the player's panel, which is drawn into the video a
+       frame at a time: an answer to a press that fades in there reads as lag). No shadow either but the focused
+       control's: each blurred one costs 5 to 30 ms where it is drawn off screen at 4K. -->
+  <Style Selector=":is(c|CouchPressable).still, :is(c|CouchPressable).still /template/ Border#PART_Surface, :is(c|CouchPressable).still /template/ Border#PART_Specular">
+    <Setter Property="Transitions"><Transitions /></Setter>
+  </Style>
+  <Style Selector=":is(c|CouchPressable).still /template/ Border#PART_Surface, c|GlassPanel.still /template/ Border#PART_Shadow">
+    <Setter Property="BoxShadow" Value="none" />
+  </Style>
+
+  <Style Selector=":is(c|CouchPressable):focus-visible, :is(c|CouchPressable).focus-preview">
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Lift}" />
+    <Setter Property="ZIndex" Value="1" />
+  </Style>
+  <Style Selector=":is(c|CouchListRow):focus-visible, :is(c|CouchListRow).focus-preview">
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.WideLift}" />
+  </Style>
+  <Style Selector=":is(c|CouchPressable):focus-visible /template/ Border#PART_Surface, :is(c|CouchPressable).focus-preview /template/ Border#PART_Surface">
+    <Setter Property="BoxShadow" Value="{DynamicResource ShadowLift}" />
+  </Style>
+  <Style Selector=":is(c|CouchPressable):focus-visible /template/ Border#PART_Specular, :is(c|CouchPressable).focus-preview /template/ Border#PART_Specular">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <!-- A tile's focus ring fades in with the fill (its transition is set in CouchTile, reduced
+       motion's cross-fade included); while a tile has focus every other tile dims a little (the
+       window carries class tile-focus: CouchTile). -->
+  <Style Selector=":is(c|CouchTile):focus-visible /template/ Border#PART_Ring, :is(c|CouchTile).focus-preview /template/ Border#PART_Ring">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector=".tile-focus :is(c|CouchTile):not(:focus-visible):not(.focus-preview):not(.had-focus) /template/ Border#PART_Dim">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <!-- The chosen row of a side list (the settings group being shown) while focus is elsewhere. Before the focus look, so focus wins. -->
+  <Style Selector=":is(c|CouchListRow).selected">
+    <Setter Property="Background" Value="{DynamicResource BgControl}" />
+  </Style>
+  <Style Selector="c|CouchButton:focus-visible, c|CouchButton.focus-preview, :is(c|CouchListRow):focus-visible, :is(c|CouchListRow).focus-preview, c|CouchKey:focus-visible, c|CouchKey.focus-preview, c|CouchChip:focus-visible, c|CouchChip.focus-preview">
+    <Setter Property="Background" Value="{DynamicResource FocusFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnFocus}" />
+  </Style>
+
+  <!-- Toggle rows: the knob slides right and the track takes the accent when on. -->
+  <Style Selector="c|CouchToggleRow /template/ Border#PART_Knob">
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.KnobOff}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform"
+                                       Duration="{x:Static d:CouchMotion.FocusMoveTime}"
+                                       Easing="{x:Static d:CouchMotion.FocusMoveEasing}" />
+        <!-- Its colour turns with the track's under it, not in one step as it sets off. -->
+        <BrushTransition Property="Background"
+                         Duration="{x:Static d:CouchMotion.FocusFillTime}"
+                         Easing="{x:Static d:CouchMotion.FocusFillEasing}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="c|CouchToggleRow /template/ Border#PART_Track">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background"
+                         Duration="{x:Static d:CouchMotion.FocusFillTime}"
+                         Easing="{x:Static d:CouchMotion.FocusFillEasing}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="c|CouchToggleRow:on /template/ Border#PART_Knob">
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.KnobOn}" />
+    <Setter Property="Background" Value="{DynamicResource TextOnAccent}" />
+  </Style>
+  <Style Selector="c|CouchToggleRow:on /template/ Border#PART_Track">
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+  </Style>
+
+  <!-- Pressed: settles back towards rest for a moment. Disabled: text dims, never focusable. -->
+  <Style Selector=":is(c|CouchPressable):pressed">
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Rest}" />
+  </Style>
+  <!-- The press (A on the focused control, FocusFeedback.Press): it dips to PressScale for the
+       Press motion and lifts again, both on the lift's own FocusMove spring. -->
+  <Style Selector=":is(c|CouchPressable):focus-visible:pressing, :is(c|CouchPressable).focus-preview:pressing">
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Press}" />
+  </Style>
+  <Style Selector=":is(c|CouchPressable):disabled">
+    <Setter Property="Foreground" Value="{DynamicResource TextDisabled}" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+
+  <!-- Open and close: dialogs and toasts fade and grow in (transitions chosen in CouchSurface). -->
+  <Style Selector=":is(c|CouchSurface)">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Closed}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector=":is(c|CouchSurface):open">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Rest}" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <!-- The main action (Play) is a button like every other: only focus fills a control (one
+       focus, always). The accent marks it quietly, on its icon; on the paper fill the icon is ink
+       like its word (wood on paper is only 2.4:1). -->
+  <Style Selector="c|CouchButton.primary:not(.hero):not(:focus-visible):not(.focus-preview) PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+  </Style>
+</Styles>

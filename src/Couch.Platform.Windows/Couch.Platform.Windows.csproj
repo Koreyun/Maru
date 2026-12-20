@@ -1,0 +1,35 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Couch.Core\Couch.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.371">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <!-- WASAPI loopback capture and shared-mode output for the surround router (MIT; checked on nuget.org 2026-12-12). -->
+    <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
+    <!-- Windows' own voices for the Speaker sync page's spoken line (MIT, .NET; checked on nuget.org 2026-12-13). -->
+    <PackageReference Include="System.Speech" Version="10.0.15" />
+    <!-- Runs the voice split's model (DeepFilterNet3) on the processor (MIT; checked on nuget.org 2026-12-19). -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The voice split's model and its numbers, made by tools/voice-split; beside the program as models\. -->
+    <None Include="Models\voice-split.onnx;Models\voice-split.json" Condition="Exists('Models\voice-split.onnx')" Link="models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- SetupAPI structs differ by CPU; the app ships for 64-bit Windows. -->
+    <CsWin32PlatformTarget>x64</CsWin32PlatformTarget>
+  </PropertyGroup>
+
+</Project>

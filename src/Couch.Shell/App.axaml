@@ -1,0 +1,26 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Couch.Shell.App"
+             xmlns:design="using:Couch.Shell.Design"
+             RequestedThemeVariant="Dark">
+             <!-- Always dark: it is a TV in a living room. -->
+
+    <!-- The design system: tokens, icons and core controls (src/Couch.Shell/Design). -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <design:DesignResources />
+                <ResourceInclude Source="avares://Maru/Design/Icons.axaml" />
+                <ResourceInclude Source="avares://Maru/Design/Controls.axaml" />
+                <ResourceInclude Source="avares://Maru/Design/MediaControls.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Maru/Design/Theme.axaml" />
+        <StyleInclude Source="avares://Maru/Design/Floor.axaml" />
+        <StyleInclude Source="avares://Maru/Design/MediaTheme.axaml" />
+    </Application.Styles>
+</Application>

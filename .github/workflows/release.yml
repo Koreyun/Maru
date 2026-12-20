@@ -1,0 +1,45 @@
+# Builds the installer and publishes a GitHub release when a version tag is pushed.
+#
+#   git tag v1.0.0
+#   git push origin v1.0.0
+#
+# The tag must match <Version> in Directory.Build.props. A tag with a dash (v1.0.0-rc.1) is
+# published as a pre-release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore vpk (Velopack's packaging tool)
+        run: dotnet tool restore
+
+      - name: Fetch the previous release, so updates download only what changed
+        continue-on-error: true
+        run: dotnet vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token "${{ secrets.GITHUB_TOKEN }}" --outputDir artifacts/releases
+
+      - name: Build the installer
+        shell: powershell
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -Version $version
+
+      - name: Publish the release
+        shell: powershell
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $pre = if ($tag.Contains('-')) { '--pre' } else { '' }
+          dotnet vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --token "${{ secrets.GITHUB_TOKEN }}" --outputDir artifacts/releases --tag $tag --releaseName "Maru $($tag.TrimStart('v'))" --publish $pre

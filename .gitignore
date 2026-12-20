@@ -1,0 +1,24 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+*.binlog
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Keys and private build values: never committed (docs/ONLINE-KEYS.md)
+.env
+keys.txt
+keys.dat
+secrets.json
+Directory.Build.local.props
+
+# Windows
+Thumbs.db
+[Dd]esktop.ini

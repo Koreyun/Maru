@@ -1,0 +1,45 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Couch.Core\Couch.Core.csproj" />
+    <ProjectReference Include="..\Couch.Library\Couch.Library.csproj" />
+    <!-- The Ondol link reads the media library (OndolLinkHost). -->
+    <ProjectReference Include="..\Couch.Media\Couch.Media.csproj" />
+    <ProjectReference Include="..\Couch.Platform.Windows\Couch.Platform.Windows.csproj" />
+    <ProjectReference Include="..\Couch.Tv\Couch.Tv.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <!--
+    The agent runs all day, so the thread pool keeps up to 4 worker threads instead of retiring
+    one after 20 s idle and making a new one at the next burst. Each retired thread left a
+    thread handle and two events behind until a garbage collection, which an idle agent rarely
+    does: about 3 handles a minute while a shell was connected (docs/perf/idle.md). Measured on
+    a dry-run test tray: with this, the count stays flat. Switch it off by setting the value to 0
+    in maru-agent.runtimeconfig.json (or DOTNET_ThreadPool_ThreadsToKeepAlive=0); the agent logs
+    the value when it opens the pipe (ShellLink).
+  -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Threading.ThreadPool.ThreadsToKeepAlive" Value="4" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Windows Forms for the ported loading screen and the tray icon. -->
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>maru-agent</AssemblyName>
+    <RootNamespace>Couch.Agent</RootNamespace>
+    <!-- Maru's mark (Core Design/AppGlyph), drawn from it by a tester build; the Start menu shortcut shows it. -->
+    <ApplicationIcon>maru.ico</ApplicationIcon>
+    <!-- Published precompiled, like the shell (docs/perf/README.md, "Start-up"): the tray's first
+         start after install 1.26 s -> 0.73 s. Only `dotnet publish -r` reads it. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+</Project>

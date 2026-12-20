@@ -1,0 +1,235 @@
+﻿<!--
+  The media controls: progress bar, media tile (a tile with progress and a watched mark),
+  episode row and notice. Built from the tokens only (DesignResources.cs, "Media controls").
+  Their focus look is the shared one (Theme.axaml, plus MediaTheme.axaml for the row's
+  wide lift). Shown in the gallery's "Media" page.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:Couch.Shell.Design.Controls">
+
+  <ControlTheme x:Key="{x:Type c:CouchProgressBar}" TargetType="c:CouchProgressBar">
+    <Setter Property="Height" Value="{DynamicResource ProgressHeight}" />
+    <Setter Property="Track" Value="{DynamicResource ProgressTrack}" />
+    <Setter Property="Fill" Value="{DynamicResource Accent}" />
+    <Setter Property="Head" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchMediaTile}" TargetType="c:CouchMediaTile">
+    <!-- As CouchTile: the focus ring and the lift's shadow stand outside the tile, so it never clips them. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource TilePlaceholder}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Width" Value="{DynamicResource TileWidth}" />
+    <Setter Property="Height" Value="{DynamicResource TileHeight}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCover}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
+            <Panel>
+              <!-- No art: an ink card with the name and this short wood bar at its head (the sill's size). -->
+              <Border Name="PART_Mark" Background="{DynamicResource WoodBrush}" IsVisible="False"
+                      Width="{DynamicResource SillWidth}" Height="{DynamicResource SillHeight}" CornerRadius="{DynamicResource SillRadius}"
+                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource InsetTileMark}" />
+              <Image Name="PART_Art" Source="{TemplateBinding Source}" Stretch="UniformToFill" />
+              <!-- The tile's one caption (as CouchTile): the same place with art or without. -->
+              <Border Name="PART_Caption" VerticalAlignment="Bottom" Background="{DynamicResource CaptionScrim}"
+                      Padding="{DynamicResource PaddingTileCaption}">
+                <StackPanel>
+                  <c:CouchTitleText Name="PART_Title" Classes="subtitle" Text="{TemplateBinding Title}"
+                                    TextWrapping="Wrap" MaxLines="{DynamicResource TileCaptionMaxLines}" TextTrimming="WordEllipsis" />
+                  <TextBlock Name="PART_Subtitle" Classes="caption secondary numeric" Text="{TemplateBinding Subtitle}" TextTrimming="CharacterEllipsis"
+                             IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <c:CouchProgressBar Margin="{DynamicResource InsetActionsTop}"
+                                      Value="{Binding Progress, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=0, FallbackValue=0}"
+                                      IsVisible="{TemplateBinding Progress, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+              </Border>
+              <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource InsetBadge}"
+                      Width="{DynamicResource BadgeSize}" Height="{DynamicResource BadgeSize}"
+                      CornerRadius="{DynamicResource RadiusBadge}" Background="{DynamicResource Accent}"
+                      IsVisible="{TemplateBinding IsWatched}">
+                <PathIcon Data="{DynamicResource IconCheck}" Foreground="{DynamicResource TextOnAccent}"
+                          Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}" />
+              </Border>
+              <!-- An update waiting: the same badge, IconDownload. -->
+              <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource InsetBadge}"
+                      Width="{DynamicResource BadgeSize}" Height="{DynamicResource BadgeSize}"
+                      CornerRadius="{DynamicResource RadiusBadge}" Background="{DynamicResource Accent}"
+                      IsVisible="{TemplateBinding IsUpdatePending}">
+                <PathIcon Data="{DynamicResource IconDownload}" Foreground="{DynamicResource TextOnAccent}"
+                          Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}" />
+              </Border>
+              <!-- As CouchTile: dims a little while another tile has focus (T.Focus.UnfocusedTileDim). -->
+              <Border Name="PART_Dim" Background="{DynamicResource UnfocusedTileDim}" Opacity="0" IsHitTestVisible="False" />
+            </Panel>
+          </Border>
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <!-- As CouchTile: the thin white focus ring (T.Focus.TileRing*). Films, shows and
+               episodes had none, so focus was easy to lose on Watch (overnight sweep, 2026-12-14). -->
+          <Border Name="PART_Ring" Margin="{DynamicResource TileRingMargin}" BorderThickness="{DynamicResource TileRingThickness}"
+                  BorderBrush="{DynamicResource TileRing}" CornerRadius="{DynamicResource TileRingRadius}"
+                  Opacity="0" IsHitTestVisible="False" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.wide">
+      <Setter Property="Width" Value="{DynamicResource TileWideWidth}" />
+      <Setter Property="Height" Value="{DynamicResource TileWideHeight}" />
+    </Style>
+    <!-- A feature card (visual upgrade 5): Watch's Up next, two across. -->
+    <Style Selector="^.feature">
+      <Setter Property="Width" Value="{DynamicResource TileFeatureWidth}" />
+      <Setter Property="Height" Value="{DynamicResource TileFeatureHeight}" />
+    </Style>
+    <!-- A poster on a shelf (Watch's rows): clean art. The name is on the poster and in the page's
+         header, so it is typed only where there is no poster to carry it (class "words"); over the
+         art it stood on the poster's own. How far it has been watched stays. -->
+    <Style Selector="^.shelf">
+      <Setter Property="Width" Value="{DynamicResource TileShelfWidth}" />
+      <Setter Property="Height" Value="{DynamicResource TileShelfHeight}" />
+    </Style>
+    <Style Selector="^.shelf:not(.words) /template/ TextBlock#PART_Title, ^.shelf:not(.words) /template/ TextBlock#PART_Subtitle">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^.shelf /template/ Border#PART_Caption">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="^:placeholder /template/ Border#PART_Caption">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="^:placeholder /template/ TextBlock#PART_Title">
+      <Setter Property="MaxLines" Value="{DynamicResource TileTitleMaxLines}" />
+    </Style>
+    <Style Selector="^:placeholder:named:not(.action) /template/ Border#PART_Mark">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchEpisodeRow}" TargetType="c:CouchEpisodeRow">
+    <Setter Property="Background" Value="{DynamicResource BgRaised}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Height" Value="{DynamicResource EpisodeRowHeight}" />
+    <Setter Property="MaxWidth" Value="{DynamicResource EpisodeRowMaxWidth}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingEpisodeRow}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <!-- The covers' paper outline, close round the row. -->
+          <Border Name="PART_Ring" BorderThickness="{DynamicResource RowRingThickness}" BorderBrush="{DynamicResource TileRing}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" IsHitTestVisible="False" />
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="{TemplateBinding Padding}">
+            <Border Width="{DynamicResource EpisodeThumbWidth}" Height="{DynamicResource EpisodeThumbHeight}"
+                    CornerRadius="{DynamicResource RadiusCover}" ClipToBounds="True"
+                    Background="{DynamicResource TilePlaceholder}" Margin="{DynamicResource InsetThumbEnd}">
+              <Panel>
+                <!-- Hide spoilers: the code behind blurs this still while HidesSpoilers (Material.SpoilerBlur). -->
+                <Image Name="PART_Still" Source="{TemplateBinding Source}" Stretch="UniformToFill" />
+                <c:CouchProgressBar VerticalAlignment="Bottom" Margin="{DynamicResource InsetTileProgress}"
+                                    Value="{Binding Progress, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=0, FallbackValue=0}"
+                                    IsVisible="{TemplateBinding Progress, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </Panel>
+            </Border>
+            <!-- Three single lines: they fit the row's height at the largest text size too. -->
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Classes="subtitle" Text="{TemplateBinding Title}" Foreground="{TemplateBinding Foreground}"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="caption" Text="{TemplateBinding Details}" Foreground="{TemplateBinding Foreground}"
+                         Opacity="{DynamicResource SecondaryOpacity}" TextTrimming="CharacterEllipsis"
+                         IsVisible="{TemplateBinding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Classes="caption" Text="{TemplateBinding Overview}" Foreground="{TemplateBinding Foreground}"
+                         Opacity="{DynamicResource SecondaryOpacity}" TextTrimming="WordEllipsis"
+                         IsVisible="{TemplateBinding Overview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Border Grid.Column="2" VerticalAlignment="Center" Margin="{DynamicResource InsetValueStart}"
+                    Width="{DynamicResource BadgeSize}" Height="{DynamicResource BadgeSize}"
+                    CornerRadius="{DynamicResource RadiusBadge}" Background="{DynamicResource Accent}"
+                    IsVisible="{TemplateBinding IsWatched}">
+              <PathIcon Data="{DynamicResource IconCheck}" Foreground="{DynamicResource TextOnAccent}"
+                        Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}" />
+            </Border>
+          </Grid>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchNotice}" TargetType="c:CouchNotice">
+    <Setter Property="Width" Value="{DynamicResource DialogWidth}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Shadow" CornerRadius="{DynamicResource RadiusCard}" BoxShadow="{DynamicResource ShadowLift}" />
+          <c:FrostLayer Name="PART_Frost" CornerRadius="{DynamicResource RadiusCard}" Tint="{DynamicResource Glass}" />
+          <Border Name="PART_Surface"
+                  BorderBrush="{DynamicResource GlassEdge}" BorderThickness="{DynamicResource PanelEdge}"
+                  CornerRadius="{DynamicResource RadiusCard}"
+                  Padding="{DynamicResource PaddingDialog}">
+            <StackPanel Spacing="{DynamicResource SpaceL}">
+              <!-- The icon in its medallion: what the page is missing (the library, films, a
+                   search; Maru's mark otherwise), quiet on the control colour. An error: the alert in Error. -->
+              <Border Name="PART_Medallion" Width="{DynamicResource NoticeMedallionSize}" Height="{DynamicResource NoticeMedallionSize}"
+                      CornerRadius="{DynamicResource RadiusPill}" Background="{DynamicResource BgControl}" HorizontalAlignment="Left">
+                <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Foreground="{DynamicResource TextSecondary}"
+                          Width="{DynamicResource NoticeIconSize}" Height="{DynamicResource NoticeIconSize}" />
+              </Border>
+              <c:CouchSpinner Name="PART_Spinner" IsVisible="False" HorizontalAlignment="Left" />
+              <!-- The title and its sentence read as one block, SpaceS apart, as on the error card
+                   (CouchErrorView): a full SpaceL between them set the sentence adrift. -->
+              <StackPanel Spacing="{DynamicResource SpaceS}">
+                <TextBlock Classes="title" Text="{TemplateBinding Title}" TextWrapping="Wrap" />
+                <TextBlock Classes="body secondary" Text="{TemplateBinding Text}" TextWrapping="Wrap"
+                           IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+              <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Left"
+                                Margin="{DynamicResource InsetActionsTop}"
+                                IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Icon" Value="{DynamicResource IconMaru}" />
+    <Style Selector="^:error /template/ PathIcon#PART_Icon">
+      <Setter Property="Data" Value="{DynamicResource IconAlert}" />
+      <Setter Property="Foreground" Value="{DynamicResource Error}" />
+    </Style>
+    <!-- Busy: the spinner takes the icon's place (something is being looked for). -->
+    <Style Selector="^:busy /template/ Border#PART_Medallion">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:busy /template/ c|CouchSpinner#PART_Spinner">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <!-- Compact: no medallion, for a notice that stands beside something and must not be taller
+         than it (search's "Nothing found" beside the keyboard: with the medallion it pushed the
+         filter chips down as the results ran out). -->
+    <Style Selector="^.compact /template/ Border#PART_Medallion">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+
+  <!-- The busy spinner: a quiet track and a bright arc (Design/Controls/CouchSpinner.cs). -->
+  <ControlTheme x:Key="{x:Type c:CouchSpinner}" TargetType="c:CouchSpinner">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Track" Value="{DynamicResource TextDisabled}" />
+  </ControlTheme>
+</ResourceDictionary>

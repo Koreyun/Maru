@@ -1,0 +1,56 @@
+name: build
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+
+  # Builds the installer and update packages on every push to main, without publishing them,
+  # so a change that breaks packaging is caught early. Unsigned (SmartScreen warning) until
+  # there is a code-signing certificate; libmpv is never bundled here (docs/PACKAGING.md).
+  package:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: ./scripts/package.ps1 -Clean
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maru-installer
+          path: artifacts/releases/
+          retention-days: 14
+
+  # Optional, off for now: on a tag v1.2.3, build that version and attach the files to a GitHub
+  # release, which is the feed an UpdateSource of https://github.com/<owner>/<repo> reads.
+  # Uses only the built-in GITHUB_TOKEN (no secrets to add). Uncomment once the repository is
+  # on GitHub; see docs/PACKAGING.md.
+  #
+  # release:
+  #   if: startsWith(github.ref, 'refs/tags/v')
+  #   needs: build
+  #   runs-on: windows-latest
+  #   permissions:
+  #     contents: write
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-dotnet@v4
+  #       with:
+  #         dotnet-version: '10.0.x'
+  #     - run: dotnet tool restore
+  #     # The previous release, so vpk can make a delta package (fails harmlessly on the first one).
+  #     - run: dotnet vpk download github --repoUrl https://github.com/${{ github.repository }} -o artifacts/releases
+  #       continue-on-error: true
+  #     - run: ./scripts/package.ps1 -Version ("${{ github.ref_name }}".TrimStart('v'))
+  #       shell: pwsh
+  #     - run: dotnet vpk upload github --repoUrl https://github.com/${{ github.repository }} -o artifacts/releases --publish --releaseName "Maru ${{ github.ref_name }}" --tag ${{ github.ref_name }} --token ${{ secrets.GITHUB_TOKEN }}

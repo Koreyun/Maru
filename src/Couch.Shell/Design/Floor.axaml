@@ -1,0 +1,193 @@
+<!--
+  "Floor, lamplight" (DESIGN.md): the covers that stand on a floor (Controls/FloorShelf.cs), the
+  sill under a focused pill, and the pills that are paper at rest. After Theme.axaml and before
+  MediaTheme.axaml's edge bump, which has to win over every lift.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Couch.Shell.Design.Controls"
+        xmlns:d="using:Couch.Shell.Design">
+
+  <!-- The type of the floor's words: the risen cover's name, and the shelves' names. -->
+  <Style Selector="TextBlock.floor-name, TextBlock.shelf-name">
+    <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeCaptionLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+  </Style>
+
+  <Style Selector="TextBlock.corner-clock">
+    <Setter Property="FontSize" Value="{DynamicResource ClockSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeCaptionLineHeight}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+
+  <!-- A dock card's name, and the volume's number. -->
+  <Style Selector="TextBlock.caption.strong">
+    <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+  </Style>
+  <Style Selector="TextBlock.dock-number">
+    <Setter Property="FontSize" Value="{DynamicResource TypeTitleSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeTitleLineHeight}" />
+    <Setter Property="Margin" Value="{DynamicResource DockNumberMargin}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeTitleWeight}" />
+  </Style>
+
+  <!-- The sill: a short wood bar under the focused pill. It fades in with the fill. -->
+  <Style Selector=":is(c|CouchPressable) /template/ Border#PART_Sill">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="{x:Static d:CouchMotion.FocusFillTime}" Easing="{x:Static d:CouchMotion.FocusFillEasing}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector=":is(c|CouchPressable):focus-visible /template/ Border#PART_Sill, :is(c|CouchPressable).focus-preview /template/ Border#PART_Sill">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <!-- The player's panel is drawn into the video a frame at a time (Theme.axaml, class still): the sill changes at once there too. -->
+  <Style Selector=":is(c|CouchPressable).still /template/ Border#PART_Sill">
+    <Setter Property="Transitions"><Transitions /></Setter>
+  </Style>
+
+  <!-- The page's one main button (Home's Play, a game's Play; class "hero") is paper at rest, and
+       gives the paper up while a button beside it has focus: one paper pill at a time. -->
+  <Style Selector="c|CouchButton.hero">
+    <Setter Property="Background" Value="{DynamicResource FocusFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnFocus}" />
+  </Style>
+  <Style Selector="Panel:focus-within > c|CouchButton.hero:not(:focus-visible)">
+    <Setter Property="Background" Value="{DynamicResource PillRest}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <!-- Pills side by side under a name are as wide as their words. -->
+  <Style Selector="StackPanel.hero-buttons > c|CouchButton">
+    <Setter Property="MinWidth" Value="0" />
+  </Style>
+  <!-- A pill that holds one icon (Home's "+") is a circle. -->
+  <Style Selector="c|CouchButton.round">
+    <Setter Property="Width" Value="{DynamicResource ButtonHeight}" />
+    <Setter Property="MinWidth" Value="{DynamicResource ButtonHeight}" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <!-- The same for what stands over the buttons (Music's seek bar): while it has focus, the main button gives the paper up. -->
+  <Style Selector="StackPanel.hero-area:focus-within c|CouchButton.hero:not(:focus-visible)">
+    <Setter Property="Background" Value="{DynamicResource PillRest}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <!-- A level that stands free on the page (Music's seek bar): no box until it has focus, its bar in wood as the quick menu's volume. -->
+  <Style Selector="c|CouchSliderRow.bare:not(:focus-visible):not(.focus-preview)">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="c|CouchSliderRow.bare /template/ c|CouchProgressBar">
+    <Setter Property="Fill" Value="{DynamicResource WoodBrush}" />
+  </Style>
+  <!-- A small pill in a line of a list (Find beside a controller): a view chip's height and type. The
+       lines stand closer than the sill needs, so paper and the lift alone are its focus. -->
+  <Style Selector="c|CouchButton.small">
+    <Setter Property="MinHeight" Value="{DynamicResource ViewChipHeight}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingChip}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
+  </Style>
+  <Style Selector="c|CouchButton.small /template/ Border#PART_Sill">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <!-- A round button that is switched on (shuffle, repeat): its icon in wood, as a switch's track is. -->
+  <Style Selector="c|CouchButton.round.on:not(:focus-visible)">
+    <Setter Property="Foreground" Value="{DynamicResource WoodBrush}" />
+  </Style>
+  <!-- A view chip (class "view": Games' Recently played, A to Z...): the view in use is the paper one, the same rule. -->
+  <Style Selector="c|CouchChip.view">
+    <Setter Property="Height" Value="{DynamicResource ViewChipHeight}" />
+    <Setter Property="Background" Value="{DynamicResource ChipRest}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+  </Style>
+  <Style Selector="c|CouchChip.view /template/ PathIcon#PART_Check">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="c|CouchChip.view:selected">
+    <Setter Property="Background" Value="{DynamicResource FocusFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnFocus}" />
+  </Style>
+  <Style Selector="Panel:focus-within > c|CouchChip.view:selected:not(:focus-visible)">
+    <Setter Property="Background" Value="{DynamicResource SelectedFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="c|CouchChip.view:focus-visible, c|CouchChip.view.focus-preview">
+    <Setter Property="Background" Value="{DynamicResource FocusFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnFocus}" />
+  </Style>
+
+  <!-- A cover on a floor. It stands on its bottom edge and grows from its bottom left corner; the
+       risen one (class "current": the one with focus, or the last that had it) is outlined in
+       paper while it has focus. Its name is under the floor, so none is typed over the art; a
+       cover with no art says its own. -->
+  <Style Selector=":is(c|CouchTile).floor">
+    <Setter Property="RenderTransformOrigin" Value="0%,100%" />
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Rest}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor /template/ Border#PART_Caption">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingFloorCaption}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor:not(:placeholder) /template/ Border#PART_Caption">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <!-- An app: its icon or letter, and its name under it. -->
+  <Style Selector="c|CouchAppTile.floor /template/ Border#PART_Caption">
+    <Setter Property="Padding" Value="{DynamicResource PaddingFloorAppCaption}" />
+  </Style>
+  <Style Selector="c|CouchAppTile.floor /template/ TextBlock#PART_Title">
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+  <!-- Partly watched: the caption stays for its progress line alone. -->
+  <Style Selector=":is(c|CouchTile).floor.progress:not(:placeholder) /template/ Border#PART_Caption">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor.progress:not(:placeholder) /template/ TextBlock#PART_Title, :is(c|CouchTile).floor /template/ TextBlock#PART_Subtitle">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor /template/ TextBlock#PART_Title">
+    <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
+    <Setter Property="LineHeight" Value="{DynamicResource TypeCaptionLineHeight}" />
+    <Setter Property="MaxLines" Value="{DynamicResource FloorTitleMaxLines}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor /template/ Border#PART_Specular">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+
+  <Style Selector=":is(c|CouchTile).floor.tall.current, :is(c|CouchTile).floor.tall:focus-visible">
+    <Setter Property="RenderTransform" Value="{x:Static d:FloorMotion.HomeRise}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FloorRadiusTall}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor.low.current, :is(c|CouchTile).floor.low:focus-visible">
+    <Setter Property="RenderTransform" Value="{x:Static d:FloorMotion.ShelfRise}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FloorRadiusLow}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor.tall:focus-visible:pressing">
+    <Setter Property="RenderTransform" Value="{x:Static d:FloorMotion.HomePress}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor.low:focus-visible:pressing">
+    <Setter Property="RenderTransform" Value="{x:Static d:FloorMotion.ShelfPress}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor.tall.current /template/ Border#PART_Surface">
+    <Setter Property="BoxShadow" Value="{DynamicResource FloorShadowTall}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor.low.current /template/ Border#PART_Surface">
+    <Setter Property="BoxShadow" Value="{DynamicResource FloorShadowLow}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor /template/ Border#PART_Ring">
+    <Setter Property="BorderBrush" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor.tall /template/ Border#PART_Ring">
+    <Setter Property="BorderThickness" Value="{DynamicResource FloorOutlineTall}" />
+    <Setter Property="Margin" Value="{DynamicResource FloorOutlineMarginTall}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FloorOutlineRadiusTall}" />
+  </Style>
+  <Style Selector=":is(c|CouchTile).floor.low /template/ Border#PART_Ring">
+    <Setter Property="BorderThickness" Value="{DynamicResource FloorOutlineLow}" />
+    <Setter Property="Margin" Value="{DynamicResource FloorOutlineMarginLow}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FloorOutlineRadiusLow}" />
+  </Style>
+</Styles>

@@ -1,0 +1,1102 @@
+<!--
+  The core controls, each built once from the tokens (DesignResources.cs). Their focus look and
+  state changes are not here: they are in Theme.axaml, the same for every control.
+  Every template has a PART_Surface (what lifts and casts the shadow) and a PART_Specular
+  (the highlight a focused surface catches).
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:Couch.Shell.Design.Controls">
+
+  <ControlTheme x:Key="{x:Type c:CouchButton}" TargetType="c:CouchButton">
+    <Setter Property="Background" Value="{DynamicResource PillRest}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeSubtitleSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingButton}" />
+    <Setter Property="MinHeight" Value="{DynamicResource ButtonHeight}" />
+    <Setter Property="MinWidth" Value="{DynamicResource ButtonMinWidth}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusPill}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <!-- The sill: the short wood bar under the focused pill (Floor.axaml). -->
+          <Border Name="PART_Sill" Background="{DynamicResource WoodBrush}" Width="{DynamicResource SillWidth}" Height="{DynamicResource SillHeight}"
+                  CornerRadius="{DynamicResource SillRadius}" Margin="{DynamicResource SillMargin}"
+                  HorizontalAlignment="Center" VerticalAlignment="Bottom" Opacity="0" IsHitTestVisible="False" />
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Padding="{TemplateBinding Padding}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+      <!-- An icon-only button (class "icon": play, pause, next in Now playing): square, as tall as
+         a button, its glyph centred. A word belongs on a button of its own; this is for glyphs. -->
+    <Style Selector="^.icon">
+      <Setter Property="MinWidth" Value="{DynamicResource ButtonHeight}" />
+      <Setter Property="Width" Value="{DynamicResource ButtonHeight}" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchKey}" TargetType="c:CouchKey">
+    <Setter Property="Background" Value="{DynamicResource BgControl}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeSubtitleSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeBodyWeight}" />
+    <Setter Property="Width" Value="{DynamicResource KeySize}" />
+    <Setter Property="Height" Value="{DynamicResource KeySize}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCover}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.wide">
+      <Setter Property="Width" Value="{DynamicResource KeyWideWidth}" />
+      <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
+      <Setter Property="FontWeight" Value="{DynamicResource TypeCaptionWeight}" />
+    </Style>
+    <!-- The keyboard's action key (Done): the accent on its word, never as a fill (one focus only). -->
+    <Style Selector="^.action">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+    </Style>
+    <!-- Shift while the next letter will be a capital. -->
+    <Style Selector="^.shifted">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchChip}" TargetType="c:CouchChip">
+    <Setter Property="Background" Value="{DynamicResource PillRest}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+    <Setter Property="Height" Value="{DynamicResource ChipHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingChip}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusPill}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <!-- The sill: the short wood bar under the focused pill (Floor.axaml). -->
+          <Border Name="PART_Sill" Background="{DynamicResource WoodBrush}" Width="{DynamicResource SillWidth}" Height="{DynamicResource SillHeight}"
+                  CornerRadius="{DynamicResource SillRadius}" Margin="{DynamicResource SillMargin}"
+                  HorizontalAlignment="Center" VerticalAlignment="Bottom" Opacity="0" IsVisible="False" IsHitTestVisible="False" />
+          <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+            <PathIcon Name="PART_Check" Data="{DynamicResource IconCheck}" Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource ChevronSize}" Height="{DynamicResource ChevronSize}"
+                      Margin="{DynamicResource InsetChipIcon}" IsVisible="{TemplateBinding IsSelected}" />
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.view /template/ Border#PART_Sill">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <!-- Selected is not focused: a lighter neutral fill and an accent check, never an accent fill
+         (only focus fills a control white). -->
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{DynamicResource SelectedFill}" />
+    </Style>
+    <Style Selector="^:selected /template/ PathIcon#PART_Check">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <!-- A tab (class "tab", the player's Info, Audio, Subtitles, Speed): the selected fill only, no
+         check, so it never competes with the check on the item in use below it. -->
+    <Style Selector="^.tab /template/ PathIcon#PART_Check">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchTextField}" TargetType="c:CouchTextField">
+    <Setter Property="Background" Value="{DynamicResource BgRaised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GlassEdge}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeSubtitleSize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+    <Setter Property="Height" Value="{DynamicResource ButtonHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingTextField}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+          <!-- The text takes what it needs of the room left; when it is longer, its end and the caret stay in view. -->
+          <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <PathIcon Grid.Column="0" Data="{TemplateBinding Icon}" Foreground="{DynamicResource TextSecondary}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      Margin="{DynamicResource InsetIconEnd}"
+                      IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <DockPanel Grid.Column="1">
+            <DockPanel DockPanel.Dock="Left">
+            <Border DockPanel.Dock="Right" Background="{DynamicResource Accent}" Width="{DynamicResource CaretWidth}"
+                    Height="{DynamicResource CaretHeight}" Margin="{DynamicResource InsetCaret}" VerticalAlignment="Center" />
+            <TextBlock Text="{TemplateBinding Text}" Foreground="{TemplateBinding Foreground}"
+                       VerticalAlignment="Center" TextTrimming="LeadingCharacterEllipsis" />
+            </DockPanel>
+            <Panel>
+            <TextBlock Text="{TemplateBinding Placeholder}" Foreground="{DynamicResource TextTertiary}"
+                       VerticalAlignment="Center" FontWeight="{DynamicResource TypeBodyWeight}" TextTrimming="CharacterEllipsis"
+                       Margin="{DynamicResource InsetCaret}"
+                       IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+            <TextBlock Text="{TemplateBinding AfterCaret}" Foreground="{TemplateBinding Foreground}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </Panel>
+            </DockPanel>
+            <TextBlock Grid.Column="2" Text="{TemplateBinding Hint}" Foreground="{DynamicResource TextTertiary}"
+                       FontSize="{DynamicResource TypeCaptionSize}" FontWeight="{DynamicResource TypeCaptionWeight}"
+                       VerticalAlignment="Center" Margin="{DynamicResource InsetValueStart}" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchTile}" TargetType="c:CouchTile">
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource TilePlaceholder}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Width" Value="{DynamicResource TileWidth}" />
+    <Setter Property="Height" Value="{DynamicResource TileHeight}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCover}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
+              <Panel>
+                <!-- No art: an ink card with the name and this short wood bar at its head (the sill's size). -->
+                <Border Name="PART_Mark" Background="{DynamicResource WoodBrush}" IsVisible="False"
+                        Width="{DynamicResource SillWidth}" Height="{DynamicResource SillHeight}" CornerRadius="{DynamicResource SillRadius}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource InsetTileMark}" />
+                <Image Name="PART_Art" Source="{TemplateBinding Source}" Stretch="UniformToFill" />
+                <!-- The title's logo over clean art (CouchTile.Logo): bottom left on a soft fade,
+                     in place of the typed name, as the Apple TV app sets its tiles. -->
+                <Border Name="PART_LogoFade" Background="{DynamicResource TileLogoScrim}" IsVisible="False" />
+                <Image Name="PART_Logo" Source="{TemplateBinding Logo}" Stretch="Uniform" IsVisible="False"
+                       HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="{DynamicResource InsetTileLogo}"
+                       MaxWidth="{DynamicResource TileLogoMaxWidth}" MaxHeight="{DynamicResource TileLogoMaxHeight}" />
+                <!-- An action tile's icon (Surprise me's dice): large, top left, in the caption's inset. -->
+                <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Foreground="{TemplateBinding Foreground}"
+                          Width="{DynamicResource IconLargeSize}" Height="{DynamicResource IconLargeSize}"
+                          HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource InsetTileIcon}"
+                          IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <!-- One caption in one place, art or not: the title on up to
+                     two lines over the art's scrim, three on the placeholder, and the subtitle (play
+                     time, year) under it either way. The title never ends on a lone ellipsis. -->
+                <Border Name="PART_Caption" VerticalAlignment="Bottom" Background="{DynamicResource CaptionScrim}"
+                        Padding="{DynamicResource PaddingTileCaption}">
+                  <Grid RowDefinitions="Auto,*">
+                    <c:CouchTitleText Name="PART_Title" Classes="subtitle" Text="{TemplateBinding Title}"
+                                      TextWrapping="Wrap" MaxLines="{DynamicResource TileCaptionMaxLines}" TextTrimming="WordEllipsis" />
+                    <TextBlock Name="PART_Subtitle" Grid.Row="1" Classes="caption secondary numeric" Text="{TemplateBinding Subtitle}" TextTrimming="CharacterEllipsis"
+                               IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </Grid>
+                </Border>
+                <!-- While another tile has focus this one dims a little (T.Focus.UnfocusedTileDim; class tile-focus on the window). -->
+                <Border Name="PART_Dim" Background="{DynamicResource UnfocusedTileDim}" Opacity="0" IsHitTestVisible="False" />
+              </Panel>
+          </Border>
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <!-- The focus ring: thin, white, standing off the edge (T.Focus.TileRing*); none in high contrast. -->
+          <Border Name="PART_Ring" Margin="{DynamicResource TileRingMargin}" BorderThickness="{DynamicResource TileRingThickness}"
+                  BorderBrush="{DynamicResource TileRing}" CornerRadius="{DynamicResource TileRingRadius}"
+                  Opacity="0" IsHitTestVisible="False" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.wide">
+      <Setter Property="Width" Value="{DynamicResource TileWideWidth}" />
+      <Setter Property="Height" Value="{DynamicResource TileWideHeight}" />
+    </Style>
+    <!-- An action tile (Surprise me): not a game, so not the no-art placeholder: the accent-tinted gradient and its icon. -->
+    <Style Selector="^.action">
+      <Setter Property="Background" Value="{DynamicResource TileAction}" />
+    </Style>
+    <!-- A game you own that is not installed: the art dimmed, the words as ever. -->
+    <Style Selector="^.dimmed /template/ Image#PART_Art">
+      <Setter Property="Opacity" Value="{DynamicResource NotInstalledArt}" />
+    </Style>
+    <!-- No art (yet): the placeholder gradient needs no scrim, and the title may take a third line. -->
+    <Style Selector="^:placeholder /template/ Border#PART_Caption">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="^:placeholder /template/ TextBlock#PART_Title">
+      <Setter Property="MaxLines" Value="{DynamicResource TileTitleMaxLines}" />
+    </Style>
+    <Style Selector="^:placeholder:named:not(.action) /template/ Border#PART_Mark">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <!-- A designed cover (no art, not an action): the two-toned hue and the name set Bold, in
+         the caption's one place, like a printed cover. -->
+    <Style Selector="^:placeholder:not(.action) /template/ TextBlock#PART_Title">
+      <Setter Property="FontWeight" Value="{DynamicResource TypeTitleWeight}" />
+    </Style>
+
+    <!-- Clean art (visual upgrade 2): a tile whose art carries the name (class "poster": store
+         covers) or that has the title's logo (:logo) shows no typed name or dark band at rest.
+         The name and the line under it come up only on the focused tile. -->
+    <Style Selector="^:logo /template/ Border#PART_LogoFade, ^:logo /template/ Image#PART_Logo">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:logo /template/ TextBlock#PART_Title">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:logo /template/ Border#PART_Caption">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="{DynamicResource PaddingTileCaptionUnderLogo}" />
+    </Style>
+    <Style Selector="^.poster:not(:placeholder) /template/ Border#PART_Caption, ^:logo /template/ TextBlock#PART_Subtitle">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^.poster:not(:placeholder):focus-visible /template/ Border#PART_Caption, ^.poster:not(:placeholder).focus-preview /template/ Border#PART_Caption, ^:logo:focus-visible /template/ TextBlock#PART_Subtitle, ^:logo.focus-preview /template/ TextBlock#PART_Subtitle">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A web app's tile (Core AppTileLook): the wide tile, the site's colour as a wash (set by the
+       control), its icon on a light plate or its letter, centred above the one caption. -->
+  <ControlTheme x:Key="{x:Type c:CouchAppTile}" TargetType="c:CouchAppTile">
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource TilePlaceholder}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Width" Value="{DynamicResource TileWideWidth}" />
+    <Setter Property="Height" Value="{DynamicResource TileWideHeight}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCover}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
+            <!-- The icon or letter takes the room the caption leaves, and only ever shrinks into it
+                 (larger text sizes make the caption taller), so it never runs into the words. -->
+            <Grid RowDefinitions="*,Auto">
+              <Viewbox StretchDirection="DownOnly" Margin="{DynamicResource InsetAppIcon}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       IsVisible="{TemplateBinding Glyph, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Border Name="PART_Plate" Width="{DynamicResource AppIconPlate}" Height="{DynamicResource AppIconPlate}"
+                        CornerRadius="{DynamicResource RadiusAppIconPlate}" Background="{DynamicResource AppIconPlateFill}">
+                  <Image Source="{TemplateBinding Glyph}" Width="{DynamicResource AppIconSize}" Height="{DynamicResource AppIconSize}"
+                         Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+              </Viewbox>
+              <!-- The letter is a mark, not words to read: one size at every text size (AppTileLook.MonogramSize). -->
+              <TextBlock Name="PART_Monogram" Text="{TemplateBinding Monogram}" Margin="{DynamicResource InsetAppIcon}"
+                         FontSize="{DynamicResource AppMonogramSize}" LineHeight="{DynamicResource AppMonogramLineHeight}"
+                         FontWeight="Bold" Foreground="{TemplateBinding Foreground}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsVisible="{TemplateBinding Glyph, Converter={x:Static ObjectConverters.IsNull}}" />
+              <Border Name="PART_Caption" Grid.Row="1" Padding="{DynamicResource PaddingAppTileCaption}">
+                <StackPanel>
+                  <c:CouchTitleText Name="PART_Title" Classes="subtitle" Text="{TemplateBinding Title}"
+                                    TextWrapping="Wrap" MaxLines="{DynamicResource TileCaptionMaxLines}" TextTrimming="WordEllipsis" />
+                  <TextBlock Name="PART_Subtitle" Classes="caption secondary numeric" Text="{TemplateBinding Subtitle}" TextTrimming="CharacterEllipsis"
+                             IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+              </Border>
+              <!-- As CouchTile: dims a little while another tile has focus. -->
+              <Border Name="PART_Dim" Grid.RowSpan="2" Background="{DynamicResource UnfocusedTileDim}" Opacity="0" IsHitTestVisible="False" />
+            </Grid>
+          </Border>
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <!-- As CouchTile: the thin white focus ring (overnight sweep, 2026-12-14: app tiles had none). -->
+          <Border Name="PART_Ring" Margin="{DynamicResource TileRingMargin}" BorderThickness="{DynamicResource TileRingThickness}"
+                  BorderBrush="{DynamicResource TileRing}" CornerRadius="{DynamicResource TileRingRadius}"
+                  Opacity="0" IsHitTestVisible="False" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchListRow}" TargetType="c:CouchListRow">
+    <Setter Property="Background" Value="{DynamicResource BgRaised}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeBodySize}" />
+    <Setter Property="Height" Value="{DynamicResource RowFixedHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="MaxWidth" Value="{DynamicResource RowMaxWidth}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingRow}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="{TemplateBinding Padding}">
+            <PathIcon Name="PART_Icon" Grid.Column="0" Data="{TemplateBinding Icon}"
+                      Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      Margin="{DynamicResource InsetIconEnd}"
+                      IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <!-- A title never breaks a word: the value gives way first (CouchListRow.MeasureOverride). -->
+              <c:CouchTitleText Name="PART_Title" Text="{TemplateBinding Title}"
+                         Foreground="{TemplateBinding Foreground}"
+                       TextWrapping="Wrap" MaxLines="{DynamicResource RowTitleMaxLines}" />
+              <!-- ValueBelow: a value that says two things ("•••• 3f9a · saved on this PC") gets the row's whole width under the title. -->
+              <TextBlock Name="PART_ValueBelow" Classes="caption" Text="{TemplateBinding Value}" IsVisible="False"
+                         Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <!-- A long value (a path, a device name) ends with an ellipsis and never pushes the title out. -->
+            <TextBlock Name="PART_Value" Grid.Column="2" Text="{TemplateBinding Value}" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}" Margin="{DynamicResource InsetValueStart}"
+                       MaxWidth="{DynamicResource RowValueMaxWidth}" TextTrimming="CharacterEllipsis" />
+            <PathIcon Grid.Column="3" Data="{DynamicResource IconChevron}"
+                      Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}"
+                      Width="{DynamicResource ChevronSize}" Height="{DynamicResource ChevronSize}"
+                      Margin="{DynamicResource InsetValueStart}"
+                      IsVisible="{TemplateBinding ShowChevron}" />
+          </Grid>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <!-- An action that ends something (Quit game, Exit to desktop): its icon in the Error colour at
+         rest, so it reads apart from the ordinary rows. Focused, it turns
+         white like every row. -->
+    <Style Selector="^.destructive:not(:focus-visible):not(.focus-preview) /template/ PathIcon#PART_Icon">
+      <Setter Property="Foreground" Value="{DynamicResource Error}" />
+    </Style>
+    <!-- A menu one row longer than a sheet holds (CouchSheet). -->
+    <Style Selector="^.menu">
+      <Setter Property="Height" Value="{DynamicResource MenuRowFixedHeight}" />
+      <Setter Property="MinHeight" Value="{DynamicResource MenuRowHeight}" />
+    </Style>
+    <Style Selector="^:value-below">
+      <Setter Property="Height" Value="NaN" />
+      <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    </Style>
+    <Style Selector="^:value-below /template/ TextBlock#PART_Value">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:value-below /template/ TextBlock#PART_ValueBelow">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:GlassPanel}" TargetType="c:GlassPanel">
+    <Setter Property="Background" Value="{DynamicResource Glass}" />
+    <!-- A templated control clips to its box unless told not to: the shadow then showed only in
+         the corners' cut-outs, as dark wedges that made them look square over bright pictures. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <!-- Solid: nothing behind shows through (the hint bar, menus over rows of captions). -->
+    <Style Selector="^.solid">
+      <Setter Property="Background" Value="{DynamicResource BgOverlay}" />
+    </Style>
+    <Style Selector="^.solid /template/ Border#PART_Shadow">
+      <Setter Property="BoxShadow" Value="{DynamicResource ShadowRest}" />
+    </Style>
+    <Setter Property="BorderBrush" Value="{DynamicResource GlassEdge}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource PanelEdge}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingGlass}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <!-- A panel in the page lies flat; one over the page (solid: a menu, the player's panel) is lifted. -->
+          <Border Name="PART_Shadow" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource ShadowNone}" />
+          <c:FrostLayer Name="PART_Frost" CornerRadius="{TemplateBinding CornerRadius}" Tint="{TemplateBinding Background}" />
+          <Border Name="PART_Surface"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchDialog}" TargetType="c:CouchDialog">
+    <Setter Property="Width" Value="{DynamicResource DialogWidth}" />
+    <Setter Property="ClipToBounds" Value="False" /><!-- its shadow, as on GlassPanel -->
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+        <Border Name="PART_Shadow" CornerRadius="{DynamicResource RadiusCard}" BoxShadow="{DynamicResource ShadowLift}" />
+        <!-- Solid: nothing behind a question shows through it. -->
+        <c:FrostLayer Name="PART_Frost" CornerRadius="{DynamicResource RadiusCard}" Tint="{DynamicResource BgOverlay}" />
+        <Border Name="PART_Surface"
+                BorderBrush="{DynamicResource GlassEdge}" BorderThickness="{DynamicResource PanelEdge}"
+                CornerRadius="{DynamicResource RadiusCard}"
+                Padding="{DynamicResource PaddingDialog}">
+          <StackPanel Spacing="{DynamicResource SpaceL}">
+            <TextBlock Classes="title" Text="{TemplateBinding Title}" TextWrapping="Wrap" />
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              Foreground="{DynamicResource TextSecondary}"
+                              FontSize="{DynamicResource TypeBodySize}" />
+            <!-- The one dialog button layout: a row under the text, from the left (as error cards). -->
+            <ContentPresenter Content="{TemplateBinding Actions}" HorizontalAlignment="Left"
+                              Margin="{DynamicResource InsetActionsTop}" />
+          </StackPanel>
+        </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:CouchToast}" TargetType="c:CouchToast">
+    <!-- As wide as its message, up to ToastWidth. -->
+    <Setter Property="MaxWidth" Value="{DynamicResource ToastWidth}" />
+    <Setter Property="ClipToBounds" Value="False" /><!-- its shadow, as on GlassPanel -->
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeBodySize}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+        <Border Name="PART_Shadow" CornerRadius="{DynamicResource RadiusCover}" BoxShadow="{DynamicResource ShadowLift}" />
+        <c:FrostLayer Name="PART_Frost" CornerRadius="{DynamicResource RadiusCover}" Tint="{DynamicResource Glass}" />
+        <Border Name="PART_Surface"
+                BorderBrush="{DynamicResource GlassEdge}" BorderThickness="{DynamicResource PanelEdge}"
+                CornerRadius="{DynamicResource RadiusCover}"
+                Padding="{DynamicResource PaddingToast}">
+          <Grid ColumnDefinitions="Auto,*">
+            <PathIcon Name="PART_Icon" Data="{DynamicResource IconInfo}" Foreground="{DynamicResource Accent}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      VerticalAlignment="Center" Margin="{DynamicResource InsetToastIcon}" />
+            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <!-- Solid: over a film the toast is drawn into the video (the player's overlay), where frost has nothing to blur. -->
+    <Style Selector="^.solid /template/ c|FrostLayer#PART_Frost">
+      <Setter Property="Tint" Value="{DynamicResource BgOverlay}" />
+    </Style>
+    <Style Selector="^:success /template/ PathIcon#PART_Icon">
+      <Setter Property="Data" Value="{DynamicResource IconCheck}" />
+      <Setter Property="Foreground" Value="{DynamicResource Success}" />
+    </Style>
+    <Style Selector="^:error /template/ PathIcon#PART_Icon">
+      <Setter Property="Data" Value="{DynamicResource IconAlert}" />
+      <Setter Property="Foreground" Value="{DynamicResource Error}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- The age-rating badge beside a meta line ("PEGI 16", "12A"): Caption in a thin outline, never filled,
+       so it reads as a fact, not a control (it never takes focus). -->
+  <ControlTheme x:Key="{x:Type c:RatingBadge}" TargetType="c:RatingBadge">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border BorderBrush="{DynamicResource TextSecondary}" BorderThickness="{DynamicResource RatingBadgeStroke}"
+                CornerRadius="{DynamicResource RadiusRatingBadge}" Padding="{DynamicResource PaddingRatingBadge}">
+          <TextBlock Classes="caption secondary" Text="{TemplateBinding Text}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:TopShelf}" TargetType="c:TopShelf">
+    <Setter Property="Height" Value="{DynamicResource TopShelfHeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <!-- The ambient backdrop is page-sized and spills below the shelf, under the page's rows. -->
+        <Panel>
+          <Panel Name="PART_Ambient" IsVisible="False" IsHitTestVisible="False"
+                 Width="{DynamicResource PageWidth}" Height="{DynamicResource PageHeight}"
+                 HorizontalAlignment="Left" VerticalAlignment="Top">
+            <Panel Name="PART_AmbientArt" />
+            <Border Background="{DynamicResource AmbientScrim}" />
+            <Border Background="{DynamicResource AmbientRowsScrim}" />
+          </Panel>
+          <!-- The art keeps its full-size frame while the shelf shrinks (compact): it is cut, never re-scaled. -->
+          <Panel Name="PART_ArtClip" ClipToBounds="True" IsHitTestVisible="False" VerticalAlignment="Top">
+            <Panel Name="PART_Art" Height="{DynamicResource TopShelfHeight}" VerticalAlignment="Top" />
+            <!-- The ambient preview: over the still art, darkened, under the scrims below. -->
+            <Panel Name="PART_Preview" Height="{DynamicResource TopShelfHeight}" VerticalAlignment="Top" IsVisible="False" />
+          </Panel>
+          <Border Name="PART_SideScrim" Background="{DynamicResource TopShelfSideScrim}" IsHitTestVisible="False" />
+          <Border Name="PART_BottomScrim" Background="{DynamicResource TopShelfScrim}" IsHitTestVisible="False" />
+          <Border Name="PART_TopScrim" Background="{DynamicResource FloorTopScrim}" Height="{DynamicResource TopScrimHeight}"
+                  VerticalAlignment="Top" IsHitTestVisible="False" IsVisible="False" />
+          <!-- The text and the actions stand on the shelf's foot, the safe margin above the rows: when
+               they are taller than the shelf (a short shelf over tall poster rows, large text), the
+               synopsis gives up lines first (TopShelf.FitText) and anything still too tall grows
+               upwards, never down over the first row's title. -->
+          <c:BottomAnchoredPanel Name="PART_FullHost" Margin="{DynamicResource SafeMargin}">
+          <StackPanel Name="PART_Full" VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                      Spacing="{DynamicResource SpaceS}"
+                      MaxWidth="{DynamicResource TopShelfTextWidth}">
+            <!-- One box for the name or the logo, its foot fixed: the meta line never moves when a
+                 logo arrives late or a game has none. -->
+            <Panel Name="PART_NameBox" Height="{DynamicResource ShelfLogoHeight}">
+              <c:CouchTitleText Classes="headline" Text="{TemplateBinding Title}" TextWrapping="Wrap" MaxLines="{DynamicResource ShelfTitleMaxLines}" TextTrimming="WordEllipsis"
+                         VerticalAlignment="Bottom"
+                         IsVisible="{TemplateBinding ShowsName}" />
+              <Image Source="{TemplateBinding ShownLogo}" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                     MaxWidth="{DynamicResource ShelfLogoWidth}"
+                     IsVisible="{TemplateBinding Logo, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Panel>
+            <!-- One meta line: the age-rating badge (a thin outline, never a fill) then the details. -->
+            <DockPanel LastChildFill="True">
+              <c:RatingBadge Name="PART_Rating" DockPanel.Dock="Left" Text="{TemplateBinding Rating}" Margin="{DynamicResource InsetRatingBadge}"
+                             IsVisible="{TemplateBinding Rating, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Classes="body secondary" Text="{TemplateBinding Details}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                         IsVisible="{TemplateBinding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </DockPanel>
+            <!-- Up to ShelfSynopsisLines; shown and clamped from code (TopShelf.FitText). -->
+            <TextBlock Name="PART_Description" Classes="body secondary" Text="{TemplateBinding Description}"
+                       TextWrapping="Wrap" MaxLines="{DynamicResource ShelfSynopsisLines}" TextTrimming="WordEllipsis" />
+            <ContentPresenter Name="PART_Actions" Content="{TemplateBinding Content}" Margin="{DynamicResource InsetShelfActions}" />
+          </StackPanel>
+          </c:BottomAnchoredPanel>
+          <!-- Compact: the name and details only, as the shelf gives the screen to the rows. -->
+          <StackPanel Name="PART_Compact" VerticalAlignment="Bottom" HorizontalAlignment="Left" Opacity="0"
+                      Margin="{DynamicResource ShelfCompactMargin}" Spacing="{DynamicResource SpaceXxs}"
+                      MaxWidth="{DynamicResource TopShelfTextWidth}" IsHitTestVisible="False">
+            <!-- The same identity in both states: the logo stays, smaller, in a box of its own height. -->
+            <Panel Height="{DynamicResource ShelfLogoCompactHeight}">
+              <TextBlock Classes="title" Text="{TemplateBinding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom"
+                         IsVisible="{TemplateBinding ShowsName}" />
+              <Image Source="{TemplateBinding ShownLogo}" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                     MaxWidth="{DynamicResource ShelfLogoWidth}"
+                     IsVisible="{TemplateBinding Logo, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Panel>
+            <TextBlock Classes="body secondary" Text="{TemplateBinding Details}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:ambient /template/ Panel#PART_Ambient">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:ambient /template/ Border#PART_SideScrim">
+      <Setter Property="OpacityMask" Value="{DynamicResource TopShelfSideFade}" />
+    </Style>
+    <Style Selector="^:ambient /template/ Border#PART_BottomScrim">
+      <Setter Property="Background" Value="{DynamicResource TopShelfAmbientScrim}" />
+    </Style>
+    <!-- Full bleed (visual upgrade 1): the sharp art fills the whole page behind the shelf and the
+         first rows, melting into the frosted backdrop towards the foot (TopShelfFullBleedFade),
+         with a page-sized scrim so the rows' titles read over it, as the Apple TV app's hero. -->
+    <Style Selector="^:full-bleed /template/ Panel#PART_ArtClip">
+      <Setter Property="Height" Value="{DynamicResource PageHeight}" />
+      <Setter Property="Width" Value="{DynamicResource PageWidth}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="^:full-bleed /template/ Panel#PART_Art, ^:full-bleed /template/ Panel#PART_Preview">
+      <Setter Property="Height" Value="{DynamicResource PageHeight}" />
+    </Style>
+    <Style Selector="^:full-bleed /template/ Border#PART_BottomScrim">
+      <Setter Property="Height" Value="{DynamicResource PageHeight}" />
+      <Setter Property="Width" Value="{DynamicResource PageWidth}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Background" Value="{DynamicResource TopShelfFullBleedScrim}" />
+    </Style>
+    <!-- As tall as the art: ending at the shelf's foot it left a bright band over the first row. -->
+    <Style Selector="^:full-bleed /template/ Border#PART_SideScrim">
+      <Setter Property="OpacityMask" Value="{x:Null}" />
+      <Setter Property="Height" Value="{DynamicResource PageHeight}" />
+      <Setter Property="Width" Value="{DynamicResource PageWidth}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <!-- The floor (Home): ink from the left, the foot and the top over a full-screen picture; the
+         words at the top left. -->
+    <Style Selector="^:floor /template/ Border#PART_SideScrim">
+      <Setter Property="OpacityMask" Value="{x:Null}" />
+      <Setter Property="Background" Value="{DynamicResource FloorSideScrim}" />
+    </Style>
+    <Style Selector="^:floor /template/ Border#PART_BottomScrim">
+      <Setter Property="Background" Value="{DynamicResource FloorFootScrim}" />
+    </Style>
+    <Style Selector="^:floor /template/ Border#PART_TopScrim">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:floor /template/ c|BottomAnchoredPanel#PART_FullHost">
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="{DynamicResource FloorHeroMargin}" />
+    </Style>
+    <Style Selector="^:floor /template/ StackPanel#PART_Full">
+      <Setter Property="Spacing" Value="{DynamicResource HeroMetaGap}" />
+    </Style>
+    <Style Selector="^:floor /template/ Panel#PART_NameBox">
+      <Setter Property="Height" Value="{DynamicResource HomeLogoHeight}" />
+    </Style>
+    <Style Selector="^:floor /template/ c|CouchTitleText">
+      <Setter Property="FontWeight" Value="{DynamicResource TypeDisplayWeight}" />
+    </Style>
+    <Style Selector="^:floor /template/ Panel#PART_NameBox > Image">
+      <Setter Property="MaxWidth" Value="{DynamicResource HomeLogoWidth}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="^:floor /template/ c|RatingBadge#PART_Rating">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:floor /template/ ContentPresenter#PART_Actions">
+      <Setter Property="Margin" Value="{DynamicResource HeroButtonsMargin}" />
+    </Style>
+    <!-- The banner (a game's own page): the same look cut to the top of the page, its foot standing on
+         the page's wood floor line, with a bigger logo. -->
+    <Style Selector="^:floor.banner /template/ Panel#PART_ArtClip">
+      <Setter Property="Height" Value="{DynamicResource BannerHeight}" />
+    </Style>
+    <!-- Plain ink under the banner; the frosted picture is only for the glass over this page. -->
+    <Style Selector="^:floor.banner /template/ Panel#PART_Ambient">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^:floor.banner /template/ Panel#PART_Art, ^:floor.banner /template/ Panel#PART_Preview">
+      <Setter Property="Height" Value="{DynamicResource BannerHeight}" />
+    </Style>
+    <!-- Over the plain ink under the banner it only left faint bands, a colour step each. -->
+    <Style Selector="^:floor.banner /template/ Border#PART_SideScrim">
+      <Setter Property="Height" Value="{DynamicResource BannerHeight}" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="^:floor.banner /template/ Border#PART_BottomScrim">
+      <Setter Property="Height" Value="{DynamicResource BannerHeight}" />
+      <Setter Property="Background" Value="{DynamicResource BannerFootScrim}" />
+    </Style>
+    <Style Selector="^:floor.banner /template/ c|BottomAnchoredPanel#PART_FullHost">
+      <Setter Property="Margin" Value="{DynamicResource BannerHeroMargin}" />
+    </Style>
+    <Style Selector="^:floor.banner /template/ Panel#PART_NameBox">
+      <Setter Property="Height" Value="{DynamicResource BannerLogoHeight}" />
+    </Style>
+    <Style Selector="^:floor.banner /template/ Panel#PART_NameBox > Image">
+      <Setter Property="MaxWidth" Value="{DynamicResource BannerLogoWidth}" />
+    </Style>
+    <Style Selector="^:compact /template/ Panel#PART_ArtClip">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^:compact /template/ Panel#PART_Preview">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^:compact /template/ StackPanel#PART_Full">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^:compact /template/ StackPanel#PART_Compact">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A row with an on/off switch: the track is the accent when on, the knob slides with FocusMove.
+       A note about the row ("Main display now") is its Value, at the right before the switch, where
+       a list row puts its value: one place for a row's note on every row (release candidate, 4). -->
+  <ControlTheme x:Key="{x:Type c:CouchToggleRow}" TargetType="c:CouchToggleRow" BasedOn="{StaticResource {x:Type c:CouchListRow}}">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="{TemplateBinding Padding}">
+            <PathIcon Grid.Column="0" Data="{TemplateBinding Icon}"
+                      Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      Margin="{DynamicResource InsetIconEnd}"
+                      IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" TextTrimming="CharacterEllipsis"
+                       TextWrapping="Wrap" MaxLines="{DynamicResource RowTitleMaxLines}" />
+            <TextBlock Name="PART_Value" Grid.Column="2" Text="{TemplateBinding Value}" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}" Margin="{DynamicResource InsetValueStart}"
+                       MaxWidth="{DynamicResource RowValueMaxWidth}" TextTrimming="CharacterEllipsis"
+                       IsVisible="{TemplateBinding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Panel Grid.Column="3" Width="{DynamicResource ToggleWidth}" Height="{DynamicResource ToggleHeight}"
+                   VerticalAlignment="Center" Margin="{DynamicResource InsetValueStart}">
+              <Border Name="PART_Track" Background="{DynamicResource BgControl}" CornerRadius="{DynamicResource RadiusPill}" />
+              <Border Name="PART_Knob" Background="{DynamicResource TextPrimary}" CornerRadius="{DynamicResource RadiusPill}"
+                      Width="{DynamicResource ToggleKnob}" Height="{DynamicResource ToggleKnob}"
+                      HorizontalAlignment="Left" VerticalAlignment="Center" Margin="{DynamicResource ToggleKnobMargin}" />
+            </Panel>
+          </Grid>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <!-- A row for a number: the value sits between two chevrons; Left and Right change it. -->
+  <ControlTheme x:Key="{x:Type c:CouchStepperRow}" TargetType="c:CouchStepperRow" BasedOn="{StaticResource {x:Type c:CouchListRow}}">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="{TemplateBinding Padding}">
+            <PathIcon Grid.Column="0" Data="{TemplateBinding Icon}"
+                      Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      Margin="{DynamicResource InsetIconEnd}"
+                      IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" TextTrimming="CharacterEllipsis"
+                       TextWrapping="Wrap" MaxLines="{DynamicResource RowTitleMaxLines}" />
+            <PathIcon Grid.Column="2" Data="{DynamicResource IconBack}"
+                      Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}"
+                      Width="{DynamicResource ChevronSize}" Height="{DynamicResource ChevronSize}"
+                      Margin="{DynamicResource InsetValueStart}" />
+            <TextBlock Grid.Column="3" Text="{TemplateBinding Value}" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" Margin="{DynamicResource InsetValueStart}" />
+            <PathIcon Grid.Column="4" Data="{DynamicResource IconChevron}"
+                      Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}"
+                      Width="{DynamicResource ChevronSize}" Height="{DynamicResource ChevronSize}"
+                      Margin="{DynamicResource InsetValueStart}" />
+          </Grid>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <!-- A row for a level (the quick menu's volume and speakers): title and value on one line, a
+       thin bar under them filled to the level. The bar is the row's Foreground (the track the same
+       at SliderTrackOpacity), so it turns dark with the words on the white focus fill. -->
+  <ControlTheme x:Key="{x:Type c:CouchSliderRow}" TargetType="c:CouchSliderRow" BasedOn="{StaticResource {x:Type c:CouchListRow}}">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingSliderRow}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Grid ColumnDefinitions="Auto,Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+            <PathIcon Grid.Column="0" Grid.RowSpan="2" Data="{TemplateBinding Icon}"
+                      Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      Margin="{DynamicResource InsetIconEnd}" VerticalAlignment="Center"
+                      IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Name="PART_SliderTitle" Grid.Column="1" Grid.ColumnSpan="2" Text="{TemplateBinding Title}" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Name="PART_Value" Grid.Column="3" Classes="numeric" Text="{TemplateBinding Value}" VerticalAlignment="Center"
+                       TextAlignment="Right"
+                       Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}"
+                       Margin="{DynamicResource InsetValueStart}" />
+            <Panel Name="PART_Level" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="{DynamicResource InsetSliderBar}"
+                   VerticalAlignment="Center" IsVisible="{TemplateBinding ShowsLevel}">
+              <Border Background="{TemplateBinding Foreground}" Opacity="{DynamicResource SliderTrackOpacity}"
+                      Height="{DynamicResource ProgressHeight}" CornerRadius="{DynamicResource RadiusProgress}" />
+              <c:CouchProgressBar Track="{x:Null}" Fill="{TemplateBinding Foreground}"
+                                  Value="{TemplateBinding Fraction}" />
+            </Panel>
+          </Grid>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <!-- Inline (a list of levels, such as the speakers): the bar between the title and the value on
+         one row of the list's height, the titles and values the same width so the bars line up. -->
+    <Style Selector="^.inline">
+      <Setter Property="Height" Value="{DynamicResource RowFixedHeight}" />
+      <Setter Property="Padding" Value="{DynamicResource PaddingRow}" />
+    </Style>
+    <Style Selector="^.inline /template/ TextBlock#PART_SliderTitle">
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+      <Setter Property="Width" Value="{DynamicResource SliderInlineTitleWidth}" />
+    </Style>
+    <Style Selector="^.inline /template/ TextBlock#PART_Value">
+      <Setter Property="MinWidth" Value="{DynamicResource SliderInlineValueWidth}" />
+    </Style>
+    <Style Selector="^.inline /template/ Panel#PART_Level">
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="Grid.Column" Value="2" />
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+      <Setter Property="Margin" Value="{DynamicResource InsetValueStart}" />
+    </Style>
+    <Style Selector="^:dimmed /template/ Panel#PART_Level">
+      <Setter Property="Opacity" Value="{DynamicResource SliderDimmedOpacity}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- The quick menu's dock: the same rows as cards. Paper 7 % at rest, the
+       paper fill and the sill with focus; the icon at the top, the words at the foot. -->
+  <ControlTheme x:Key="DockCard" TargetType="c:CouchListRow">
+    <Setter Property="Background" Value="{DynamicResource CardRest}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingDockCard}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeCaptionSize}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Border Name="PART_Sill" Background="{DynamicResource WoodBrush}" Width="{DynamicResource SillWidth}" Height="{DynamicResource SillHeight}"
+                  CornerRadius="{DynamicResource SillRadius}" Margin="{DynamicResource SillMargin}"
+                  HorizontalAlignment="Center" VerticalAlignment="Bottom" Opacity="0" IsHitTestVisible="False" />
+          <Panel Margin="{TemplateBinding Padding}">
+            <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <StackPanel VerticalAlignment="Bottom">
+              <c:CouchTitleText Name="PART_Title" Classes="caption strong" Text="{TemplateBinding Title}" Foreground="{TemplateBinding Foreground}"
+                                TextWrapping="Wrap" MaxLines="{DynamicResource DockTitleMaxLines}" />
+              <TextBlock Name="PART_CardValue" Classes="caption" Text="{TemplateBinding Value}" Foreground="{TemplateBinding Foreground}"
+                         Opacity="{DynamicResource SecondaryOpacity}" TextWrapping="Wrap" MaxLines="{DynamicResource DockTitleMaxLines}" TextTrimming="CharacterEllipsis"
+                         IsVisible="{TemplateBinding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </Panel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.destructive:not(:focus-visible):not(.focus-preview):not(:disabled) /template/ PathIcon#PART_Icon">
+      <Setter Property="Foreground" Value="{DynamicResource Error}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A switch on a card: On (the accent) or Off under its name. -->
+  <ControlTheme x:Key="DockToggle" TargetType="c:CouchToggleRow" BasedOn="{StaticResource DockCard}">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Border Name="PART_Sill" Background="{DynamicResource WoodBrush}" Width="{DynamicResource SillWidth}" Height="{DynamicResource SillHeight}"
+                  CornerRadius="{DynamicResource SillRadius}" Margin="{DynamicResource SillMargin}"
+                  HorizontalAlignment="Center" VerticalAlignment="Bottom" Opacity="0" IsHitTestVisible="False" />
+          <Panel Margin="{TemplateBinding Padding}">
+            <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <StackPanel VerticalAlignment="Bottom">
+              <c:CouchTitleText Name="PART_Title" Classes="caption strong" Text="{TemplateBinding Title}" Foreground="{TemplateBinding Foreground}"
+                                TextWrapping="Wrap" MaxLines="{DynamicResource DockTitleMaxLines}" />
+              <TextBlock Name="PART_Off" Classes="caption" Text="Off" Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}" />
+              <TextBlock Name="PART_On" Classes="caption" Text="On" Foreground="{TemplateBinding Foreground}" IsVisible="False" />
+            </StackPanel>
+          </Panel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:on /template/ TextBlock#PART_Off">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:on /template/ TextBlock#PART_On">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:on:not(:focus-visible):not(.focus-preview):not(:disabled) /template/ TextBlock#PART_On">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="^:on:not(:focus-visible):not(.focus-preview):not(:disabled) /template/ PathIcon#PART_Icon">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A level on a card (the volume, a speaker): its number large at the top right, the bar at the foot. -->
+  <ControlTheme x:Key="DockSlider" TargetType="c:CouchSliderRow" BasedOn="{StaticResource DockCard}">
+    <Setter Property="Padding" Value="{DynamicResource PaddingDockSlider}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Border Name="PART_Sill" Background="{DynamicResource WoodBrush}" Width="{DynamicResource SillWidth}" Height="{DynamicResource SillHeight}"
+                  CornerRadius="{DynamicResource SillRadius}" Margin="{DynamicResource SillMargin}"
+                  HorizontalAlignment="Center" VerticalAlignment="Bottom" Opacity="0" IsHitTestVisible="False" />
+          <Panel Margin="{TemplateBinding Padding}">
+            <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Spacing="{DynamicResource SpaceXxs}">
+              <TextBlock Name="PART_Number" Classes="dock-number numeric" Text="{TemplateBinding ValueNumber}" Foreground="{TemplateBinding Foreground}"
+                         IsVisible="{TemplateBinding ValueNumber, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Name="PART_Unit" Classes="caption" Text="{TemplateBinding ValueUnit}" Foreground="{TemplateBinding Foreground}"
+                         Opacity="{DynamicResource SecondaryOpacity}" VerticalAlignment="Bottom" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Bottom" Spacing="{DynamicResource SpaceS}">
+              <c:CouchTitleText Name="PART_Title" Classes="caption strong" Text="{TemplateBinding Title}" Foreground="{TemplateBinding Foreground}"
+                                TextWrapping="Wrap" MaxLines="{DynamicResource DockTitleMaxLines}" />
+              <Panel Name="PART_Level" IsVisible="{TemplateBinding ShowsLevel}">
+                <Border Background="{TemplateBinding Foreground}" Opacity="{DynamicResource SliderTrackOpacity}"
+                        Height="{DynamicResource ProgressHeight}" CornerRadius="{DynamicResource RadiusProgress}" />
+                <c:CouchProgressBar Track="{x:Null}" Value="{TemplateBinding Fraction}" />
+              </Panel>
+            </StackPanel>
+          </Panel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:dimmed /template/ Panel#PART_Level">
+      <Setter Property="Opacity" Value="{DynamicResource SliderDimmedOpacity}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Your rating (X on a game): the stepper row with stars where its number would be; Left and Right change it. -->
+  <ControlTheme x:Key="{x:Type c:CouchRatingRow}" TargetType="c:CouchRatingRow" BasedOn="{StaticResource {x:Type c:CouchListRow}}">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="{TemplateBinding Padding}">
+            <PathIcon Grid.Column="0" Data="{TemplateBinding Icon}"
+                      Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      Margin="{DynamicResource InsetIconEnd}"
+                      IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" TextTrimming="CharacterEllipsis"
+                       TextWrapping="Wrap" MaxLines="{DynamicResource RowTitleMaxLines}" />
+            <PathIcon Grid.Column="2" Data="{DynamicResource IconBack}"
+                      Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}"
+                      Width="{DynamicResource ChevronSize}" Height="{DynamicResource ChevronSize}"
+                      Margin="{DynamicResource InsetValueStart}" />
+            <c:StarRating Name="PART_Stars" Grid.Column="3" Value="{TemplateBinding Number}" Maximum="{TemplateBinding Maximum}"
+                          Foreground="{TemplateBinding Foreground}" Margin="{DynamicResource InsetValueStart}" />
+            <PathIcon Grid.Column="4" Data="{DynamicResource IconChevron}"
+                      Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}"
+                      Width="{DynamicResource ChevronSize}" Height="{DynamicResource ChevronSize}"
+                      Margin="{DynamicResource InsetValueStart}" />
+          </Grid>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <!-- An error screen's panel: what happened, what to do, then the actions. -->
+  <ControlTheme x:Key="{x:Type c:CouchErrorView}" TargetType="c:CouchErrorView">
+    <Setter Property="Width" Value="{DynamicResource DialogWidth}" />
+    <Setter Property="ClipToBounds" Value="False" /><!-- its shadow, as on GlassPanel -->
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Shadow" CornerRadius="{DynamicResource RadiusCard}" BoxShadow="{DynamicResource ShadowLift}" />
+          <c:FrostLayer Name="PART_Frost" CornerRadius="{DynamicResource RadiusCard}" Tint="{DynamicResource BgOverlay}" />
+          <Border Name="PART_Surface"
+                  BorderBrush="{DynamicResource GlassEdge}" BorderThickness="{DynamicResource PanelEdge}"
+                  CornerRadius="{DynamicResource RadiusCard}"
+                  Padding="{DynamicResource PaddingError}">
+            <StackPanel Spacing="{DynamicResource SpaceL}">
+              <PathIcon Data="{DynamicResource IconAlert}" Foreground="{DynamicResource Error}"
+                        Width="{DynamicResource IconLargeSize}" Height="{DynamicResource IconLargeSize}"
+                        HorizontalAlignment="Left" />
+              <StackPanel Spacing="{DynamicResource SpaceS}">
+                <TextBlock Classes="title" Text="{TemplateBinding Title}" TextWrapping="Wrap" />
+                <TextBlock Classes="body secondary" Text="{TemplateBinding Message}" TextWrapping="Wrap" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{TemplateBinding NumberedSteps}" Grid.IsSharedSizeScope="True">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="{DynamicResource SpaceS}" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <!-- The words hang clear of the number, as every numbered list (CouchNumberedStep). -->
+                  <DataTemplate x:DataType="c:NumberedStepItem">
+                    <c:CouchNumberedStep Number="{Binding Number}" Text="{Binding Text}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="caption tertiary" Text="{TemplateBinding Detail}" TextWrapping="Wrap"
+                         IsVisible="{TemplateBinding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <ContentPresenter Content="{TemplateBinding Content}" Margin="{DynamicResource InsetActionsTop}" />
+            </StackPanel>
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <!-- A list row with an outlined badge at its end, in the row's own colour (P6: "Matches this file"). -->
+  <ControlTheme x:Key="{x:Type c:CouchBadgeRow}" TargetType="c:CouchBadgeRow" BasedOn="{StaticResource {x:Type c:CouchListRow}}">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="{TemplateBinding Padding}">
+            <PathIcon Grid.Column="0" Data="{TemplateBinding Icon}"
+                      Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
+                      Margin="{DynamicResource InsetIconEnd}"
+                      IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <!-- A title never breaks a word: the value gives way first (CouchListRow.MeasureOverride). -->
+              <c:CouchTitleText Name="PART_Title" Text="{TemplateBinding Title}"
+                         Foreground="{TemplateBinding Foreground}"
+                       TextWrapping="Wrap" MaxLines="{DynamicResource RowTitleMaxLines}" />
+              <TextBlock Name="PART_ValueBelow" Classes="caption" Text="{TemplateBinding Value}" IsVisible="False"
+                         Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <TextBlock Name="PART_Value" Grid.Column="2" Text="{TemplateBinding Value}" VerticalAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" Opacity="{DynamicResource SecondaryOpacity}" Margin="{DynamicResource InsetValueStart}"
+                       MaxWidth="{DynamicResource RowValueMaxWidth}" TextTrimming="CharacterEllipsis" />
+            <Border Name="PART_Badge" Grid.Column="3" VerticalAlignment="Center" Margin="{DynamicResource InsetValueStart}"
+                    BorderBrush="{TemplateBinding Foreground}" BorderThickness="{DynamicResource RatingBadgeStroke}"
+                    CornerRadius="{DynamicResource RadiusRatingBadge}" Padding="{DynamicResource PaddingRatingBadge}"
+                    IsVisible="{TemplateBinding Badge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Classes="caption" Text="{TemplateBinding Badge}" Foreground="{TemplateBinding Foreground}" />
+            </Border>
+          </Grid>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

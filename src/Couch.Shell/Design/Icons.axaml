@@ -1,0 +1,74 @@
+<!--
+  The icon set: our own simple shapes, drawn on a 32 x 32 grid. Use with PathIcon:
+  <PathIcon Data="{DynamicResource IconPlay}" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"/>
+  New icons are added here (and appear in the gallery) before a screen uses them.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StreamGeometry x:Key="IconPlay">M9,5 L27,16 L9,27 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconBack">M20,4 L23.5,7.5 L15,16 L23.5,24.5 L20,28 L8,16 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconChevron">M12,4 L24,16 L12,28 L8.5,24.5 L17,16 L8.5,7.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconCheck">M3.5,17 L7,13.5 L12.5,19 L25,6.5 L28.5,10 L12.5,26 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconAlert">F0 M16,2 A14,14 0 1 1 15.99,2 Z M14.25,7.5 L17.75,7.5 L17.25,19 L14.75,19 Z M14.25,21.5 L17.75,21.5 L17.75,25 L14.25,25 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconInfo">F0 M16,2 A14,14 0 1 1 15.99,2 Z M14.25,13 L17.75,13 L17.75,25 L14.25,25 Z M14.25,7 L17.75,7 L17.75,10.5 L14.25,10.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconSearch">F0 M13,2.5 A10.5,10.5 0 1 1 12.99,2.5 Z M13,6.5 A6.5,6.5 0 1 0 13.01,6.5 Z M22.5,20 L29.5,27 L27,29.5 L20,22.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconLibrary">M4,4 L14,4 L14,14 L4,14 Z M18,4 L28,4 L28,14 L18,14 Z M4,18 L14,18 L14,28 L4,28 Z M18,18 L28,18 L28,28 L18,28 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconSettings">M3,7 L29,7 L29,10 L3,10 Z M3,15 L29,15 L29,18 L3,18 Z M3,23 L29,23 L29,26 L3,26 Z M8,8.5 A3.5,3.5 0 1 1 15,8.5 A3.5,3.5 0 1 1 8,8.5 Z M17,16.5 A3.5,3.5 0 1 1 24,16.5 A3.5,3.5 0 1 1 17,16.5 Z M6,24.5 A3.5,3.5 0 1 1 13,24.5 A3.5,3.5 0 1 1 6,24.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconFilm">F0 M3,6 L29,6 L29,26 L3,26 Z M6,9 L6,12 L9,12 L9,9 Z M6,14.5 L6,17.5 L9,17.5 L9,14.5 Z M6,20 L6,23 L9,23 L9,20 Z M23,9 L23,12 L26,12 L26,9 Z M23,14.5 L23,17.5 L26,17.5 L26,14.5 Z M23,20 L23,23 L26,23 L26,20 Z M11.5,9 L11.5,23 L20.5,23 L20.5,9 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconSound">M4,12 L10,12 L17,5 L17,27 L10,20 L4,20 Z M20,11 A7,7 0 0 1 20,21 L20,18 A4,4 0 0 0 20,14 Z M22,6 A12,12 0 0 1 22,26 L22,23 A9,9 0 0 0 22,9 Z</StreamGeometry>
+  <!-- Player -->
+  <StreamGeometry x:Key="IconPause">M8,5 L13.5,5 L13.5,27 L8,27 Z M18.5,5 L24,5 L24,27 L18.5,27 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconNext">M5,5 L19,16 L5,27 Z M21,5 L26,5 L26,27 L21,27 Z</StreamGeometry>
+  <!-- IconNext mirrored: back a track (the quick menu's Now playing). -->
+  <StreamGeometry x:Key="IconPrevious">M27,5 L13,16 L27,27 Z M11,5 L6,5 L6,27 L11,27 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconRestart">M16,6 A10,10 0 1 1 6.3,13.5 L10.2,14.5 A6,6 0 1 0 16,10 L16,14 L10,8 L16,2 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconSubtitles">F0 M3,6 L29,6 L29,26 L3,26 Z M6,9 L6,23 L26,23 L26,9 Z M8.5,15 L15,15 L15,18 L8.5,18 Z M17,15 L23.5,15 L23.5,18 L17,18 Z M8.5,19.5 L20,19.5 L20,21 L8.5,21 Z</StreamGeometry>
+  <!-- A Steam download and an update waiting: an arrow down onto a line. -->
+  <StreamGeometry x:Key="IconDownload">M14.25,3 L17.75,3 L17.75,15.5 L23,10.25 L25.5,12.75 L16,22.25 L6.5,12.75 L9,10.25 L14.25,15.5 Z M5,25.5 L27,25.5 L27,29 L5,29 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconStop">M10,8 L22,8 A2,2 0 0 1 24,10 L24,22 A2,2 0 0 1 22,24 L10,24 A2,2 0 0 1 8,22 L8,10 A2,2 0 0 1 10,8 Z</StreamGeometry>
+  <!-- Quit game (the quick menu): IconStop drawn as an outline, at the weight of IconClose's strokes (3 units), so it sits beside Close and Power without reading as a solid block. -->
+  <StreamGeometry x:Key="IconQuit">F0 M9,6 L23,6 A3,3 0 0 1 26,9 L26,23 A3,3 0 0 1 23,26 L9,26 A3,3 0 0 1 6,23 L6,9 A3,3 0 0 1 9,6 Z M10,9 A1,1 0 0 0 9,10 L9,22 A1,1 0 0 0 10,23 L22,23 A1,1 0 0 0 23,22 L23,10 A1,1 0 0 0 22,9 Z</StreamGeometry>
+  <!-- Mouse mode (the quick menu): a pointer arrow. -->
+  <StreamGeometry x:Key="IconPointer">M7,3 L25,19 L17.5,19.5 L22,28 L18.5,29.5 L14,21 L7,26 Z</StreamGeometry>
+  <!-- The FPS counter (the quick menu): a gauge, a half dial with its needle. -->
+  <StreamGeometry x:Key="IconGauge">M3,24 A13,13 0 0 1 29,24 L26,24 A10,10 0 0 0 6,24 Z M15,24 L21.5,12.5 L23.2,13.5 L17.6,25 A2.5,2.5 0 1 1 15,24 Z</StreamGeometry>
+  <!-- Sound output (the quick menu): headphones, a band over two ear cups. -->
+  <StreamGeometry x:Key="IconHeadphones">M4,19 A12,12 0 0 1 28,19 L25,19 A9,9 0 0 0 7,19 Z M4,18 L10,18 L10,28 L4,28 Z M22,18 L28,18 L28,28 L22,28 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconBackspace">F0 M10,6 L29,6 L29,26 L10,26 L2,16 Z M14.5,12.8 L16.3,11 L19.5,14.2 L22.7,11 L24.5,12.8 L21.3,16 L24.5,19.2 L22.7,21 L19.5,17.8 L16.3,21 L14.5,19.2 L17.7,16 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconShift">M16,3 L29,17 L21,17 L21,28 L11,28 L11,17 L3,17 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconVolumeDown">M4,12 L10,12 L17,5 L17,27 L10,20 L4,20 Z M20,11 A7,7 0 0 1 20,21 L20,18 A4,4 0 0 0 20,14 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconMute">M4,12 L10,12 L17,5 L17,27 L10,20 L4,20 Z M20,13 L21.5,11.5 L24.5,14.5 L27.5,11.5 L29,13 L26,16 L29,19 L27.5,20.5 L24.5,17.5 L21.5,20.5 L20,19 L23,16 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconDesk">F0 M3,5 L29,5 L29,22 L3,22 Z M6,8 L6,19 L26,19 L26,8 Z M14,22 L18,22 L18,26 L23,26 L23,28 L9,28 L9,26 L14,26 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconClose">M6,8.5 L8.5,6 L16,13.5 L23.5,6 L26,8.5 L18.5,16 L26,23.5 L23.5,26 L16,18.5 L8.5,26 L6,23.5 L13.5,16 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconPower">M10.3,8.5 A10,10 0 1 0 21.7,8.5 L19.9,11.3 A6.8,6.8 0 1 1 12.1,11.3 Z M14.3,3 L17.7,3 L17.7,16 L14.3,16 Z</StreamGeometry>
+  <!-- Power menu: the sleep timer (a clock face with its hands) and Sleep (a crescent moon). -->
+  <StreamGeometry x:Key="IconClock">F0 M16,2 A14,14 0 1 1 15.99,2 Z M16,5.5 A10.5,10.5 0 1 0 16.01,5.5 Z M14.5,8 L17.5,8 L17.5,15.2 L22.5,18.5 L20.9,21 L14.5,16.8 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconMoon">M19,3 A13,13 0 1 0 29,21 A11,11 0 0 1 19,3 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconPlus">M14.25,5 L17.75,5 L17.75,14.25 L27,14.25 L27,17.75 L17.75,17.75 L17.75,27 L14.25,27 L14.25,17.75 L5,17.75 L5,14.25 L14.25,14.25 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconMinus">M5,14.25 L27,14.25 L27,17.75 L5,17.75 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconScreen">F0 M3,5 L29,5 L29,23 L3,23 Z M6,8 L6,20 L26,20 L26,8 Z M12,25 L20,25 L20,28 L12,28 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconTv">F0 M2,6 L30,6 L30,24 L2,24 Z M5,9 L5,21 L27,21 L27,9 Z M10,26 L22,26 L22,28 L10,28 Z M11,2 L16,6 L21,2 L22.5,3.5 L17.5,7 L14.5,7 L9.5,3.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconController">F0 M9,9 L23,9 C27,9 30,13 30,19 C30,24 27,26 25,24 L21,20 L11,20 L7,24 C5,26 2,24 2,19 C2,13 5,9 9,9 Z M8,12.5 L10,12.5 L10,14.5 L12,14.5 L12,16.5 L10,16.5 L10,18.5 L8,18.5 L8,16.5 L6,16.5 L6,14.5 L8,14.5 Z M23,12.5 A1.5,1.5 0 1 1 22.99,12.5 Z M23,16 A1.5,1.5 0 1 1 22.99,16 Z</StreamGeometry>
+  <!-- Look and feel: a circle half light, half dark. -->
+  <StreamGeometry x:Key="IconAppearance">F0 M16,2 A14,14 0 1 1 15.99,2 Z M16,5 A11,11 0 1 0 16.01,5 Z M16,7 A9,9 0 0 1 16,25 Z</StreamGeometry>
+  <!-- An empty icon: keeps a row's title in line with rows that do have one (a choice list's unticked rows). -->
+  <StreamGeometry x:Key="IconHome">M16,3 L30,15 L26,15 L26,29 L19,29 L19,20 L13,20 L13,29 L6,29 L6,15 L2,15 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconStar">M16,2.5 L20.2,11.3 L29.8,12.4 L22.7,19 L24.6,28.5 L16,23.7 L7.4,28.5 L9.3,19 L2.2,12.4 L11.8,11.3 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconHidden">F0 M16,8 C23,8 28,13 30,16 C28,19 23,24 16,24 C9,24 4,19 2,16 C4,13 9,8 16,8 Z M16,11 A5,5 0 1 0 16.01,11 Z M4.5,26 L26,4.5 L27.5,6 L6,27.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconMenu">M5,8 L27,8 L27,11 L5,11 Z M5,14.5 L27,14.5 L27,17.5 L5,17.5 Z M5,21 L27,21 L27,24 L5,24 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconBlank">M0,0</StreamGeometry>
+  <!-- Music: two joined notes; shuffle and repeat are drawn as every player draws them. -->
+  <StreamGeometry x:Key="IconMusic">F1 M11,6 L28,2.5 L28,21.5 A4.75,4 0 1 1 25,17.8 L25,9.6 L14,11.9 L14,25.5 A4.75,4 0 1 1 11,21.8 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconShuffle">F1 M3,8 L9,8 L20.5,21 L23,21 L23,17 L30,22.5 L23,28 L23,24 L19.2,24 L7.7,11 L3,11 Z M3,21 L7.7,21 L11.3,17 L13.2,19.2 L9,24 L3,24 Z M16.3,11.4 L19.2,8 L23,8 L23,4 L30,9.5 L23,15 L23,11 L20.5,11 L18.2,13.6 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconRepeat">F1 M9,7 L22,7 L22,3 L29,8.5 L22,14 L22,10 L9,10 A3,3 0 0 0 6,13 L6,16 L3,16 L3,13 A6,6 0 0 1 9,7 Z M23,25 L10,25 L10,29 L3,23.5 L10,18 L10,22 L23,22 A3,3 0 0 0 26,19 L26,16 L29,16 L29,19 A6,6 0 0 1 23,25 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconRepeatOne">F1 M9,7 L22,7 L22,3 L29,8.5 L22,14 L22,10 L9,10 A3,3 0 0 0 6,13 L6,16 L3,16 L3,13 A6,6 0 0 1 9,7 Z M23,25 L10,25 L10,29 L3,23.5 L10,18 L10,22 L23,22 A3,3 0 0 0 26,19 L26,16 L29,16 L29,19 A6,6 0 0 1 23,25 Z M14,12.5 L17.5,12.5 L17.5,19.8 L15,19.8 L15,14.8 L14,14.8 Z</StreamGeometry>
+  <!-- A phone (Open on your phone: a QR code for a game's pages) and a die (Surprise me: a game at random). -->
+  <StreamGeometry x:Key="IconPhone">F0 M9,2 L23,2 L23,30 L9,30 Z M11.5,5 L11.5,24.5 L20.5,24.5 L20.5,5 Z M14.5,26 L17.5,26 L17.5,28.5 L14.5,28.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconDice">F0 M4,4 L28,4 L28,28 L4,28 Z M7,7 L7,25 L25,25 L25,7 Z M9.5,9.5 L13,9.5 L13,13 L9.5,13 Z M14.25,14.25 L17.75,14.25 L17.75,17.75 L14.25,17.75 Z M19,19 L22.5,19 L22.5,22.5 L19,22.5 Z M19,9.5 L22.5,9.5 L22.5,13 L19,13 Z M9.5,19 L13,19 L13,22.5 L9.5,22.5 Z</StreamGeometry>
+  <!-- A person (profiles, Who's watching?), a padlock (a Kids profile's PIN) and a save disk (save backups through Ludusavi). -->
+  <StreamGeometry x:Key="IconPerson">F0 M16,3 A6.5,6.5 0 1 0 16.01,3 Z M16,6 A3.5,3.5 0 1 1 15.99,6 Z M4,29 C4,21.5 9.5,18 16,18 C22.5,18 28,21.5 28,29 L25,29 C25,23.5 21,21 16,21 C11,21 7,23.5 7,29 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconLock">F0 M10,14 L10,10 C10,6.2 12.7,3.5 16,3.5 C19.3,3.5 22,6.2 22,10 L22,14 L26,14 L26,29 L6,29 L6,14 Z M13,14 L19,14 L19,10 C19,8 17.7,6.5 16,6.5 C14.3,6.5 13,8 13,10 Z M14.5,19 L17.5,19 L17.5,25 L14.5,25 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconSaves">F0 M4,4 L24,4 L28,8 L28,28 L4,28 Z M7,7 L7,25 L25,25 L25,9.2 L22.8,7 L21,7 L21,13 L10,13 L10,7 Z M16,8 L18.5,8 L18.5,11.5 L16,11.5 Z M10,17 L22,17 L22,23 L10,23 Z</StreamGeometry>
+  <!-- Maru's own mark (a hanok roof over the floor): the same shapes as Couch.Core.Design.AppGlyph (the tray and program icon); a test keeps them equal. -->
+  <StreamGeometry x:Key="IconMaru">F1 M11,6.6 L21,6.6 L25.2,10 L28.2,11 L30.4,9.4 L29.4,12 L25.6,13.7 L16,14.5 L6.4,13.7 L2.6,12 L1.6,9.4 L3.8,11 L6.8,10 Z M8,19.4 L24,19.4 L24,20.9 L8,20.9 Z M4.5,22.6 L27.5,22.6 L27.5,26.4 L4.5,26.4 Z</StreamGeometry>
+</ResourceDictionary>

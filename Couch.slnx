@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Couch.Agent/Couch.Agent.csproj" />
+    <Project Path="src/Couch.Core/Couch.Core.csproj" />
+    <Project Path="src/Couch.Library/Couch.Library.csproj" />
+    <Project Path="src/Couch.Media/Couch.Media.csproj" />
+    <Project Path="src/Couch.Platform.Windows/Couch.Platform.Windows.csproj" />
+    <Project Path="src/Couch.Shell/Couch.Shell.csproj" />
+    <Project Path="src/Couch.Tv/Couch.Tv.csproj" />
+  </Folder>
+</Solution>

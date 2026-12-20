@@ -1,0 +1,409 @@
+using System.Linq;
+using System;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Couch.Core.Ipc;
+using Couch.Core.IO;
+using Couch.Core.Logging;
+using Couch.Core.QuickMenu;
+using Couch.Core.Settings;
+using Couch.Library.Launching;
+using Couch.Library.Windows;
+using Couch.Platform.Windows;
+using Couch.Platform.Windows.Audio;
+using Couch.Platform.Windows.Desktop;
+using Couch.Shell.Host;
+using Couch.Shell.Input;
+using Serilog;
+
+namespace Couch.Shell.QuickMenu;
+
+/// <summary>
+/// Runs the quick menu in the shell. The agent watches the controller for the chord and sends
+/// ShowQuickMenu; this opens the menu over whatever is in front (a game, or the shell), takes
+/// the focus only then, and on close hides it and gives the focus back to the window that had
+/// it, logging both. Volume and quit act for real only when the agent runs with --live;
+/// otherwise they are dry runs (QuickMenuDryRun), like everything else in Couch.
+/// The running game is the one the games screens' Play controller is following.
+/// </summary>
+public sealed class QuickMenuHost
+{
+    private readonly ShellHost _host;
+    private readonly ILogger _log;
+    private readonly ISystemVolume? _volume;
+    private readonly Couch.Core.Session.IAudio? _audio;
+    private readonly IForegroundWindows? _foreground;
+    private readonly TrackedGame? _game;
+    private QuickMenuWindow? _window;
+    private QuickMenuModel? _model;
+    private QuickMenuPanel? _panel;
+    private nint _previous;
+
+    public QuickMenuHost(ShellHost host)
+    {
+        _host = host;
+        _log = host.Log;
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+        {
+            bool tapAlt = true;
+            try { tapAlt = new SettingsLoader(new PhysicalFileSystem(), WindowsAppPaths.Create()).Load().Settings.QuickMenuTapAltForFocus; }
+            catch (Exception ex) { _log.Warn("quick menu: could not read settings, using defaults: " + ex.Message); }
+            _volume = new WindowsVolume();
+            _audio = new WindowsAudio();
+            var foreground = new WindowsForeground(tapAlt);
+            // The last app in front, so closing the menu never lands in Windows' app switcher.
+            foreground.RememberForeground(h => _window is { } w && h == w.Handle);
+            _foreground = foreground;
+            _game = new TrackedGame(new WindowsProcessWatcher(), _log);
+            _log.Line($"quick menu: ready (QuickMenuTapAltForFocus = {tapAlt})");
+        }
+        // The agent's answer to "what plays" (on the interface thread, like every agent message).
+        host.AgentMessage += m => { if (m is NowPlayingStatus s) _model?.ShowMusic(s.Now); };
+    }
+
+    public bool IsOpen => _model?.IsOpen ?? false;
+
+    /// <summary>Open and its window has the focus: the controller drives the menu, not the page below.</summary>
+    public bool IsActive => IsOpen && (_window?.IsActive ?? false);
+
+    /// <summary>Raised when the quick menu window gets the focus (the host forgets held buttons).</summary>
+    public event Action? Activated;
+
+    /// <summary>Raised when the quick menu has closed (its window hidden).</summary>
+    public event Action? Closed;
+
+    public void Toggle(string why)
+    {
+        if (IsOpen) { PlayBack(); _model!.Close(why); }
+        else Open(why);
+    }
+
+    /// <summary>
+    /// The quick menu sounds as the main menu does (NavigationFrame): Select as it opens, Back as B
+    /// or the toggle closes it or steps back inside it. Moves and presses sound through its rows.
+    /// </summary>
+    private static void PlayBack() => Design.Controls.CouchSounds.Player.Play(Couch.Core.Design.UiSound.Back);
+
+    public void Open(string why)
+    {
+        if (IsOpen) return;
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        bool live = _host.AgentLive;
+        // QuickMenuShowsTime: read first, so the game's start is looked up only when the menu shows it.
+        bool showsTime = ShowsTime();
+        if (_game is not null) _game.LooksUpStart = showsTime;
+        var game = CurrentGame();
+        ISystemVolume volume = _volume is null ? new NoVolume()
+            : live ? _volume : new QuickMenuDryRun.Volume(_volume, _log);
+        IRunningGame running = live ? game : new QuickMenuDryRun.Game(game, _log);
+        _log.Line($"quick menu: opening ({(live ? "live" : "dry run: volume and quit are only logged")})");
+
+        _model = new QuickMenuModel(new VolumeControl(volume, _log), running, () => _host.SendToAgent(new UserChoseDesk()), _log, _host.Power.Model,
+            _host.AgentConnected ? new MouseModeChoice(() => _host.MouseModeOn ?? false, () => _host.SendToAgent(new ToggleMouseMode("the quick menu"))) : null,
+            // The TV's own volume when the sound goes straight to it (ControlTvVolume); the agent presses the keys, or logs them in a dry run.
+            // Asked again on each press: the Sound row may move the sound to headphones while the menu is open.
+            _host.TvVolume.ToTv ? new TvVolumeChoice(key => _host.TvVolume.Press(key, "the quick menu"), () => _host.TvVolume.ToTv) : null,
+            // Now playing: the agent reads Windows' media sessions and presses their buttons (or logs them in a dry run).
+            _host.AgentConnected ? new MusicChoice((session, action) => _host.SendToAgent(new MediaControl(session, action))) : null,
+            // Sound: where the sound plays (the TV, headphones); the desk's devices come back when couch mode ends.
+            SoundChoice(live),
+            // The FPS counter in the corner (the agent counts and draws it).
+            _host.AgentConnected ? new FpsCounterChoice(() => _host.FpsCounterOn ?? false, () => _host.SendToAgent(new ToggleFpsCounter("the quick menu"))) : null,
+            // While surround plays in Maru's player: a slider per channel, heard at once and saved (SurroundChannelLevels).
+            SurroundChannels())
+        {
+            // The time and how long the game has run, under the title (QuickMenuShowsTime, off by default).
+            ShowsTime = showsTime,
+        };
+        _model.Closed += OnClosed;
+        double made = took.Elapsed.TotalMilliseconds;
+        _model.Open(why);
+        double opened = took.Elapsed.TotalMilliseconds;
+        Design.Controls.CouchSounds.Player.Play(Couch.Core.Design.UiSound.Select);
+        _panel = new QuickMenuPanel(_model);
+        double built = took.Elapsed.TotalMilliseconds;
+
+        // Over a playing film the menu's window would not be seen: the page steps the video aside first.
+        WindowAbove.Tell(_host.Frame.CurrentPage, true, "the quick menu opened");
+        bool firstWindow = _window is null;
+        var window = Window();
+        double windowMade = took.Elapsed.TotalMilliseconds;
+        // It slides in from the foot with the side panels' own motion; one still on its way out gives way to this one.
+        _leaving?.Dispose();
+        _leaving = null;
+        Design.Controls.SidePanelMotion.StartAway(_panel);
+        window.ShowPanel(_panel);
+        _previous = _foreground?.Foreground() ?? 0;
+        string before = _foreground?.Describe(_previous) ?? "?";
+        if (_foreground is not null && _previous != 0)
+        {
+            // Windows' app switcher may be up (the chord opens it on some Windows 11 builds):
+            // the focus goes back to the app under it when the menu closes, not to the switcher.
+            nint under = _foreground.UnderSwitcher(_previous);
+            if (under != _previous)
+            {
+                _log.Line($"quick menu: {before} is Windows' app switcher; the focus goes back to {_foreground.Describe(under)} when the menu closes");
+                _previous = under;
+            }
+        }
+        window.PlaceOnMainDisplay();
+        window.Topmost = true;
+        window.Show();
+        window.Activate();
+        if (_foreground is not null && _foreground.Foreground() != window.Handle)
+        {
+            bool front = _foreground.BringToFront(window.Handle);
+            _log.Line($"quick menu: asked Windows for the focus: {(front ? "given" : "refused")}");
+        }
+        _log.Line($"quick menu: focus before {before}; now {_foreground?.Describe(_foreground.Foreground()) ?? "?"}");
+        // Where the open's time went on the interface thread (the first open was 60 to 80 ms in the
+        // navigation profile, over the 50 ms budget).
+        _log.Line($"quick menu: open took {took.Elapsed.TotalMilliseconds:0} ms on the interface thread (choices {made:0}, model {opened - made:0}, rows {built - opened:0}, window {windowMade - built:0}{(firstWindow ? " (made now)" : "")}, shown {took.Elapsed.TotalMilliseconds - windowMade:0})");
+        var panel = _panel;
+        Dispatcher.UIThread.Post(() => Design.Controls.SidePanelMotion.In(panel), DispatcherPriority.Render);
+        Dispatcher.UIThread.Post(() => _panel?.FocusFirst(), DispatcherPriority.Loaded);
+        AskWhatPlays("the quick menu opened");
+        _musicLook ??= new DispatcherTimer(MusicLookEvery, DispatcherPriority.Background, (_, _) => AskWhatPlays(null));
+        _musicLook.Start();
+    }
+
+    /// <summary>How long after the first frame the quick menu warms up: past the start's own work.</summary>
+    public static readonly TimeSpan WarmUpAfter = TimeSpan.FromSeconds(4);
+
+    /// <summary>Whether the warm-up has run (tests).</summary>
+    public bool WarmedUp { get; private set; }
+
+    /// <summary>Warms up <see cref="WarmUpAfter"/> from now, at idle priority (nothing waits on it).</summary>
+    public void WarmUpWhenIdle()
+    {
+        var wait = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = WarmUpAfter };
+        wait.Tick += (_, _) => { wait.Stop(); WarmUp(); };
+        wait.Start();
+    }
+
+    /// <summary>
+    /// The quick menu's first open cost 60 to 80 ms on the interface thread (the navigation
+    /// profile's "quick-menu", over its 50 ms budget): its window was made then, and the code of
+    /// the model, the rows and the sound ran for the first time. This does that once while nothing
+    /// happens: the window is made but never shown, a sample menu
+    /// is built in it and taken away, and the sound devices and the volume are read on a worker
+    /// (read only). Measured on the desk (4K profile): the first open's own work went from 82 to
+    /// 36 to 48 ms, its worst stall from 80 to 41 to 50 ms. Logs what it did and how long it took.
+    /// </summary>
+    public void WarmUp()
+    {
+        if (WarmedUp || IsOpen) return;
+        WarmedUp = true;
+        // In two steps at idle, so neither is a stall of its own: the window, then the rows.
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        try { Window(); }
+        catch (Exception ex) { _log.Warn("quick menu: warm-up failed, the first open makes the window: " + ex.Message); return; }
+        double window = took.Elapsed.TotalMilliseconds;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (IsOpen || _window is null) return;
+            var rows = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                _window.Warm(new QuickMenuPanel(SampleQuickMenu.Model(Couch.Core.Brand.AppName, full: true)));
+                _log.Line($"quick menu: warmed up (window made in {window:0} ms, not shown; a sample menu built once in {rows.Elapsed.TotalMilliseconds:0} ms)");
+            }
+            catch (Exception ex) { _log.Warn("quick menu: warm-up of the rows failed, the first open makes them: " + ex.Message); }
+        }, DispatcherPriority.ApplicationIdle);
+        var audio = _audio;
+        var volume = _volume;
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            try { audio?.PlaybackDevices(); volume?.Read(); }
+            catch (Exception ex) { _log.Warn("quick menu: warm-up of the sound devices failed: " + ex.Message); }
+        });
+    }
+
+    /// <summary>
+    /// The Sound row, with two or more playback devices: moving the sound makes the device the
+    /// default and the communications device (a headset's chat too). Leaving couch mode puts the
+    /// desk's devices back from the state, as always. In a dry run the move is only logged.
+    /// </summary>
+    private SoundOutputChoice? SoundChoice(bool live)
+    {
+        if (_audio is null) return null;
+        Couch.Core.Session.IAudio audio = live ? _audio : new Couch.Core.Session.DryRun.Audio(_audio, _log);
+        System.Collections.Generic.IReadOnlyList<Couch.Core.Session.AudioDevice> Devices()
+        {
+            try { return audio.PlaybackDevices(); }
+            catch (Exception ex) { _log.Warn($"quick menu: the sound devices could not be read ({ex.Message})"); return []; }
+        }
+        var first = Devices();
+        if (first.Count < 2) return null;
+        // The list just read serves the menu's first ask too (the Sound row's value, built a moment
+        // later in this same open); every later ask reads Windows again. One read less per open
+        // (3.5 to 15 ms of Core Audio on the interface thread). Only while fresh (FirstRead): a first
+        // ask a minute later, from the Sound view, reads again rather than show the open's list.
+        var readAt = System.Diagnostics.Stopwatch.StartNew();
+        var DevicesOnce = Couch.Core.QuickMenu.FirstRead.Reuse(first, Devices, () => readAt.Elapsed, Couch.Core.QuickMenu.FirstRead.Fresh);
+        string? Current()
+        {
+            try { return audio.DefaultPlaybackId(); }
+            catch { return null; }
+        }
+        bool Choose(string id)
+        {
+            try
+            {
+                audio.SetDefault(id);
+                audio.SetDefaultCommunications(id);
+                return true;
+            }
+            catch (Exception ex) { _log.Warn($"quick menu: the sound could not be moved ({ex.Message})"); return false; }
+        }
+        return new SoundOutputChoice(DevicesOnce, Current, Choose);
+    }
+
+    /// <summary>How often the open menu asks what plays (a song changing, a pause from the phone); a small message, read by the agent.</summary>
+    public static readonly TimeSpan MusicLookEvery = TimeSpan.FromSeconds(2);
+
+    private DispatcherTimer? _musicLook;
+
+    /// <summary>Asks the agent what plays (its answer, NowPlayingStatus, arrives as an agent message); nothing without an agent.</summary>
+    private void AskWhatPlays(string? why)
+    {
+        if (_model is not { IsOpen: true } model || !_host.AgentConnected) { _musicLook?.Stop(); return; }
+        _ = _host.SendToAgent(new NowPlayingRequest(why ?? "the quick menu is open", model.Music?.SessionId));
+    }
+
+    /// <summary>A controller action while the menu has the focus.</summary>
+    public void Handle(NavAction action)
+    {
+        if (_model is null || _panel is null || !IsOpen) return;
+        switch (action)
+        {
+            // A level (the volume, a speaker) owns Up and Down.
+            case NavAction.Up or NavAction.Down or NavAction.Left or NavAction.Right when FocusController.Focused(_panel) is INavActionHandler slider && slider.HandleAction(action):
+                break;
+            case NavAction.Up or NavAction.Down or NavAction.Left or NavAction.Right:
+                if (!_panel.Move(action))
+                {
+                    if (FocusController.Focused(_panel) is Avalonia.Controls.Control c) Design.Controls.FocusFeedback.Bump(c, action);
+                    Design.Controls.CouchSounds.Player.Play(Couch.Core.Design.UiSound.Bump);
+                }
+                break;
+            case NavAction.View:
+                PlayBack();
+                _model.Close("View tapped");
+                break;
+            case NavAction.Activate:
+                FocusController.Activate(_panel);
+                break;
+            case NavAction.Back:
+                PlayBack();
+                _model.Back();
+                break;
+        }
+    }
+
+    private SurroundChannelsChoice SurroundChannels()
+    {
+        var store = global::Couch.Shell.Pages.Settings.SettingsRoutes.For(_host).Store;
+        return new SurroundChannelsChoice(
+            () => Couch.Core.Audio.Surround.SurroundNow.Playing is not null,
+            () =>
+            {
+                try { return Couch.Core.Audio.Surround.SurroundAuto.ParseChannelLevels(store.Load().SurroundChannelLevels); }
+                catch (Exception ex) { _log.Warn("quick menu: could not read SurroundChannelLevels: " + ex.Message); return new int[6]; }
+            },
+            (channel, db) =>
+            {
+                Couch.Core.Audio.Surround.SurroundNow.Playing?.SetChannelLevel(channel, db);
+                try
+                {
+                    var levels = Couch.Core.Audio.Surround.SurroundAuto.ParseChannelLevels(store.Load().SurroundChannelLevels);
+                    levels[(int)channel] = db;
+                    var vm = new global::Couch.Shell.Pages.Settings.SettingsViewModel(store);
+                    if (vm.SetText(nameof(CouchSettings.SurroundChannelLevels), Couch.Core.Audio.Surround.SurroundAuto.Join(levels)) is { } problem)
+                        _log.Warn("quick menu: channel volume not saved: " + problem);
+                }
+                catch (Exception ex) { _log.Warn("quick menu: channel volume not saved: " + ex.Message); }
+            });
+    }
+
+    private bool ShowsTime()
+    {
+        try { return global::Couch.Shell.Pages.Settings.SettingsRoutes.For(_host).Store.Load().QuickMenuShowsTime; }
+        catch (Exception ex)
+        {
+            _log.Warn("quick menu: could not read QuickMenuShowsTime, the time stays off: " + ex.Message);
+            return false;
+        }
+    }
+
+    private IRunningGame CurrentGame()
+    {
+        if (_game is null) return NoRunningGame.Instance;
+        var playing = Pages.Home.HomeRoutes.For(_host).Play?.Current;
+        if (playing is null) _game.Clear();
+        else if (_game.Current?.Id != playing.Id) _game.Track(playing);
+        return _game;
+    }
+
+    private void OnClosed(string why)
+    {
+        _musicLook?.Stop();
+        if (_window is null) return;
+        // The focus goes back at once (below); only the picture takes its time to leave.
+        if (_panel is { } going)
+        {
+            Design.Controls.SidePanelMotion.Out(going);
+            _leaving?.Dispose();
+            _leaving = Design.MotionEnd.Then(going, Design.CouchMotion.CloseTime, () => going.Opacity <= 0, HideWindow);
+        }
+        else HideWindow();
+        Closed?.Invoke();
+        WindowAbove.Tell(_host.Frame.CurrentPage, false, "the quick menu closed");
+        if (_foreground is null || _previous == 0 || _previous == _window.Handle) return;
+        if (!_foreground.Exists(_previous))
+        {
+            _log.Line("quick menu: the window that had the focus is gone; leaving the focus where it is");
+            return;
+        }
+        bool back = _foreground.BringToFront(_previous);
+        _log.Line($"quick menu: focus back to {_foreground.Describe(_previous)}: {(back ? "done" : "refused")}; now {_foreground.Describe(_foreground.Foreground())}");
+    }
+
+    // The panel on its way out: its window hides when this runs.
+    private IDisposable? _leaving;
+
+    private void HideWindow()
+    {
+        _leaving = null;
+        if (_window is null || IsOpen) return;
+        _window.Topmost = false;
+        _window.Hide();
+        _window.ClearPanel();
+    }
+
+    private QuickMenuWindow Window()
+    {
+        if (_window is not null) return _window;
+        _window = new QuickMenuWindow();
+        _window.Activated += (_, _) => Activated?.Invoke();
+        _window.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            // The key that opened the menu may still be held: its repeats closed it again (KeyHold).
+            bool repeat = KeyHold.Shared.IsRepeat(e.Key);
+            if (KeyMap.Map(e.Key, e.KeyModifiers) is not { } action) return;
+            if (!repeat || KeyHold.MayRepeat(action, shouldersRepeat: false)) Handle(action);
+            e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+        _window.AddHandler(InputElement.KeyUpEvent, (_, e) => KeyHold.Shared.Up(e.Key), RoutingStrategies.Tunnel);
+        return _window;
+    }
+
+    /// <summary>No sound device API on this system: the volume rows say nothing and do nothing.</summary>
+    private sealed class NoVolume : ISystemVolume
+    {
+        public VolumeLevel? Read() => null;
+        public void SetLevel(float scalar) { }
+        public void SetMuted(bool muted) { }
+    }
+}

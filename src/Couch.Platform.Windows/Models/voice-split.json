@@ -1,0 +1,13 @@
+{
+  "model": "DeepFilterNet3, torchDF streaming export (1097015)",
+  "sampleRate": 48000,
+  "frameLength": 480,
+  "delaySamples": 1440,
+  "input": "input_frame",
+  "states": "states",
+  "attenuationLimit": "atten_lim_db",
+  "output": "enhanced_audio_frame",
+  "statesOut": "out_states",
+  "snr": "lsnr",
+  "callMs": 1.87
+}
