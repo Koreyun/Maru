@@ -51,7 +51,7 @@ Free and open source · Windows 10 and 11 · [All releases](https://github.com/K
 | ![Films and shows](docs/images/watch.jpg) | ![The player](docs/images/player.jpg) |
 | ![Music](docs/images/music.jpg) | ![A game's page](docs/images/game.jpg) |
 
-Pictures: invented games, films and music, so no store art is shown.
+The games, films and music in these pictures are invented.
 
 ## Install
 
@@ -83,14 +83,10 @@ Windows** in setup.
   any other TV, Maru does everything else; you switch the TV on and pick the input yourself.
   For an Android TV, setup offers to download Google's free Platform-Tools for you.
 
-Nothing else to download: Maru moves the picture to the TV with Windows' own display settings.
-
 ## Optional extras
 
-You can skip this part. Maru finds your games, their artwork and film scores with nothing to set up.
-
-If you want more later, some services give each person a free key (a kind of password for one app)
-that you paste into Maru once. The one worth getting first is TMDB, if you have films or shows.
+Some services give each person a free key (a kind of password for one app) that you paste into Maru
+once. The one worth getting first is TMDB, if you have films or shows.
 
 | If you want | Get a free key from |
 |---|---|
@@ -116,8 +112,7 @@ back afterwards. It also plays your own films and Plex.
 
 **Back to the desk:** when you choose **Exit to desktop** (or press **B** on Home). Or switch the
 controller off and use the keyboard or mouse. That second way waits until Maru has been open for a
-minute and a half, and never interrupts a film. Putting the controller down does nothing, so you can
-take a break without losing your place.
+minute and a half, and never interrupts a film.
 
 **Win+Alt+C** switches either way at any time.
 
@@ -132,8 +127,8 @@ Windows warns about any program it has not seen many people use, unless the make
 certificate. Maru is new and free and does not have one yet, so the warning says who made it is
 unknown, not that something was found. Choose **More info**, then **Run anyway**.
 
-You do not have to take that on trust: all the code is on this page, and GitHub's own computers build
-the installer from it, [in the open](https://github.com/Koreyun/Maru/actions). You can also
+All the code is on this page, and GitHub's own computers build the installer from it,
+[in the open](https://github.com/Koreyun/Maru/actions). You can also
 [build it yourself](docs/BUILDING.md). If Windows gives you no **Run anyway** at all, **Smart App
 Control** is on. It blocks every unsigned program, and I would leave it on and wait for a signed
 Maru.
@@ -161,8 +156,7 @@ No, Maru is for Windows 10 and 11 only.
 ## Help
 
 The [user guide](docs/USER-GUIDE.md) covers the buttons, every part of Maru, and what to do when
-something goes wrong. If the desk ever does not come back, choose **Desk mode** from the tray
-icon.
+something goes wrong.
 
 Found a bug or have an idea? Choose **Report a problem** in Maru's Settings, or
 [open an issue](https://github.com/Koreyun/Maru/issues) here. **Send logs**, beside it, makes a zip you
