@@ -19,7 +19,7 @@ namespace Couch.Shell.Pages.Stats;
 /// this month in the accent. "Your year" opens the recap. Built from Core PlayStats; every value
 /// from the design system (DESIGN-SYSTEM "Data and charts").
 /// </summary>
-public sealed class StatsPage : UserControl, IInitialFocus
+public sealed class StatsPage : UserControl, IInitialFocus, Couch.Shell.Host.IInkFoot
 {
     /// <summary>How many games "most played" shows (the page fits them above the hint bar at every text size).</summary>
     public const int MostPlayedRows = 4;

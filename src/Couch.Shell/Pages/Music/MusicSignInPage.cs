@@ -25,7 +25,7 @@ namespace Couch.Shell.Pages.Music;
 /// through Maru, and this page notices by itself when it is done. A public build has no client ID
 /// (Spotify lets only a few people use each), so the steps to make one come first there.
 /// </summary>
-public sealed class MusicSignInPage : UserControl
+public sealed class MusicSignInPage : UserControl, Couch.Shell.Host.IInkFoot
 {
     public const string Help = "Play your Spotify from the Music tab. Sign in once, at the desk, in this PC's browser. It needs Spotify Premium.";
 

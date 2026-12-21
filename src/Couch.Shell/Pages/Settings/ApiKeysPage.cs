@@ -13,7 +13,7 @@ namespace Couch.Shell.Pages.Settings;
 /// pressing the row types a new key with the on-screen keyboard; Clear and Test sit beside it.
 /// Steam's store needs no key; these are optional extras.
 /// </summary>
-public sealed class ApiKeysPage : UserControl
+public sealed class ApiKeysPage : UserControl, Couch.Shell.Host.IInkFoot
 {
     /// <summary>
     /// The page's title, the one name for it wherever words send people here (Settings'

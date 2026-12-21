@@ -19,7 +19,7 @@ namespace Couch.Shell.Pages.Settings;
 /// other settings sit under "More surround settings" rather than in Sound's list. What
 /// is missing is said under the rows (SurroundGuide), and surround cannot be turned on before it.
 /// </summary>
-public sealed class SurroundSetupPage : UserControl, IInitialFocus
+public sealed class SurroundSetupPage : UserControl, IInitialFocus, Couch.Shell.Host.IInkFoot
 {
     public const string Title = "Surround from several speakers";
     public const string Help = "Experimental. Films and shows with 5.1 or 7.1 sound play from the TV or soundbar in front of you and from speakers beside you. Stereo plays as before.";

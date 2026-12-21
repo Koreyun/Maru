@@ -14,7 +14,7 @@ namespace Couch.Shell.Pages.Settings;
 
 /// <summary>Pick one value from a list: the current one is ticked; pressing one picks it and goes
 /// back.</summary>
-public sealed class ChoicePage : UserControl, IInitialFocus
+public sealed class ChoicePage : UserControl, IInitialFocus, Couch.Shell.Host.IInkFoot
 {
     public ChoicePage(SettingsContext ctx, string title, string help, IReadOnlyList<(string Value, string Label)> options, string selected, Action<string> pick)
     {
@@ -72,7 +72,7 @@ public static class TextEntry
 /// A list setting: Add opens a text entry; A on an item (or X, Remove) asks "Remove …?" with
 /// Cancel focused, then removes it. Nothing is removed by a press alone.
 /// </summary>
-public sealed class ListEditPage : UserControl, Couch.Shell.Host.IOptionsSource
+public sealed class ListEditPage : UserControl, Couch.Shell.Host.IOptionsSource, Couch.Shell.Host.IInkFoot
 {
     private readonly SettingsContext _ctx;
     private readonly SettingsViewModel _vm;

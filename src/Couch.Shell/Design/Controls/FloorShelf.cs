@@ -102,6 +102,10 @@ public sealed class FloorShelf : Panel
         ClipToBounds = false;
         bool low = !ReferenceEquals(stand, T.Floor.Home); // the wood floor, and covers that rise as Shelf's do
 
+        // Bigger words keep to the same room: on Home about the hints' line, else clear of the next shelf's name.
+        double grown = T.Type.Caption.LineHeight * (ShellAccessibility.Current.TextScale - 1);
+        double nameGap = low ? T.Floor.NameGapLow - grown : T.Floor.NameGap - grown / 2;
+
         _lamp = Glow("FloorLamp", stand.FocusWidth + T.Floor.LampReach, T.Floor.LampHeight,
             -T.Floor.LampReach / 2, floorY - T.Floor.LampHeight * T.Floor.LampCentre);
         _contact = Glow("FloorContact", stand.FocusWidth + T.Floor.ContactReach, T.Floor.ContactHeight,
@@ -114,7 +118,7 @@ public sealed class FloorShelf : Panel
             TextWrapping = TextWrapping.NoWrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxWidth = T.Size.TopShelfTextWidth,
-            Margin = new Thickness(0, floorY + (low ? T.Floor.NameGapLow : T.Floor.NameGap), 0, 0),
+            Margin = new Thickness(0, floorY + nameGap, 0, 0),
             Opacity = 0,
         };
         _name.Classes.Add("floor-name");

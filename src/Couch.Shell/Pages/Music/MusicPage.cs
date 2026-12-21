@@ -57,7 +57,7 @@ public sealed class MusicContext
 /// songs. A plays a cover on this PC's own Spotify app; X has Shuffle and See songs; Y searches
 /// Spotify. Signed out, the page is the way to the sign-in.
 /// </summary>
-public sealed class MusicPage : UserControl, INavActionHandler, IOptionsSource, IInitialFocus, IWordsByHintBar
+public sealed class MusicPage : UserControl, INavActionHandler, IOptionsSource, IInitialFocus, IWordsByHintBar, IInkFoot
 {
     private readonly MusicContext _ctx;
     private readonly MusicSession _music;

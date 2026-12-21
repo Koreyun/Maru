@@ -139,7 +139,7 @@ public sealed class SurroundSyncModel(SettingsViewModel vm, ISurroundSessions? s
 /// the room on the right (<see cref="CouchSpeakerMap"/>), the speaker being changed outlined. The
 /// sound stops when the page closes.
 /// </summary>
-public sealed class SurroundSyncPage : UserControl, INavActionHandler
+public sealed class SurroundSyncPage : UserControl, INavActionHandler, Couch.Shell.Host.IInkFoot
 {
     private readonly SurroundSyncModel _model;
     private readonly TextBlock _status = Ui.Text("", "body tertiary");

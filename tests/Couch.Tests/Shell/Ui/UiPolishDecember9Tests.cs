@@ -58,7 +58,7 @@ public class UiPolishDecember9Tests
             Steps =
             [
                 "Open setup, enter the TV's network address, and on the TV allow the connection when it asks “Allow USB debugging?”.",
-                "Or switch TV control off in Settings and change the TV's input yourself.",
+                "Or set TV type to None in Settings and change the TV's input yourself.",
             ],
         };
         var window = Headless.Show(view);

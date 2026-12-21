@@ -67,7 +67,7 @@ public static class CouchErrors
             [
                 // Both TVs setup pairs: an LG asks to Accept, not about USB debugging (overnight sweep, 2026-12-14).
                 "Open setup, enter the TV's address, then allow it on the TV: “Allow USB debugging?” on Android TV, Accept on LG.",
-                "Or switch TV control off in Settings and change the TV's input yourself.",
+                "Or set TV type to None in Settings and change the TV's input yourself.",
             ],
             CouchErrorAction.OpenSetup, "Open setup", detail),
 

@@ -165,9 +165,16 @@ internal static class EditorLayout
             Width = T.Size.RowMaxWidth,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
         };
-        column.Children.Add(Ui.PageHeader(title, help));
+        var header = Ui.PageHeader(title, help);
+        // The name may run past the rows' column: Larger text cut "Surround from several speakers" there.
+        header.Children[0].Margin = new Thickness(0, 0, T.Size.RowMaxWidth + 2 * T.SafeArea.Horizontal - T.ReferenceWidth, 0);
+        column.Children.Add(header);
         body.Margin = new Thickness(-T.Space.L);
-        if (body is ScrollViewer list) Design.ScrollEdgeFade.Attach(list);
+        if (body is ScrollViewer list)
+        {
+            Design.ScrollEdgeFade.Attach(list);
+            Host.FocusScroller.FollowResize(list);
+        }
         else PageParts.FadeTopEdge(body);
         Grid.SetRow(body, 1);
         column.Children.Add(body);

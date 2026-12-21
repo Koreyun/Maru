@@ -24,7 +24,7 @@ namespace Couch.Shell.Pages.Music;
 /// Search inside Music (Y there): the keyboard and the field as in Search, chips for songs, albums,
 /// artists and playlists, and what Spotify found as a shelf of covers on the floor. A plays.
 /// </summary>
-public sealed class MusicSearchPage : UserControl, INavActionHandler, ITextInputTarget, IButtonHints, IOptionsSource, IWordsByHintBar
+public sealed class MusicSearchPage : UserControl, INavActionHandler, ITextInputTarget, IButtonHints, IOptionsSource, IWordsByHintBar, IInkFoot
 {
     /// <summary>Spotify is asked once the typing rests this long, not for every letter.</summary>
     public static readonly TimeSpan TypingRest = TimeSpan.FromMilliseconds(350);

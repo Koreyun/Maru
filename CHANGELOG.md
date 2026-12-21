@@ -1,10 +1,14 @@
 # Changes
 
-## 1.0.2: clearer words
+## 1.0.2: fixes and clearer words
 
 - **Maru says exactly when it switches.** Switch the controller on to go to the TV. Choose Exit to
   desktop to come back, or switch the controller off and use the keyboard or mouse. Setup, the user
   guide and the front page now say the same thing.
+- **Setup keeps the right desk screens** if you first pick the wrong screen as the TV and then
+  correct it. **Check again** no longer moves the cursor.
+- **Easier to read:** song names in Music and the last help line in Settings are no longer dimmed.
+  With Larger text, long titles are no longer cut off and setup's last page opens at the top.
 - **The tests are public**, and GitHub runs them on every change.
 - New pictures on the front page, and a plainer guide to installing.
 

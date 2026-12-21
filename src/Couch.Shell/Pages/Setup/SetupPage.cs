@@ -126,8 +126,13 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
     /// <summary>The step's scroller (its rows and lines, between the title and Back and Next).</summary>
     public ScrollViewer StepScroller { get; }
 
-    private static void ShowStepEnd(ScrollViewer scroll)
+    // A step of words alone (Save, You're ready): the cursor starts on Next, so it is read from its top,
+    // and Up and Down scroll it (HandleAction). Larger text opened "You're ready" on its third line.
+    private bool WordsOnly => !_body.Children.Any(c => c.Focusable && c.IsEnabled && c.IsVisible);
+
+    private void ShowStepEnd(ScrollViewer scroll)
     {
+        if (WordsOnly) return;
         double end = Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height);
         if (scroll.Offset.Y < end - 0.5) FocusScroller.GlideTo(scroll, scroll.Offset.X, end);
     }
@@ -205,6 +210,8 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
     {
         // A focused stepper owns Left and Right.
         if (FocusController.Focused(this) is INavActionHandler control && control.HandleAction(action)) return true;
+        if (action is NavAction.Up or NavAction.Down && WordsOnly)
+            return FocusController.Scroll(this, action == NavAction.Down ? NavAction.ScrollDown : NavAction.ScrollUp, T.Space.Huge);
         if (action != NavAction.Back) return false;
         if (GoBackStep()) { CouchSounds.Player.Play(Couch.Core.Design.UiSound.Back); return true; }
         // In the setup window on the desk, Back on the first step closes the window (there is no page under it to go to).
@@ -212,7 +219,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         return false;
     }
 
-    private void Show(bool focusFirst = false, int focusIndex = -1)
+    private void Show(bool focusFirst = false, int focusIndex = -1, Func<Control?>? focusOn = null)
     {
         var vm = ViewModel;
         bool another = _shown is { } was && was != vm.Step;
@@ -247,7 +254,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
             _ => "Next",
         };
         _body.Children.Clear();
-        _chosenRow = null;
+        _chosenRow = _checkAgain = null;
         switch (vm.Step)
         {
             case SetupStep.Welcome: Welcome(); break;
@@ -266,11 +273,11 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
             StepScroller.Offset = default; // the next step starts at its top
             if (IsLoaded) foreach (var part in _changes) Design.CouchMotion.Arrive(part);
         }
-        if (focusIndex >= 0 || focusFirst)
+        if (focusIndex >= 0 || focusFirst || focusOn is not null)
         {
             Dispatcher.UIThread.Post(() =>
             {
-                var target = (focusIndex < 0 ? InitialFocus as Control : _body.Children.Where(c => c.Focusable && c.IsEnabled).ElementAtOrDefault(focusIndex)) ?? _next;
+                var target = focusOn?.Invoke() ?? (focusIndex < 0 ? InitialFocus as Control : _body.Children.Where(c => c.Focusable && c.IsEnabled).ElementAtOrDefault(focusIndex)) ?? _next;
                 target.Focus(NavigationMethod.Directional);
             }, DispatcherPriority.Loaded);
         }
@@ -423,11 +430,19 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
 
     private int FocusableIndex(int childIndex) => _body.Children.Take(childIndex).Count(c => c.Focusable);
 
+    /// <summary>The step's Check again row, or null when it has none.</summary>
+    private Control? _checkAgain;
+
     private void CheckAgain()
     {
         var row = new CouchListRow { Title = "Check again", Icon = Ui.Icon("IconSearch") };
-        int index = _body.Children.Count;
-        row.Click += (_, _) => { ViewModel.Refresh(); Show(focusIndex: FocusableIndex(index)); };
+        row.Click += (_, _) =>
+        {
+            ViewModel.Refresh();
+            // The list above may be longer or shorter now: the cursor stays on Check again itself.
+            Show(focusOn: () => _checkAgain);
+        };
+        _checkAgain = row;
         _body.Children.Add(row);
     }
 

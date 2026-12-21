@@ -178,6 +178,13 @@ public sealed class SetupViewModel
     public void Refresh()
     {
         Read();
+        // Picked while it was the only one listed: no choice at all. With the TV here now, keeping
+        // it made the monitor the TV and the TV the desk, and neither was asked again (Skips).
+        if (_pickedAlone is { } alone && Screens.Count > 1)
+        {
+            if (Same(TvId, alone)) TvId = "";
+            _pickedAlone = _takenForTv = null;
+        }
         if (TvId.Length == 0) TvId = SetupRules.SuggestTv(Screens, "", _desk);
         Suggest();
         if (_desk.Count > 0) return;
@@ -240,13 +247,24 @@ public sealed class SetupViewModel
     public string MarkLine { get; private set; } = "";
 
     private string? _takenForTv;
+    private bool _mainTakenForTv;
+
+    /// <summary>The screen picked as the TV while Windows listed no other (Refresh).</summary>
+    private string? _pickedAlone;
 
     public void SetTv(string id)
     {
         Saved = false;
         // A desk screen taken for the TV by mistake is a desk screen again once another is chosen.
-        if (_takenForTv is { } back && !Same(back, id) && !IsDesk(back)) _desk.Add(back);
-        _takenForTv = IsDesk(id) || Same(id, _takenForTv ?? "") ? id : null;
+        if (_takenForTv is { } back && !Same(back, id))
+        {
+            if (!IsDesk(back)) _desk.Add(back);
+            if (_mainTakenForTv) MainDesk = back; // and the main one again
+            _mainTakenForTv = false;
+        }
+        if (IsDesk(id)) (_takenForTv, _mainTakenForTv) = (id, Same(MainDesk, id));
+        else if (!Same(id, _takenForTv ?? "")) _takenForTv = null;
+        if (Screens.Count == 1 && !Same(TvId, id)) _pickedAlone = id;
         TvId = id;
         _desk.RemoveAll(d => Same(d, id));
         // The only other screen is the desk: DeskScreens is not asked then (Skips), so it is taken here.

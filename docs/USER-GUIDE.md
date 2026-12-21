@@ -99,7 +99,7 @@ LG support is new and has not yet been tried on every model. If it does not work
 | B | Back. On Home it asks "Exit to desktop?" |
 | X | Options for the focused item: Play, Details, Favourite, Hide, Mark watched. |
 | Y | Search. In the player: "What did they say?" |
-| Menu (Start) | The main menu: Home, Games, Surprise me, Watch, Settings, Power, Exit to desktop. |
+| Menu (Start) | The main menu: Home, Games, Surprise me, Watch, Music, Settings, Power, Exit to desktop. |
 | View | The quick menu. Hold View + Start for the quick menu over a game. |
 | LB, RB | The top tabs: Home, Games, Watch, Music, Search, Settings. On a show's page, the season before or after (Left and Right on an episode do the same). |
 | LT, RT | A page up or down in long lists. In the player: the chapter before or after. |

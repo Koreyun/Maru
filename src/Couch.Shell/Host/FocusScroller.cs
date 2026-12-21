@@ -130,6 +130,15 @@ public static class FocusScroller
         }
     }
 
+    /// <summary>
+    /// Follows the focused control again when the list itself gets shorter or taller: a help line that
+    /// wraps to one more line under it left the last row half under the edge's fade.
+    /// </summary>
+    public static void FollowResize(ScrollViewer sv) => sv.SizeChanged += (_, e) =>
+    {
+        if (e.HeightChanged && TopLevel.GetTopLevel(sv)?.FocusManager?.GetFocusedElement() is Control c && sv.IsVisualAncestorOf(c)) ScrollTo(c);
+    };
+
     /// <summary>Glides the scroller to this offset with the Scroll motion (jumps when not animating).</summary>
     public static void GlideTo(ScrollViewer sv, double x, double y) => Glides.GetValue(sv, s => new Glide(s)).GoTo(x, y);
 

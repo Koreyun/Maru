@@ -23,10 +23,10 @@ public static class ControllerMap
         new("X", HintButton.X, "Options for the focused item: Play, Details, Add to favourites, Hide, Mark as watched",
             "Keyboard: space. Player: subtitles"),
         new("Y", HintButton.Y, "Search", "Player: “What did they say?” (back 10 s with subtitles)"),
-        new("Menu (Start)", HintButton.Menu, "The main menu: Home, Games, Surprise me, Watch, Settings, Power, Exit to desktop",
+        new("Menu (Start)", HintButton.Menu, "The main menu: Home, Games, Surprise me, Watch, Music, Settings, Power, Exit to desktop",
             "Keyboard: Done. Player: Info, Audio, Subtitles, Speed"),
         new("View", HintButton.View, "Tap: the quick menu", "Hold View + Start: the quick menu over a game"),
-        new("LB, RB", HintButton.LB, "The top tabs: Home, Games, Watch, Search, Settings",
+        new("LB, RB", HintButton.LB, "The top tabs: Home, Games, Watch, Music, Search, Settings",
             "Player: the TV's volume down and up, held to repeat (with Control the TV's volume on)"),
         new("LT, RT", HintButton.LT, "A page up or down in grids and long lists", "Keyboard: move the caret. Player: the chapter before or after (a tenth without chapters)"),
 

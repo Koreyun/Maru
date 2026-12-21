@@ -18,7 +18,7 @@ namespace Couch.Shell.Pages.Settings;
 /// under its shortcut) redraws the list, the cursor kept where it was. Back returns to the row it
 /// was opened from (NavigationFrame).
 /// </summary>
-public class MoreSettingsPage : UserControl, Couch.Shell.Input.INavActionHandler, IInitialFocus
+public class MoreSettingsPage : UserControl, Couch.Shell.Input.INavActionHandler, IInitialFocus, Couch.Shell.Host.IInkFoot
 {
     private readonly SettingsViewModel _vm;
     private readonly Func<IReadOnlyList<SettingPageRow>> _read;
@@ -41,7 +41,7 @@ public class MoreSettingsPage : UserControl, Couch.Shell.Input.INavActionHandler
         _start = start;
         Title = title;
         _help.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
-        _help.MinHeight = T.Type.Body.LineHeight * 2;
+        _help.MinHeight = T.Type.Body.LineHeight * 2 * Design.ShellAccessibility.Current.TextScale;
         Build();
         Content = new Panel { Children = { EditorLayout.Wrap(title, help, Ui.Scroller(_rows, horizontal: false), _help), Toast.View } };
         Ui.KeepFocusInView(this);

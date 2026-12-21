@@ -32,8 +32,9 @@ public interface IButtonHints
 }
 
 /// <summary>
-/// A page whose foot is ink already (Home under its floor; films and shows, whose picture goes to ink
-/// there): the hints need none of their own, which would dim the buttons and cards standing just above.
+/// A page whose foot is dark already (Home and Music under their floor; films and shows, whose picture
+/// goes to ink there; settings, plain down to the edge): the hints need no ink of their own, which would
+/// dim the cards, names and help lines standing just above.
 /// </summary>
 public interface IInkFoot;
 

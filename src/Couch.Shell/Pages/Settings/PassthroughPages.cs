@@ -78,7 +78,7 @@ public sealed class PassthroughDevicesModel(SettingsViewModel vm, IReadOnlyList<
 }
 
 /// <summary>"Sound to a receiver": one row per sound device; A opens the device's formats.</summary>
-public sealed class PassthroughDevicesPage : UserControl
+public sealed class PassthroughDevicesPage : UserControl, Couch.Shell.Host.IInkFoot
 {
     private readonly SettingsContext _ctx;
     private readonly PassthroughDevicesModel _model;
@@ -125,7 +125,7 @@ public sealed class PassthroughDevicesPage : UserControl
 }
 
 /// <summary>One sound device's formats: a switch each, saved as it is pressed.</summary>
-public sealed class PassthroughFormatsPage : UserControl
+public sealed class PassthroughFormatsPage : UserControl, Couch.Shell.Host.IInkFoot
 {
     public PassthroughFormatsPage(SettingsContext ctx, PassthroughDevicesModel model, PassthroughDeviceRow device)
     {

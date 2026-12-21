@@ -19,7 +19,7 @@ namespace Couch.Shell.Pages.Music;
 /// The songs of an album or a playlist, as a list: A plays from that song on. Spotify shows apps the
 /// songs of the person's own playlists only; anyone else's still plays, and the page says so.
 /// </summary>
-public sealed class MusicSongsPage : UserControl
+public sealed class MusicSongsPage : UserControl, Couch.Shell.Host.IInkFoot
 {
     private readonly MusicContext _ctx;
     private readonly SpotifyTile _list;

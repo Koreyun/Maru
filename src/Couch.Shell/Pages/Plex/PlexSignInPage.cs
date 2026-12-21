@@ -23,7 +23,7 @@ namespace Couch.Shell.Pages.Plex;
 /// passes through Maru; the page notices by itself when the code is entered. Signed in: the
 /// account, a row per server it can use (opening its films and shows), and Sign out.
 /// </summary>
-public sealed class PlexSignInPage : UserControl
+public sealed class PlexSignInPage : UserControl, Couch.Shell.Host.IInkFoot
 {
     public const string Help = "Watch films and shows from the Plex servers you're on, in this player. Sign in with a code on your phone or computer; your password is never typed here.";
 

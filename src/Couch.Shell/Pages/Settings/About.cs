@@ -174,7 +174,7 @@ public static class AboutInfo
 /// The About screen (route "about", from Settings): the parts on the left; moving onto one
 /// shows its text on the right, as the settings screen shows a group.
 /// </summary>
-public sealed class AboutPage : UserControl
+public sealed class AboutPage : UserControl, Couch.Shell.Host.IInkFoot
 {
     private readonly StackPanel _text = new() { Spacing = T.Space.M, Margin = new Thickness(T.Space.L, 0) };
     private readonly List<CouchListRow> _rows = [];

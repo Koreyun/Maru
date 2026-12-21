@@ -18,7 +18,7 @@ namespace Couch.Shell.Pages.Settings;
 /// group shows it; Right goes into its rows; Back from a row returns to the groups. Changes
 /// are saved as they are made.
 /// </summary>
-public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
+public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus, Couch.Shell.Host.IInkFoot
 {
     private readonly SettingsContext _ctx;
     private readonly SettingsViewModel _vm;
@@ -131,10 +131,11 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         right.Children.Add(new StackPanel { Spacing = T.Space.M, Children = { _groupHelp, _groupStatus } });
         var scroll = _rowsScroll = Ui.Scroller(_rows, horizontal: false);
         Design.ScrollEdgeFade.Attach(scroll);
+        Couch.Shell.Host.FocusScroller.FollowResize(scroll);
         Grid.SetRow(scroll, 1);
         right.Children.Add(scroll);
         _help.Margin = new Thickness(T.Space.L, T.Space.Xs, T.Space.L, T.Space.Xs);
-        _help.MinHeight = T.Type.Caption.LineHeight * 2;
+        _help.MinHeight = T.Type.Caption.LineHeight * 2 * Design.ShellAccessibility.Current.TextScale;
         Grid.SetRow(_help, 2);
         right.Children.Add(_help);
 
