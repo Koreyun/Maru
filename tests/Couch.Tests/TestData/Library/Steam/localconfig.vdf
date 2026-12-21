@@ -1,0 +1,46 @@
+"UserLocalConfigStore"
+{
+	"friends"
+	{
+		"PersonaName"		"Couch Tester"
+	}
+	"Software"
+	{
+		"Valve"
+		{
+			"Steam"
+			{
+				"apps"
+				{
+					"7"
+					{
+						"cloud"
+						{
+							"last_sync_state"		"synchronized"
+						}
+					}
+					"244210"
+					{
+						"LastPlayed"		"1794700000"
+						"Playtime"		"744"
+						"Playtime2wks"		"120"
+						"cloud"
+						{
+							"last_sync_state"		"synchronized"
+						}
+					}
+					"1091500"
+					{
+						"LastPlayed"		"1794600000"
+						"Playtime"		"5538"
+					}
+					"431960"
+					{
+						"LastPlayed"		"1780000000"
+						"Playtime"		"49392"
+					}
+				}
+			}
+		}
+	}
+}

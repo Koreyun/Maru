@@ -1,0 +1,21 @@
+"users"
+{
+	"76561198000000001"
+	{
+		"AccountName"		"couchtester"
+		"PersonaName"		"Couch Tester"
+		"RememberPassword"		"1"
+		"WantsOfflineMode"		"0"
+		"SkipOfflineModeWarning"		"0"
+		"AutoLogin"		"1"
+		"timestamp"		"1794597068"
+	}
+	"76561198000000002"
+	{
+		"AccountName"		"sibling"
+		"PersonaName"		"Sibling"
+		"RememberPassword"		"1"
+		"AutoLogin"		"0"
+		"timestamp"		"1789085861"
+	}
+}

@@ -435,7 +435,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
 
     private void Welcome()
     {
-        Heading($"Welcome to {Couch.Core.Brand.AppName}", $"{Couch.Core.Brand.AppName} turns this PC into a console on the TV: pick up the controller and the TV wakes, switches to this PC and opens your games. Put it down and the desk is back exactly as it was.");
+        Heading($"Welcome to {Couch.Core.Brand.AppName}", $"{Couch.Core.Brand.AppName} turns this PC into a console on the TV: turn on the controller and the TV wakes, switches to this PC and opens your games. When you leave, your desk is back exactly as it was.");
         Lines(
         [
             "Setup takes about two minutes. It asks which screen is the TV, what kind of TV it is, and where the sound should go.",
@@ -693,9 +693,9 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         // Every step, in order, only for those who ask.
         var details = new StackPanel { Spacing = T.Space.S, IsVisible = _detailsOpen };
         Grid.SetIsSharedSizeScope(details, true);
-        details.Children.Add(Ui.Label("Picking up the controller"));
+        details.Children.Add(Ui.Label("Going to the TV"));
         Lines(vm.EnterPreview, "caption secondary", numbered: true, into: details);
-        details.Children.Add(Ui.Label("Putting it down"));
+        details.Children.Add(Ui.Label("Leaving the TV"));
         Lines(vm.LeavePreview, "caption secondary", numbered: true, into: details);
         if (vm.RehearsalSteps.Count > 0)
         {

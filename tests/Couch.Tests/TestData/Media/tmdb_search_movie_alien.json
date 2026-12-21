@@ -1,0 +1,55 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/AmR3JG1VQVxU8TfAvljUhfSFUOx.jpg",
+      "genre_ids": [27, 878],
+      "id": 945961,
+      "original_language": "en",
+      "original_title": "Alien: Romulus",
+      "overview": "Young colonists scavenging a derelict station meet something that should have stayed asleep.",
+      "popularity": 312.554,
+      "poster_path": "/b33nnKl1GSFbao4l3fZDDqsMx0F.jpg",
+      "release_date": "2024-08-13",
+      "title": "Alien: Romulus",
+      "video": false,
+      "vote_average": 7.0,
+      "vote_count": 3104
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/AmR3JG1VQVxU8TfAvljUhfSFUOy.jpg",
+      "genre_ids": [27, 878],
+      "id": 348,
+      "original_language": "en",
+      "original_title": "Alien",
+      "overview": "A commercial towing ship answers a distress call and takes on board a passenger nobody invited.",
+      "popularity": 98.112,
+      "poster_path": "/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg",
+      "release_date": "1979-05-25",
+      "title": "Alien",
+      "video": false,
+      "vote_average": 8.2,
+      "vote_count": 15210
+    },
+    {
+      "adult": false,
+      "backdrop_path": null,
+      "genre_ids": [28, 878],
+      "id": 679,
+      "original_language": "en",
+      "original_title": "Aliens",
+      "overview": "The sole survivor returns, this time with soldiers.",
+      "popularity": 61.03,
+      "poster_path": "/r1x5JGpyqZU8PYhbs4UcrO1Xb6x.jpg",
+      "release_date": "1986-07-18",
+      "title": "Aliens",
+      "video": false,
+      "vote_average": 7.9,
+      "vote_count": 9800
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 3
+}

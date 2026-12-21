@@ -1,0 +1,45 @@
+{
+  "total_pages": 1,
+  "total_count": 3,
+  "per_page": 60,
+  "page": 1,
+  "data": [
+    {
+      "id": "7001",
+      "type": "subtitle",
+      "attributes": {
+        "language": "en",
+        "download_count": 1200,
+        "hearing_impaired": false,
+        "moviehash_match": false,
+        "release": "Sample.Film.1979.Directors.Cut.1080p.BluRay.x264-GROUP",
+        "files": [ { "file_id": 9001, "file_name": "Sample.Film.1979.Directors.Cut.1080p.BluRay.x264-GROUP.srt" } ]
+      }
+    },
+    {
+      "id": "7003",
+      "type": "subtitle",
+      "attributes": {
+        "language": "en",
+        "download_count": 50000,
+        "hearing_impaired": false,
+        "moviehash_match": false,
+        "release": "Sample.Film.1979.Theatrical.720p.WEB",
+        "files": [ { "file_id": 9003, "file_name": "Sample.Film.Theatrical.srt" } ]
+      }
+    },
+    {
+      "id": "7004",
+      "type": "subtitle",
+      "attributes": {
+        "language": "fr",
+        "download_count": 800,
+        "hearing_impaired": false,
+        "machine_translated": true,
+        "moviehash_match": false,
+        "release": "Sample.Film.1979.FRENCH",
+        "files": [ { "file_id": 9004, "file_name": "Sample.Film.fr.srt" } ]
+      }
+    }
+  ]
+}

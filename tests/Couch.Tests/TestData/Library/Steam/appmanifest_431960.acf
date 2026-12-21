@@ -1,0 +1,32 @@
+"AppState"
+{
+	"appid"		"431960"
+	"Universe"		"1"
+	"LauncherPath"		"C:\\Program Files (x86)\\Steam\\steam.exe"
+	"name"		"Wallpaper Engine"
+	"StateFlags"		"4"
+	"installdir"		"wallpaper_engine"
+	"LastUpdated"		"1783467339"
+	"LastPlayed"		"1794000000"
+	"SizeOnDisk"		"826555680"
+	"StagingSize"		"0"
+	"buildid"		"24098430"
+	"LastOwner"		"76561190000000000"
+	"AutoUpdateBehavior"		"0"
+	"InstalledDepots"
+	{
+		"431961"
+		{
+			"manifest"		"8124929965194586177"
+			"size"		"826555680"
+		}
+	}
+	"UserConfig"
+	{
+		"language"		"english"
+	}
+	"MountedConfig"
+	{
+		"language"		"english"
+	}
+}

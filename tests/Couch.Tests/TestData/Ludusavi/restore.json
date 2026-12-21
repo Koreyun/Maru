@@ -1,0 +1,10 @@
+{
+  "overall": { "totalGames": 1, "totalBytes": 1048576, "processedGames": 1, "processedBytes": 1048576, "changedGames": { "new": 0, "different": 1, "same": 0 } },
+  "games": {
+    "Hollow Knight": {
+      "decision": "Processed", "change": "Different", "dump": { "registry": null },
+      "files": { "C:/Users/test/AppData/LocalLow/Team Cherry/Hollow Knight/user1.dat": { "bytes": 1048576, "change": "Different", "duplicatedBy": [], "failed": false, "ignored": false } },
+      "registry": {}
+    }
+  }
+}

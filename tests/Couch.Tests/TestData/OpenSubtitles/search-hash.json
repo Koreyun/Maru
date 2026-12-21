@@ -1,0 +1,46 @@
+{
+  "total_pages": 1,
+  "total_count": 2,
+  "per_page": 60,
+  "page": 1,
+  "data": [
+    {
+      "id": "7001",
+      "type": "subtitle",
+      "attributes": {
+        "subtitle_id": "7001",
+        "language": "en",
+        "download_count": 1200,
+        "new_download_count": 15,
+        "hearing_impaired": false,
+        "hd": true,
+        "fps": 23.976,
+        "votes": 3,
+        "ratings": 8.5,
+        "from_trusted": true,
+        "foreign_parts_only": false,
+        "ai_translated": false,
+        "machine_translated": false,
+        "moviehash_match": true,
+        "release": "Sample.Film.1979.Directors.Cut.1080p.BluRay.x264-GROUP",
+        "files": [ { "file_id": 9001, "cd_number": 1, "file_name": "Sample.Film.1979.Directors.Cut.1080p.BluRay.x264-GROUP.srt" } ]
+      }
+    },
+    {
+      "id": "7002",
+      "type": "subtitle",
+      "attributes": {
+        "subtitle_id": "7002",
+        "language": "en",
+        "download_count": 300,
+        "hearing_impaired": true,
+        "foreign_parts_only": false,
+        "ai_translated": false,
+        "machine_translated": false,
+        "moviehash_match": true,
+        "release": "Sample.Film.1979.Directors.Cut.1080p.BluRay.x264-GROUP SDH",
+        "files": [ { "file_id": 9002, "cd_number": 1, "file_name": "Sample.Film.SDH.srt" } ]
+      }
+    }
+  ]
+}

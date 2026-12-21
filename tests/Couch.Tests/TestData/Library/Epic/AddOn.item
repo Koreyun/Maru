@@ -1,0 +1,12 @@
+{
+	"FormatVersion": 0,
+	"bIsIncompleteInstall": false,
+	"LaunchExecutable": "",
+	"AppName": "ExpansionPack",
+	"DisplayName": "Some Game - Expansion",
+	"InstallLocation": "D:\\Epic\\SomeGame",
+	"AppCategories": [ "addons", "games" ],
+	"MainGameAppName": "SomeGame",
+	"CatalogNamespace": "sg",
+	"CatalogItemId": "bbbb"
+}

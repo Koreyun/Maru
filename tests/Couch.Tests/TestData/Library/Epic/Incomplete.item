@@ -1,0 +1,10 @@
+{
+	"FormatVersion": 0,
+	"bIsIncompleteInstall": true,
+	"LaunchExecutable": "Game.exe",
+	"AppName": "HalfDownloaded",
+	"DisplayName": "Half Downloaded",
+	"InstallLocation": "D:\\Epic\\HalfDownloaded",
+	"AppCategories": [ "games", "applications" ],
+	"MainGameAppName": "HalfDownloaded"
+}

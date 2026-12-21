@@ -1,0 +1,48 @@
+"libraryfolders"
+{
+	"contentstatsid"		"-1234567890123456789"
+	"0"
+	{
+		"path"		"C:\\Program Files (x86)\\Steam"
+		"label"		""
+		"contentid"		"1111111111111111111"
+		"totalsize"		"0"
+		"update_clean_bytes_tally"		"31550062"
+		"time_last_update_verified"		"1794086000"
+		"apps"
+		{
+			"228980"		"405851251"
+			"431960"		"826555680"
+		}
+	}
+	"1"
+	{
+		"path"		"G:\\SteamLibrary"
+		"label"		""
+		"contentid"		"2222222222222222222"
+		"totalsize"		"2000363188224"
+		"apps"
+		{
+			"244210"		"44949470831"
+		}
+	}
+	"2"
+	{
+		"path"		"D:\\SteamLibrary"
+		"label"		"Games"
+		"contentid"		"3333333333333333333"
+		"totalsize"		"2000382062592"
+		"apps"
+		{
+			"1091500"		"70000000000"
+			"1903340"		"1000"
+		}
+	}
+	"3"
+	{
+		"path"		"E:\\Unplugged"
+		"apps"
+		{
+		}
+	}
+}

@@ -1,0 +1,18 @@
+"AppState"
+{
+	"appid"		"1086940"
+	"Universe"		"1"
+	"name"		"Baldur's Gate 3"
+	"StateFlags"		"6"
+	"installdir"		"Baldurs Gate 3"
+	"LastUpdated"		"1794600000"
+	"SizeOnDisk"		"130000000000"
+	"StagingSize"		"0"
+	"buildid"		"20000000"
+	"TargetBuildID"		"20000001"
+	"AutoUpdateBehavior"		"0"
+	"BytesToDownload"		"0"
+	"BytesDownloaded"		"0"
+	"BytesToStage"		"0"
+	"BytesStaged"		"0"
+}

@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.1.6" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="TestData\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Couch.Core\Couch.Core.csproj" />
+    <ProjectReference Include="..\..\src\Couch.Media\Couch.Media.csproj" />
+    <ProjectReference Include="..\..\src\Couch.Tv\Couch.Tv.csproj" />
+    <ProjectReference Include="..\..\src\Couch.Library\Couch.Library.csproj" />
+    <ProjectReference Include="..\..\src\Couch.Platform.Windows\Couch.Platform.Windows.csproj" />
+    <!-- The shell's input, focus and page rules are plain classes, tested without a window. -->
+    <ProjectReference Include="..\..\src\Couch.Shell\Couch.Shell.csproj" />
+  </ItemGroup>
+
+</Project>

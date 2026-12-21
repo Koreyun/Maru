@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns:uap4="http://schemas.microsoft.com/appx/manifest/uap/windows10/4" IgnorableNamespaces="uap4" xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+  <Identity Name="Sample.GameStub01" Publisher="CN=Sample" Version="0.0.9.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Sample Game Stub 01</DisplayName>
+    <PublisherDisplayName>Sample</PublisherDisplayName>
+    <Logo>media\logos\storelogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.18362.0" MaxVersionTested="10.0.18362.0" />
+    <uap4:MainPackageDependency Name="Sample.COREBase" />
+  </Dependencies>
+</Package>

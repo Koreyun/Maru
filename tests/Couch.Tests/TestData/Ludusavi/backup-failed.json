@@ -1,0 +1,13 @@
+{
+  "errors": { "someGamesFailed": true },
+  "overall": { "totalGames": 1, "totalBytes": 100, "processedGames": 0, "processedBytes": 0, "changedGames": { "new": 0, "different": 0, "same": 0 } },
+  "games": {
+    "Hollow Knight": {
+      "decision": "Processed", "change": "Different", "dump": { "registry": null },
+      "files": {
+        "C:/Users/test/AppData/LocalLow/Team Cherry/Hollow Knight/user1.dat": { "bytes": 100, "change": "Different", "duplicatedBy": [], "failed": true, "ignored": false, "error": { "message": "The process cannot access the file" } }
+      },
+      "registry": {}
+    }
+  }
+}

@@ -8,4 +8,7 @@
     <Project Path="src/Couch.Shell/Couch.Shell.csproj" />
     <Project Path="src/Couch.Tv/Couch.Tv.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Couch.Tests/Couch.Tests.csproj" />
+  </Folder>
 </Solution>

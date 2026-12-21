@@ -1,0 +1,12 @@
+{
+  "games": {
+    "Hollow Knight": {
+      "backupPath": "D:/ludusavi-backup/Hollow Knight",
+      "backups": [
+        { "name": "backup-20261110T201500Z", "when": "2026-11-10T20:15:00Z", "comment": null, "locked": false, "os": "windows" },
+        { "name": "backup-20261116T221030Z-diff", "when": "2026-11-16T22:10:30Z", "comment": "Before the last boss", "locked": true, "os": "windows" },
+        { "name": "broken", "when": "not a date", "locked": false }
+      ]
+    }
+  }
+}

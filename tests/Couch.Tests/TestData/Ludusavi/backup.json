@@ -1,0 +1,22 @@
+{
+  "overall": {
+    "totalGames": 1,
+    "totalBytes": 1258291,
+    "processedGames": 1,
+    "processedBytes": 1258291,
+    "changedGames": { "new": 0, "different": 1, "same": 0 }
+  },
+  "games": {
+    "Hollow Knight": {
+      "decision": "Processed",
+      "change": "Different",
+      "dump": { "registry": null },
+      "files": {
+        "C:/Users/test/AppData/LocalLow/Team Cherry/Hollow Knight/user1.dat": { "bytes": 1048576, "change": "Different", "duplicatedBy": [], "failed": false, "ignored": false },
+        "C:/Users/test/AppData/LocalLow/Team Cherry/Hollow Knight/user1.dat.bak1": { "bytes": 209715, "change": "Same", "duplicatedBy": [], "failed": false, "ignored": false },
+        "C:/Users/test/AppData/LocalLow/Team Cherry/Hollow Knight/shared.dat": { "bytes": 0, "change": "Same", "duplicatedBy": [], "failed": false, "ignored": true }
+      },
+      "registry": {}
+    }
+  }
+}

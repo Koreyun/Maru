@@ -1,5 +1,16 @@
 # Changes
 
+## 1.0.2: clearer words
+
+- **Maru says exactly when it switches.** Switch the controller on to go to the TV. Choose Exit to
+  desktop to come back, or switch the controller off and use the keyboard or mouse. Setup, the user
+  guide and the front page now say the same thing.
+- **The tests are public**, and GitHub runs them on every change.
+- New pictures on the front page, and a plainer guide to installing.
+
+The installer is not signed yet, so Windows may say "Windows protected your PC": choose
+**More info**, then **Run anyway**.
+
 ## 1.0.1: an easier first start
 
 - **Setup opens by itself** after installing, instead of waiting behind a small notification.

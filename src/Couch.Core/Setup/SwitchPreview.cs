@@ -148,7 +148,7 @@ public static class SwitchPreview
             lines.Add($"The sound goes to {DeviceName(match is null ? s.CouchAudioDevice : match.Name)}");
         }
         if (!Is(s.Frontend, "none")) lines.Add($"{FrontendName(s.Frontend)} opens on the TV");
-        lines.Add("Putting the controller down puts the desk back exactly as it was");
+        lines.Add("Leaving the TV puts the desk back exactly as it was");
         return lines;
     }
 

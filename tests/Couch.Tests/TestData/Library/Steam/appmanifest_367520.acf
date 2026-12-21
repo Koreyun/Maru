@@ -1,0 +1,18 @@
+"AppState"
+{
+	"appid"		"367520"
+	"Universe"		"1"
+	"name"		"Hollow Knight"
+	"StateFlags"		"1030"
+	"installdir"		"Hollow Knight"
+	"LastUpdated"		"1794600000"
+	"SizeOnDisk"		"9000000000"
+	"StagingSize"		"0"
+	"buildid"		"20000000"
+	"TargetBuildID"		"20000001"
+	"AutoUpdateBehavior"		"0"
+	"BytesToDownload"		"524288000"
+	"BytesDownloaded"		"131072000"
+	"BytesToStage"		"0"
+	"BytesStaged"		"0"
+}

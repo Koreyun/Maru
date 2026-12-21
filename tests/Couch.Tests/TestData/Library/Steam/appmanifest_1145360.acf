@@ -1,0 +1,18 @@
+"AppState"
+{
+	"appid"		"1145360"
+	"Universe"		"1"
+	"name"		"Hades"
+	"StateFlags"		"1026"
+	"installdir"		"Hades"
+	"LastUpdated"		"1794600000"
+	"SizeOnDisk"		"0"
+	"StagingSize"		"0"
+	"buildid"		"20000000"
+	"TargetBuildID"		"20000001"
+	"AutoUpdateBehavior"		"0"
+	"BytesToDownload"		"8482058240"
+	"BytesDownloaded"		"3541123072"
+	"BytesToStage"		"15032385536"
+	"BytesStaged"		"0"
+}

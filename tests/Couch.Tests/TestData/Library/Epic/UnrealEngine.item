@@ -1,0 +1,12 @@
+{
+	"FormatVersion": 0,
+	"bIsIncompleteInstall": false,
+	"LaunchExecutable": "Engine/Binaries/Win64/UnrealEditor.exe",
+	"AppName": "UE_5.3",
+	"DisplayName": "Unreal Engine",
+	"InstallLocation": "C:\\Program Files\\Epic Games\\UE_5.3",
+	"AppCategories": [ "engines/ue5", "engines" ],
+	"MainGameAppName": "UE_5.3",
+	"CatalogNamespace": "ue",
+	"CatalogItemId": "aaaa"
+}

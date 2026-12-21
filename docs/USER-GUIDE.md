@@ -1,7 +1,7 @@
 # Maru user guide
 
-Maru turns your gaming PC into a console on the living-room TV. Pick up the controller and the
-TV wakes, switches to the PC and shows your games and films. Put it down and your desk comes back
+Maru turns your gaming PC into a console on the living-room TV. Turn on the controller and the
+TV wakes, switches to the PC and shows your games and films. When you leave, your desk comes back
 exactly as it was: the same screens, windows, sound and HDR.
 
 This guide is for when you want to know how something works or something goes wrong.
@@ -274,10 +274,13 @@ installs in the middle of couch mode. Your settings, library and logs are not to
 
 Any of these puts the desk back exactly as it was:
 
-- Put the controller down and use the keyboard or mouse (after a short grace period).
 - Menu, **Exit to desktop**, or B on Home.
+- Turn the controller off, then use the keyboard or mouse. This works from 90 seconds after Maru
+  opened on the TV, and not while a film is open, so a bumped mouse does not end it.
 - Close the library (or quit the game and then the library).
 - The tray's **Desk mode**, or Win+Alt+C.
+
+Putting the controller down does nothing by itself: Maru stays on the TV until you do one of these.
 
 If Maru or the PC stopped while on the TV, Maru puts the desk back the next time it starts.
 

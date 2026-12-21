@@ -1,0 +1,31 @@
+{
+  "_comment": "Values under HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games, shaped like the test PC's (a game and its DLC) plus a broken entry.",
+  "1456460669": {
+    "buildId": "59141916514964575",
+    "gameName": "Baldur's Gate 3",
+    "gameID": "1456460669",
+    "productID": "1456460669",
+    "path": "D:\\Baldurs Gate 3",
+    "exe": "D:\\Baldurs Gate 3\\Launcher\\LariLauncher.exe",
+    "exeFile": "LariLauncher.exe",
+    "launchCommand": "D:\\Baldurs Gate 3\\Launcher\\LariLauncher.exe ",
+    "launchParam": "",
+    "workingDir": "D:\\Baldurs Gate 3\\Launcher",
+    "dependsOn": "",
+    "INSTALLDATE": "2025-12-15 16:13:22"
+  },
+  "1157299235": {
+    "gameName": "Baldur's Gate 3 - Digital Deluxe Edition content",
+    "gameID": "1157299235",
+    "path": "D:\\Baldurs Gate 3",
+    "exe": "",
+    "dependsOn": "1456460669"
+  },
+  "1207658924": {
+    "gameName": "Uninstalled Leftover",
+    "gameID": "1207658924",
+    "path": "E:\\GOG Games\\Leftover",
+    "exe": "E:\\GOG Games\\Leftover\\game.exe",
+    "dependsOn": ""
+  }
+}

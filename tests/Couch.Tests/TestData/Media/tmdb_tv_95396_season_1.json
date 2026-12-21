@@ -1,0 +1,63 @@
+{
+  "_id": "61ad0d8c1c635b0062b5e3b1",
+  "air_date": "2022-02-17",
+  "episodes": [
+    {
+      "air_date": "2022-02-17",
+      "episode_number": 1,
+      "episode_type": "standard",
+      "id": 3278571,
+      "name": "Good News About Hell",
+      "overview": "A new hire meets the team on her first day.",
+      "production_code": "",
+      "runtime": 57,
+      "season_number": 1,
+      "show_id": 95396,
+      "still_path": "/kXuW5bmCZ0EHwbsbAojX3Nn0dZq.jpg",
+      "vote_average": 7.9,
+      "vote_count": 60,
+      "crew": [],
+      "guest_stars": []
+    },
+    {
+      "air_date": "2022-02-17",
+      "episode_number": 2,
+      "episode_type": "standard",
+      "id": 3278572,
+      "name": "Half Loop",
+      "overview": "The team is taken on an outing.",
+      "production_code": "",
+      "runtime": 53,
+      "season_number": 1,
+      "show_id": 95396,
+      "still_path": "/1rVZbUUgOs8kGqAhsk5G8XWfI0w.jpg",
+      "vote_average": 7.7,
+      "vote_count": 48,
+      "crew": [],
+      "guest_stars": []
+    },
+    {
+      "air_date": "2022-02-25",
+      "episode_number": 3,
+      "episode_type": "standard",
+      "id": 3278573,
+      "name": "In Perpetuity",
+      "overview": "A visit to the company's museum.",
+      "production_code": "",
+      "runtime": 45,
+      "season_number": 1,
+      "show_id": 95396,
+      "still_path": null,
+      "vote_average": 7.6,
+      "vote_count": 44,
+      "crew": [],
+      "guest_stars": []
+    }
+  ],
+  "name": "Season 1",
+  "overview": "",
+  "id": 213207,
+  "poster_path": "/xYz9zD3uRk7xWfI3s0c1LTr0S2A.jpg",
+  "season_number": 1,
+  "vote_average": 8.2
+}
