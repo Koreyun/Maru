@@ -86,6 +86,44 @@ For film and show details, posters, extra game artwork or subtitles, you can add
 TMDB, SteamGridDB, IGDB and OpenSubtitles, and Spotify for the Music tab. Each takes a few minutes:
 [how to get and add each key](docs/ONLINE-KEYS.md).
 
+## FAQ
+
+### How is this different from Steam Big Picture or Xbox mode?
+
+Those give you a full-screen interface. Maru also handles the room: it moves the picture and sound
+to the TV, can wake the TV and switch its input, and puts your monitors, windows, sound and HDR
+back afterwards. It also plays your own films and Plex.
+
+### Will it work with my TV?
+
+Any TV connected by HDMI works. Android TV, Google TV and LG webOS TVs can also wake and switch
+input by themselves. With others, including Samsung and Roku, you use the TV's own remote for that.
+
+### Why does Windows warn me about the installer?
+
+It is not signed yet. Choose **More info**, then **Run anyway**. If you would rather not, you can
+[build Maru yourself](docs/BUILDING.md).
+
+### Do I need an account? Does it track me?
+
+No account and no tracking. Maru goes online for game artwork from Steam, IMDb scores, app icons
+and its own updates. Plex, Spotify and the other services are used only if you connect them.
+
+### What if it crashes and leaves my monitors off?
+
+Maru saves your desk before it switches and puts it back the next time it starts. You can also press
+**Win+Alt+C**, or choose **Desk mode** from the icon by the clock.
+
+### Can I use Netflix, YouTube and Spotify?
+
+Yes. YouTube opens its TV screens. Netflix, Disney+ and Prime Video open full screen, with the
+controller as a mouse where a site needs one. Spotify needs Premium and a free
+[client ID you make yourself](docs/ONLINE-KEYS.md#spotify-the-music-tab).
+
+### Is there a Linux or Mac version?
+
+No, Maru is for Windows 10 and 11 only.
+
 ## Help
 
 The [user guide](docs/USER-GUIDE.md) covers the buttons, every part of Maru, and what to do when
