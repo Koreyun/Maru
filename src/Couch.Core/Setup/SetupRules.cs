@@ -45,6 +45,30 @@ public static partial class SetupRules
         return notDesk.FirstOrDefault(s => !s.InUse)?.ShortId ?? notDesk.FirstOrDefault(s => !s.Main)?.ShortId ?? "";
     }
 
+    /// <summary>
+    /// The kind of TV to suggest on a new PC, by who made it: "lg", "androidtv" for the makers
+    /// whose TVs mostly run Android TV or Google TV, else "none" (switched with its own remote),
+    /// so nobody is asked for the address of a TV that cannot be controlled. A guess: setup shows
+    /// it ticked and the person can choose another.
+    /// </summary>
+    public static string SuggestTvBrand(string tvId, string? edidName)
+    {
+        string maker = ScreenNames.Maker(tvId) ?? (edidName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+        if (Same(maker, "LG")) return "lg";
+        return Same(maker, "Hisense") || Same(maker, "Sony") || Same(maker, "TCL") ? "androidtv" : "none";
+    }
+
+    /// <summary>
+    /// The TV's own sound on a new PC: Windows names a screen's sound after the screen, and lists
+    /// it only while that screen is in use, so it is known from the TV's name before it appears.
+    /// "" when the TV gives no usable name or a desk screen's sound would be taken for it.
+    /// </summary>
+    public static string SuggestTvSound(string? tvName, IEnumerable<string> deskNames)
+    {
+        string name = (tvName ?? "").Trim();
+        return name.Length < 3 || deskNames.Any(d => d.Contains(name, StringComparison.OrdinalIgnoreCase)) ? "" : name;
+    }
+
     /// <summary>The desk screens to suggest: the ones in the settings that Windows knows, else every screen in use but the TV.</summary>
     public static IReadOnlyList<string> SuggestDesk(IReadOnlyList<DetectedScreen> screens, string tv, IReadOnlyList<string> currentDesk)
     {

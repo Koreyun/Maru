@@ -55,11 +55,12 @@ Pictures: invented games, films and music, so no store art is shown.
    and run it. It installs just for you and needs no administrator rights.
 2. Windows may say "Windows protected your PC", because the installer is not signed yet. Choose
    **More info**, then **Run anyway**.
-3. Maru's icon appears by the clock. Click it and choose **Set up Maru**.
+3. Setup opens by itself and takes about two minutes. If you close it, click Maru's icon by the
+   clock to open it again.
 
-Setup walks you through the TV (its address, and pairing once), which screen is the TV and which
-are your desk, the TV's sound, and your controller. It can rehearse the switch on your desk
-first, without touching the TV. Your games are found by themselves.
+Setup asks which screen is the TV, what kind of TV it is and where the sound should play, with the
+likely answers already ticked. It ends by showing you how to start Maru on the TV and how to get
+back to your desk. Your games are found by themselves.
 
 Updates come from this page. You can install one from the TV too: Maru steps back to the desk,
 updates and comes back on its own. To have Maru ready after a restart, switch on **Start with
@@ -91,8 +92,9 @@ The [user guide](docs/USER-GUIDE.md) covers the buttons, every part of Maru, and
 something goes wrong. If the desk ever does not come back, choose **Desk mode** from the tray
 icon.
 
-Found a bug or have an idea? [Open an issue](https://github.com/Koreyun/Maru/issues). Settings,
-**Send logs** makes a zip you can attach, with your TV's address hidden.
+Found a bug or have an idea? Choose **Report a problem** in Maru's Settings, or
+[open an issue](https://github.com/Koreyun/Maru/issues) here. **Send logs**, beside it, makes a zip you
+can look through and attach, with your TV's address hidden.
 
 ## Build it yourself
 

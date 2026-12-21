@@ -1,5 +1,22 @@
 # Changes
 
+## 1.0.1: an easier first start
+
+- **Setup opens by itself** after installing, instead of waiting behind a small notification.
+- **The likely answers are already ticked**: the TV, what kind of TV it is and its sound. Questions
+  with only one possible answer are skipped, and plainer words explain the rest.
+- **It ends with how to begin**: how to start Maru on the TV the first time, and how to get back to
+  your desk.
+- **One-time hints** the first time you open Home, Games and Watch show the buttons worth knowing,
+  such as the ones that switch tabs and open the quick menu.
+- **Report a problem** in Settings and in the menu of the icon by the clock opens a new report on
+  GitHub, with only your Maru and Windows versions filled in. You read it and send it yourself.
+
+Already have Maru? Choose Check for updates. Your settings stay as they are.
+
+The installer is not signed yet, so Windows may say "Windows protected your PC": choose
+**More info**, then **Run anyway**.
+
 ## 1.0.0: the first public release
 
 Maru turns a Windows gaming PC into a console and media centre on the living-room TV, without

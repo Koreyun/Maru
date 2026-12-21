@@ -515,6 +515,10 @@
     <Style Selector="^.solid /template/ c|FrostLayer#PART_Frost">
       <Setter Property="Tint" Value="{DynamicResource BgOverlay}" />
     </Style>
+    <!-- One-time hints (FirstVisitTips): button glyphs lead each line, so no icon. -->
+    <Style Selector="^.tips /template/ PathIcon#PART_Icon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="^:success /template/ PathIcon#PART_Icon">
       <Setter Property="Data" Value="{DynamicResource IconCheck}" />
       <Setter Property="Foreground" Value="{DynamicResource Success}" />

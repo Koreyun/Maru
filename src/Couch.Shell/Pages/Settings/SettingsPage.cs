@@ -98,6 +98,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
             _toast.Show(message, ok ? ToastKind.Success : ToastKind.Error);
             _sendingLogs = false;
         }));
+        pages.Add((Couch.Core.Support.ProblemReport.Title, "IconAlert", "Open", true, row => ReportProblemSheet.Open(row, _ctx.SendLogs)));
         groups.Children.Add(new CouchDivider(T.Space.M) { Margin = new Thickness(T.Space.M, T.Space.S) });
         foreach (var page in pages)
         {

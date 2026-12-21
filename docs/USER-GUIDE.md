@@ -25,18 +25,25 @@ the other services are used only after you sign in or add a key. Each can be tur
 ## Setup
 
 Until setup is done, picking up the controller does nothing: Maru never switches your screens
-with someone else's PC's values. Click the balloon, or choose **Set up Maru…** from the tray icon.
-Setup walks through:
+with someone else's PC's values. Setup opens by itself the first time Maru starts; click Maru's
+icon by the clock to open it again. The likely answers are already ticked, so often you only choose
+**Next**. Setup asks for:
 
-- **The TV**: Android TV or LG, its address on your network, and pairing (the TV asks once to
-  trust the PC). An LG is paired right there: choose **Pair now**, then **Accept** on the TV.
-- **The screens**: which one is the TV and which are the desk. Setup can rehearse the switch on
-  the desk without touching the TV.
-- **The sound**: the TV's sound device, and your desk's.
-- **The controller**: which pad means "couch".
-- **Your games**: Steam, Epic, GOG, Xbox and any game folders are found by themselves.
+- **The screens**: which one is the TV. With more than one other screen, also which are the desk
+  and which of them is the main one.
+- **The TV**: Android TV or Google TV, LG, or another kind; for the first two its address on your
+  network, and pairing (the TV asks once to trust the PC). An LG is paired right there: choose
+  **Pair now**, then **Accept** on the TV.
+- **The sound**: where it plays while Maru is on the TV.
+- **The controller**: which pad starts Maru, and whether Maru starts with Windows.
 
-Choose **Save** at the end. You can run it again any time from Settings.
+It then shows what the switch would do, and can rehearse it on the desk without touching the TV.
+Choose **Save** at the end. The last page says how to start the first time: leave the mouse and
+keyboard alone for 20 seconds and turn the controller on, or press **Win+Alt+C**. You can run setup
+again any time from Settings. Your games are found by themselves.
+
+The first time you open Home, Games and Watch, a small note in the corner names the buttons worth
+knowing there. It leaves by itself and does not come back.
 
 ## Moving the picture to the TV
 
@@ -48,7 +55,7 @@ resolution and refresh rate) is saved before each switch and put back afterwards
 
 Maru wakes the TV and switches it to the PC over your home network. The TV and the PC must be
 on the same network, and you need the TV's address: on the TV it is under Settings, then Network
-or About (it looks like 192.168.1.50). With any other TV, choose **Don't control the TV** in
+or About (it looks like 192.168.1.50). With any other TV, choose **Another TV, or not sure** in
 setup and switch it on and to the PC's input yourself; everything else still works.
 
 ### Android TV and Google TV (Hisense, Sony, TCL, Philips and others)
@@ -57,7 +64,7 @@ setup and switch it on and to the PC's input yourself; everything else still wor
    times until it says you are a developer.
 2. In the new **Developer options**, turn on **USB debugging** (on some TVs also **Network
    debugging** or **Wireless debugging**).
-3. In Maru's setup, choose **Android TV**, the HDMI input the PC is plugged into, and the TV's
+3. In Maru's setup, choose **Android TV or Google TV**, the HDMI input the PC is plugged into, and the TV's
    address. Maru talks to the TV with Google's free Android tool (SDK Platform-Tools). If it
    is not on the PC, setup's last step offers **Download Google's Android tool**: Maru fetches
    it from Google (dl.google.com, about 7 MB), checks Google's signature on it and puts it in
@@ -304,8 +311,10 @@ menu.
 `%LOCALAPPDATA%\Maru\mpv`.
 
 **Something else.** Settings, **Send logs** (also on every error screen) makes a zip on your
-Desktop with the logs, your settings and what Maru saw, with the TV's address hidden. Send it
-with the time it happened.
+Desktop with the logs, your settings and what Maru saw, with the TV's address hidden. Then choose
+**Report a problem** beside it (also under Help in the tray icon's menu): it opens a new report on
+Maru's GitHub page, on your phone if you are at the TV. Say what happened and when, and attach the
+zip if you are happy to share it; anyone can read the report. Nothing is sent until you submit it.
 
 ## Where things are
 

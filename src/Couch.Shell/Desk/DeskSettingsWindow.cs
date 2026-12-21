@@ -212,6 +212,11 @@ public static class DeskSettingsLauncher
                 try { Process.Start(new ProcessStartInfo(paths.LogDirectory) { UseShellExecute = true })?.Dispose(); }
                 catch (Exception ex) { log.Warn("settings window: could not open the logs folder: " + ex.Message); }
             },
+            ReportProblem = () =>
+            {
+                try { Process.Start(new ProcessStartInfo(Pages.Settings.ReportProblemSheet.UrlHere()) { UseShellExecute = true })?.Dispose(); }
+                catch (Exception ex) { log.Warn("settings window: could not open the report page: " + ex.Message); }
+            },
             Games = OpenGames(paths, start, log),
             // Web apps: the site's icon is asked for only when the person adds an app or presses Get the site's icon.
             WebApps = new DeskWebAppsModel(Couch.Core.WebApps.WebAppList.For(new PhysicalFileSystem(), paths), new PhysicalFileSystem(), paths.DataDirectory,

@@ -77,6 +77,7 @@ public sealed class Tray : ApplicationContext
         // Until this PC is set up (Couch.Core.Setup.FirstRun), couch mode does not start; this opens setup on the desk instead.
         _setUp = new ToolStripMenuItem(Couch.Core.Setup.SetupGate.TrayItem, null, (_, _) => OpenSetup("tray: set up")) { Visible = !host.Setup.IsSetUp };
         var help = new ToolStripMenuItem(TrayText.Help);
+        help.DropDownItems.Add(new ToolStripMenuItem(TrayText.Report, null, (_, _) => ReportProblem()));
         help.DropDownItems.Add(new ToolStripMenuItem(TrayText.OpenLogs, null, (_, _) => OpenLogs(logDirectory)));
         menu.Items.AddRange([_setUp, open, settings, updates, new ToolStripSeparator(), _tv, _desk, new ToolStripSeparator(),
             player, help, new ToolStripSeparator(),
@@ -90,7 +91,10 @@ public sealed class Tray : ApplicationContext
             ContextMenuStrip = menu,
             Visible = true,
         };
-        _icon.DoubleClick += (_, _) => OpenShell();
+        // Before setup there is one thing to do, so a plain click does it; the double click that
+        // follows a quick second one is that same click.
+        _icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left && !_host.Setup.IsSetUp) OpenSetup("tray: set up (icon clicked)"); };
+        _icon.DoubleClick += (_, _) => { if (_host.Setup.IsSetUp) OpenShell(); };
         _icon.BalloonTipClicked += (_, _) =>
         {
             if (_balloonOpensSetup) OpenSetup("tray: set up (from the notification)");
@@ -155,8 +159,16 @@ public sealed class Tray : ApplicationContext
         if (notice is { } n) _icon.ShowBalloonTip(10000, n.Title, n.Text, ToolTipIcon.Warning);
         else if (!host.Setup.IsSetUp)
         {
-            _host.Log.Line("tray: not set up yet; offering setup (notification and the Set up item)");
-            OfferSetup();
+            if (Couch.Core.Setup.SetupGate.OpensSetupAtStart(setUp: false, host.Live, notice is not null))
+            {
+                _host.Log.Line("tray: not set up yet; opening setup");
+                OpenSetup("tray: set up (first start)");
+            }
+            else
+            {
+                _host.Log.Line("tray: not set up yet; offering setup (notification and the Set up item)");
+                OfferSetup();
+            }
         }
     }
 
@@ -292,14 +304,25 @@ public sealed class Tray : ApplicationContext
         _icon.ShowBalloonTip(10000, Couch.Core.Setup.SetupGate.BalloonTitle, Couch.Core.Setup.SetupGate.BalloonText, ToolTipIcon.Info);
     }
 
-    /// <summary>Setup in a window on the desk: Maru.exe --setup (the shell's nine steps; nothing switches while it runs).</summary>
+    /// <summary>Setup in a window on the desk: Maru.exe --setup (the shell's own steps; nothing switches while it runs). One at a time: an open one comes forward.</summary>
     private void OpenSetup(string what)
     {
         _balloonOpensSetup = false;
-        StartShell(what, [Couch.Core.Setup.SetupGate.ShellSwitch]);
+        if (_setup is { HasExited: false } open)
+        {
+            open.Refresh();
+            bool front = new Couch.Platform.Windows.Desktop.WindowsForeground(tapAltForFocus: false).BringToFront(open.MainWindowHandle);
+            _host.Log.Line($"{what}: setup is already open (pid {open.Id}){(front ? "; brought to the front" : "")}");
+            return;
+        }
+        _setup?.Dispose();
+        _setup = StartShell(what, [Couch.Core.Setup.SetupGate.ShellSwitch]);
     }
 
-    private void StartShell(string what, IReadOnlyList<string> args)
+    /// <summary>The setup window this tray opened last.</summary>
+    private Process? _setup;
+
+    private Process? StartShell(string what, IReadOnlyList<string> args)
     {
         string? exe = WindowsFrontend.FindShellExe(_host.Settings.ShellExe);
         if (exe is null)
@@ -307,19 +330,34 @@ public sealed class Tray : ApplicationContext
             var e = CouchErrors.Describe(CouchErrorKind.FrontendMissing);
             _host.Log.Warn($"tray: {what}: Maru.exe was not found (ShellExe = '{_host.Settings.ShellExe}')");
             _icon.ShowBalloonTip(8000, e.Title, e.WhatToDo[0], ToolTipIcon.Warning);
-            return;
+            return null;
         }
         try
         {
             var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
             foreach (var a in args) start.ArgumentList.Add(a);
-            using var p = Process.Start(start);
+            var p = Process.Start(start);
             _host.Log.Line($"tray: {what}: started {exe} {string.Join(' ', args)} (pid {p?.Id.ToString() ?? "?"})");
+            return p;
         }
         catch (Exception ex)
         {
             _host.Log.Warn($"tray: {what}: could not start {exe}: " + ex.Message);
+            return null;
         }
+    }
+
+    /// <summary>Report a problem: a new report on the project page in the browser; the person writes and sends it.</summary>
+    private void ReportProblem()
+    {
+        string version = (System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "?").Split('+')[0];
+        try
+        {
+            Process.Start(new ProcessStartInfo(ProblemReport.Url(version, Environment.OSVersion.Version)) { UseShellExecute = true })?.Dispose();
+            _host.Log.Line("tray: opened the report page");
+        }
+        catch (Exception ex) { _host.Log.Warn("tray: could not open the report page: " + ex.Message); }
     }
 
     private void OpenLogs(string logDirectory)

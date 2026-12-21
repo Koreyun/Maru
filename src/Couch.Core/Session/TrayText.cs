@@ -16,13 +16,14 @@ public static class TrayText
     public const string TvMode = "TV mode";
     public const string DeskMode = "Desk mode";
 
-    /// <summary>A small Help submenu: the logs folder.</summary>
+    /// <summary>A small Help submenu: a new report on the project page, and the logs folder.</summary>
     public const string Help = "Help";
+    public const string Report = Support.ProblemReport.Title + "…";
     public const string OpenLogs = "Open logs";
 
     /// <summary>Every item the menu can show, in its order (the video player item comes from VideoPlayerGuide).</summary>
     public static readonly IReadOnlyList<string> MenuItems =
-        [Open, Settings, CheckForUpdates, TvMode, DeskMode, Support.VideoPlayerGuide.TrayItem, Help, OpenLogs, Quit];
+        [Open, Settings, CheckForUpdates, TvMode, DeskMode, Support.VideoPlayerGuide.TrayItem, Help, Report, OpenLogs, Quit];
 
     /// <summary>Windows cuts a tray tooltip at 127 characters.</summary>
     public const int MaxTooltip = 127;

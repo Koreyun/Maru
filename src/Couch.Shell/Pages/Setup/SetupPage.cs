@@ -138,7 +138,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         SetupStep.TvScreen => "The TV",
         SetupStep.DeskScreens => "Desk screens",
         SetupStep.MainDesk => "Main desk screen",
-        SetupStep.Tv => "Pair the TV",
+        SetupStep.Tv => "Kind of TV",
         SetupStep.Sound => "Sound",
         SetupStep.Controller => "Controller",
         SetupStep.TestSwitch => "Test the switch",
@@ -190,9 +190,16 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         return true;
     }
 
-    /// <summary>A step starts on its first choice, else on Next (never on Back, though Back is further left).</summary>
+    /// <summary>The ticked row of the step's choices, or null (Options).</summary>
+    private Control? _chosenRow;
+
+    /// <summary>
+    /// A step starts on the choice already ticked, so A keeps it rather than picking the first in
+    /// the list (on the TV step that was the desk's own monitor); else on its first row, else on
+    /// Next (never on Back, though Back is further left).
+    /// </summary>
     public Avalonia.Input.InputElement? InitialFocus =>
-        _body.Children.FirstOrDefault(c => c.Focusable && c.IsEnabled && c.IsVisible) as Avalonia.Input.InputElement ?? _next;
+        _chosenRow ?? _body.Children.FirstOrDefault(c => c.Focusable && c.IsEnabled && c.IsVisible) as Avalonia.Input.InputElement ?? _next;
 
     public bool HandleAction(NavAction action)
     {
@@ -211,7 +218,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         bool another = _shown is { } was && was != vm.Step;
         _shown = vm.Step;
         _stepList.Children.Clear();
-        // Four stages, not nine steps: the stage you are in is bold, with its
+        // Four stages, not every step: the stage you are in is bold, with its
         // own steps under it when it has more than one; done stages secondary, those ahead tertiary.
         var here = SetupStages.Of(vm.Step);
         int hereAt = SetupStages.Shown.ToList().IndexOf(here);
@@ -221,7 +228,8 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
             string classes = i == hereAt ? "subtitle" : i < hereAt ? "body secondary" : "body tertiary";
             // One line each, as every list (bigger text cuts a long name rather than pushing the list under the hint bar).
             _stepList.Children.Add(OneLine(new CouchNumberedStep($"{i + 1}.", SetupStages.Name(stage), classes)));
-            var steps = SetupStages.Steps(stage);
+            // A step with one possible answer is not asked, so it is not listed (SetupViewModel.Skips).
+            var steps = SetupStages.Steps(stage).Where(s => s == vm.Step || !vm.Skips(s)).ToList();
             if (i != hereAt || steps.Count < 2) continue;
             // The stage's steps hang under its name, in the number's column (CouchNumberedStep).
             foreach (var s in steps)
@@ -234,11 +242,12 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         _back.IsVisible = !vm.IsFirst;
         _next.Content = vm.Step switch
         {
-            SetupStep.Welcome => "Start",
+            SetupStep.Welcome => "Get started",
             SetupStep.Done => vm.Saved ? "Close" : "Save",
             _ => "Next",
         };
         _body.Children.Clear();
+        _chosenRow = null;
         switch (vm.Step)
         {
             case SetupStep.Welcome: Welcome(); break;
@@ -261,7 +270,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         {
             Dispatcher.UIThread.Post(() =>
             {
-                var target = _body.Children.Where(c => c.Focusable && c.IsEnabled).ElementAtOrDefault(Math.Max(0, focusIndex)) as Control ?? _next;
+                var target = (focusIndex < 0 ? InitialFocus as Control : _body.Children.Where(c => c.Focusable && c.IsEnabled).ElementAtOrDefault(focusIndex)) ?? _next;
                 target.Focus(NavigationMethod.Directional);
             }, DispatcherPriority.Loaded);
         }
@@ -378,8 +387,12 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         return grid;
     }
 
-    /// <summary>One row per option; the chosen one is ticked. Picking one keeps the cursor on it.</summary>
-    private void Options(IReadOnlyList<SetupOption> options, string chosen, Action<string> pick)
+    /// <summary>
+    /// One row per option; the chosen one is ticked. Picking one keeps the cursor on it; A on the
+    /// one already ticked means "yes, that one", so it goes to Next. Not where the choice has more
+    /// to fill in under it (<paramref name="moreBelow"/>).
+    /// </summary>
+    private void Options(IReadOnlyList<SetupOption> options, string chosen, Action<string> pick, bool moreBelow = false)
     {
         int start = _body.Children.Count;
         // One place for every note in the list: below when any one needs it, so "LG TVs with
@@ -394,7 +407,13 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
             // goes under the label, whole; beside it, half the row cut it to "Hisense, Sony, TCL an…".
             row.ValueBelow = below;
             int index = start + i;
-            row.Click += (_, _) => { pick(o.Value); Show(focusIndex: FocusableIndex(index)); };
+            row.Click += (_, _) =>
+            {
+                if (on && !moreBelow) { pick(o.Value); _next.Focus(NavigationMethod.Directional); return; }
+                pick(o.Value);
+                Show(focusIndex: FocusableIndex(index));
+            };
+            if (on) _chosenRow = row;
             _body.Children.Add(row);
         }
     }
@@ -419,9 +438,9 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         Heading($"Welcome to {Couch.Core.Brand.AppName}", $"{Couch.Core.Brand.AppName} turns this PC into a console on the TV: pick up the controller and the TV wakes, switches to this PC and opens your games. Put it down and the desk is back exactly as it was.");
         Lines(
         [
-            "Setup asks which screen is the TV and which are the desk, pairs the TV, and picks the sound and the controller.",
-            "Nothing on your screens or sound changes during setup, and the TV is only contacted if you choose to pair it. Where a step would change something, it shows what it would do instead.",
-            "Only the last step saves your choices. You can change any of them later in Settings.",
+            "Setup takes about two minutes. It asks which screen is the TV, what kind of TV it is, and where the sound should go.",
+            "Most answers are already filled in. If one looks right, choose Next.",
+            "Nothing is saved until the end, and you can change every answer later in Settings.",
         ], "body");
         // The plain offline statement, word for word as in Settings, About, Privacy (PrivacyStatement),
         // in Caption under the steps so the Welcome step still fits its scroller: wrapped in full,
@@ -433,9 +452,10 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
 
     private void TvScreen()
     {
-        Heading("Which screen is the TV?", "These are the screens Windows knows. At the desk the TV is often not in use; it is still listed if Windows has seen it.");
+        Heading("Which screen is the TV?", "The TV needs an HDMI cable to this PC. If it isn't listed, turn it on and choose Check again.");
         if (ViewModel.Screens.Count == 0)
             Lines(["Windows did not report any screens. Turn the TV on, then choose Check again."], "body secondary");
+        else if (ViewModel.OnlyOneScreen) Lines([SetupViewModel.OneScreen], "body");
         Options(ViewModel.ScreenOptions, ViewModel.TvId, ViewModel.SetTv);
         CheckAgain();
     }
@@ -461,16 +481,16 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
     private void Tv()
     {
         var vm = ViewModel;
-        Heading("Pair the TV", $"{Couch.Core.Brand.AppName} wakes the TV and switches its input over your home network.");
+        Heading("What kind of TV is it?", $"{Couch.Core.Brand.AppName} can turn some TVs on and switch them to this PC over your home network. Everything else works with any TV.");
         Options(
         [
-            new SetupOption("androidtv", "Android TV", "Hisense, Sony, TCL and more"),
+            new SetupOption("androidtv", "Android TV or Google TV", "Most Sony and TCL TVs, many Hisense TVs"),
             new SetupOption("lg", "LG", "LG TVs with webOS"),
-            new SetupOption("none", "Don't control the TV", "Switch its input yourself"),
-        ], vm.TvControl ? vm.TvBrand : "none", brand => { vm.SetTvBrand(brand); _lgStatus = ""; });
+            new SetupOption("none", "Another TV, or not sure", "Samsung, Roku and others: use the TV's own remote"),
+        ], vm.TvControl ? vm.TvBrand : "none", brand => { vm.SetTvBrand(brand); _lgStatus = ""; }, moreBelow: vm.TvControl);
         if (!vm.TvControl) return;
 
-        var port = new CouchStepperRow { Title = "HDMI input", Formatter = n => "HDMI " + n, Minimum = 1, Maximum = 4 };
+        var port = new CouchStepperRow { Title = "This PC is plugged into", Formatter = n => "HDMI " + n, Minimum = 1, Maximum = 4 };
         port.Number = vm.HdmiPort;
         port.NumberChanged += vm.SetHdmiPort;
         _body.Children.Add(port);
@@ -491,6 +511,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         Section("On the TV, once");
         Lines(
         [
+            "In the TV's Settings, open Network and find its IP address. Enter it above as the TV address.",
             "In the TV's Settings, open About and press Build seven times.",
             "In Developer options, turn on USB debugging.",
             $"When {Couch.Core.Brand.AppName} connects, tick “Always allow” and choose Allow.",
@@ -593,7 +614,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         Section("On the TV, once");
         Lines(
         [
-            "Turn the TV on, on the same network as this PC.",
+            "Turn the TV on, on the same network as this PC. Find its IP address in its Network settings and enter it above.",
             "To let the PC wake it, turn on “Turn on via Wi-Fi” or “Wake on LAN” in the TV's settings (General, Devices, or Connection).",
             "Choose Pair now, then choose Accept on the TV.",
         ], "body secondary", numbered: true);
@@ -601,14 +622,14 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
 
     private void Sound()
     {
-        Heading("Sound on the couch", $"{Couch.Core.Brand.AppName} moves the sound here when couch mode starts and puts it back when you choose Exit to desktop.");
+        Heading("Where should the sound play?", $"While {Couch.Core.Brand.AppName} is on the TV, the sound plays here. Back at the desk it returns to where it was.");
         Options(ViewModel.SoundOptions, ViewModel.AudioDevice, ViewModel.SetAudioDevice);
         CheckAgain();
     }
 
     private void Controller()
     {
-        Heading("The controller", "Switching the controller on while the desk is idle starts couch mode. This only reads which controllers are connected.");
+        Heading("The controller", $"Turn it on when nobody is using the PC, and {Couch.Core.Brand.AppName} opens on the TV.");
         Lines(ViewModel.ControllerFacts, "body secondary");
         Options(ViewModel.ControllerOptions, ViewModel.ControllerId, ViewModel.SetController);
         CheckAgain();
@@ -617,7 +638,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         var start = new CouchToggleRow { Title = Couch.Core.Install.Autostart.Title, IsOn = ViewModel.StartWithWindows, Margin = new Thickness(0, T.Space.L, 0, 0) };
         start.Click += (_, _) => ViewModel.SetStartWithWindows(start.IsOn);
         _body.Children.Add(start);
-        Lines([Couch.Core.Install.Autostart.Help], "caption secondary");
+        Lines(["Recommended. " + Couch.Core.Install.Autostart.Help], "caption secondary");
     }
 
     private void TestSwitch()
@@ -719,8 +740,8 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         var vm = ViewModel;
         if (vm.Saved)
         {
-            Heading("All set", vm.SaveMessage);
-            Lines(["Pick up the controller when the desk is idle to start couch mode.", "Everything here can be changed later in Settings."], "body");
+            Heading("You're ready", $"{vm.SaveMessage} Here is how to start the first time.");
+            Lines(vm.FirstTimeSteps, "body", numbered: true);
             return;
         }
         Heading("Save your choices", vm.Changes.Count == 0

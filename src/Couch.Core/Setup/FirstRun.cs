@@ -7,7 +7,7 @@ using Couch.Core.Settings;
 namespace Couch.Core.Setup;
 
 /// <summary>What setup.json says: when setup was finished, by which version, and how.</summary>
-/// <param name="How"><see cref="FirstRun.BySetup"/> (the nine steps were saved) or <see cref="FirstRun.ByMigration"/> (an install that already worked).</param>
+/// <param name="How"><see cref="FirstRun.BySetup"/> (setup was saved) or <see cref="FirstRun.ByMigration"/> (an install that already worked).</param>
 /// <param name="Reason">Why it counts as set up, in a sentence for the log.</param>
 public sealed record SetupMark(DateTime CompletedUtc, string Version, string How, string Reason);
 
@@ -193,6 +193,14 @@ public sealed class SetupGate
     public const string TrayItem = $"Set up {Brand.AppName}…";
     public const string BalloonTitle = $"Set up {Brand.AppName}";
     public const string BalloonText = $"Set up {Brand.AppName} to use it on your TV. Click here to start.";
+
+    /// <summary>
+    /// A tray started before setup opens setup by itself: right after the install there was only a
+    /// notification, which Windows may not show, and an icon most people never find. Not in a dry
+    /// run, and not over a warning (<paramref name="notice"/>: the shell that would show setup was
+    /// not found).
+    /// </summary>
+    public static bool OpensSetupAtStart(bool setUp, bool live, bool notice) => !setUp && live && !notice;
 
     /// <param name="settled">The answer FirstRun.Settle gave at start.</param>
     public SetupGate(FirstRun firstRun, FirstRunCheck settled)

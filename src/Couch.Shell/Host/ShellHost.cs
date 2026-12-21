@@ -188,6 +188,10 @@ public sealed class ShellHost : IShellNavigator
         };
         Window.Closed += (_, _) => Stop();
 
+        // One-time hints on a tab's first visit. Not for scripted runs: they time and film the plain screens.
+        if (profilePad is null)
+            FirstVisitTips.Attach(this, ShellViews.Shared, () => !QuickMenu.IsActive && !ArtMode.State.Showing && MouseModeOn != true);
+
         ShellStartup.Mark("quick menu and art mode ready");
         PageRegistrations.AddAll(Routes);
         Navigate(ShellRoutes.Home);

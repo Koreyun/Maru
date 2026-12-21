@@ -985,6 +985,9 @@ public static partial class DesignTokens
         /// <summary>After a seek with the overlay hidden, the progress bar shows for this long.</summary>
         public static readonly TimeSpan PlayerSeekHold = TimeSpan.FromSeconds(3);
 
+        /// <summary>A tab's one-time hints (FirstVisitTips) leave after this long on screen, and are not shown again: long enough to read three short lines and try a button.</summary>
+        public static readonly TimeSpan TipHold = TimeSpan.FromSeconds(10);
+
         /// <summary>The button hints fade out after this long without a press, like a TV app's; any press brings them back.</summary>
         public static readonly TimeSpan HintsHold = TimeSpan.FromSeconds(6);
 
@@ -1001,6 +1004,7 @@ public static partial class DesignTokens
         [
             ("ToastHold", ToastHold, "Toast on screen"),
             ("HintsHold", HintsHold, "Button hints without a press"),
+            ("TipHold", TipHold, "One-time hints on a tab's first visit"),
             ("LogoHold", LogoHold, "A title's logo before its name in words"),
             ("PlayerOverlayHold", PlayerOverlayHold, "Player overlay without a press"),
             ("PlayerSeekHold", PlayerSeekHold, "Progress bar after a seek"),

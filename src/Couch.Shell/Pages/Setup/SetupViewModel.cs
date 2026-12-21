@@ -98,6 +98,8 @@ public sealed class SetupViewModel
         _lgAddress = LgPairedAddress;
         AudioDevice = _nothingChosenYet && Same(current.CouchAudioDevice, builtIn.CouchAudioDevice) && !HasDevice(current.CouchAudioDevice)
             ? "" : current.CouchAudioDevice;
+        _soundPicked = AudioDevice.Length > 0;
+        Suggest();
         _controllerOffered = _nothingChosenYet && Same(current.ControllerHardwareId, builtIn.ControllerHardwareId) && !probe.ControllerPresent(current.ControllerHardwareId)
             ? "" : current.ControllerHardwareId;
         ControllerId = _controllerOffered;
@@ -115,6 +117,31 @@ public sealed class SetupViewModel
     public void SetStartWithWindows(bool on) { StartWithWindows = on; Saved = false; }
 
     private readonly bool _nothingChosenYet;
+
+    // Picked by the person: no longer follows the TV chosen (Suggest).
+    private bool _brandPicked, _soundPicked;
+
+    /// <summary>The TV's own sound, by its name (SetupRules.SuggestTvSound); "" when not known. New PCs only.</summary>
+    private string _tvSound = "";
+
+    /// <summary>
+    /// On a new PC, the kind of TV and its sound follow the TV chosen until the person picks them,
+    /// so the usual answer is already ticked on each step.
+    /// </summary>
+    private void Suggest()
+    {
+        if (!_nothingChosenYet) return;
+        var names = _probe.MonitorNames();
+        string? tv = names.GetValueOrDefault(TvId);
+        if (!_brandPicked)
+        {
+            string brand = SetupRules.SuggestTvBrand(TvId, tv);
+            TvControl = !Same(brand, "none");
+            TvBrand = brand;
+        }
+        _tvSound = SetupRules.SuggestTvSound(tv, Screens.Where(s => !Same(s.ShortId, TvId)).Select(s => names.GetValueOrDefault(s.ShortId, "")));
+        if (!_soundPicked) AudioDevice = _tvSound;
+    }
 
     /// <summary>The controller the settings name, or "" when it is only the built-in one and not on this PC.</summary>
     private readonly string _controllerOffered;
@@ -152,6 +179,7 @@ public sealed class SetupViewModel
     {
         Read();
         if (TvId.Length == 0) TvId = SetupRules.SuggestTv(Screens, "", _desk);
+        Suggest();
         if (_desk.Count > 0) return;
         _desk.AddRange(SetupRules.SuggestDesk(Screens, TvId, []));
         MainDesk = SetupRules.DetectMainDesk(Screens, _desk);
@@ -211,12 +239,20 @@ public sealed class SetupViewModel
     /// <summary>What writing the setup-done mark said, for the log ("" before Save).</summary>
     public string MarkLine { get; private set; } = "";
 
+    private string? _takenForTv;
+
     public void SetTv(string id)
     {
         Saved = false;
+        // A desk screen taken for the TV by mistake is a desk screen again once another is chosen.
+        if (_takenForTv is { } back && !Same(back, id) && !IsDesk(back)) _desk.Add(back);
+        _takenForTv = IsDesk(id) || Same(id, _takenForTv ?? "") ? id : null;
         TvId = id;
         _desk.RemoveAll(d => Same(d, id));
-        if (Same(MainDesk, id)) MainDesk = SetupRules.DetectMainDesk(Screens, _desk);
+        // The only other screen is the desk: DeskScreens is not asked then (Skips), so it is taken here.
+        if (_desk.Count == 0 && Screens.Where(s => !Same(s.ShortId, id)).ToArray() is [var other]) _desk.Add(other.ShortId);
+        if (!IsDesk(MainDesk)) MainDesk = SetupRules.DetectMainDesk(Screens, _desk);
+        Suggest();
     }
 
     public void ToggleDesk(string id)
@@ -234,6 +270,7 @@ public sealed class SetupViewModel
     public void SetTvBrand(string brand)
     {
         Saved = false;
+        _brandPicked = true;
         TvBrand = brand;
         TvControl = !Same(brand, "none");
         if (_lgAddress.Length == 0) _lgAddress = LgPairedAddress;
@@ -260,7 +297,7 @@ public sealed class SetupViewModel
         return null;
     }
 
-    public void SetAudioDevice(string name) { AudioDevice = name; Saved = false; }
+    public void SetAudioDevice(string name) { AudioDevice = name; _soundPicked = true; Saved = false; }
     public void SetController(string id) { ControllerId = id; Saved = false; }
 
     // ---- options for each step ----
@@ -274,9 +311,13 @@ public sealed class SetupViewModel
     {
         get
         {
-            var list = Devices.Select(d => new SetupOption(d.Name, SwitchPreview.DeviceName(d.Name), d.Id == DefaultDeviceId ? "In use now" : "")).ToList();
-            if (AudioDevice.Length > 0 && !HasDevice(AudioDevice))
-                list.Insert(0, new SetupOption(AudioDevice, SwitchPreview.DeviceName(AudioDevice), "Appears when the TV is on"));
+            // A device the choice (or the TV) names in part ("SAMSUNG") carries that part, so it is the
+            // one ticked while it is connected, and what is saved still finds it on another port.
+            string Value(AudioDevice d) => new[] { AudioDevice, _tvSound }.FirstOrDefault(part =>
+                part.Length > 0 && Devices.FirstOrDefault(x => x.Name.Contains(part, StringComparison.OrdinalIgnoreCase)) == d) ?? d.Name;
+            var list = Devices.Select(d => new SetupOption(Value(d), SwitchPreview.DeviceName(d.Name), d.Id == DefaultDeviceId ? "In use now" : "")).ToList();
+            foreach (var away in new[] { AudioDevice, _tvSound }.Where(d => d.Length > 0 && !HasDevice(d)).Distinct(StringComparer.OrdinalIgnoreCase))
+                list.Insert(0, new SetupOption(away, SwitchPreview.DeviceName(away), "Appears when the TV is on"));
             list.Add(new SetupOption("", "Don't switch the sound"));
             return list;
         }
@@ -325,19 +366,35 @@ public sealed class SetupViewModel
     /// <summary>Why the current step cannot go on yet, or null.</summary>
     public string? Problem => Step switch
     {
-        SetupStep.TvScreen when TvId.Length == 0 && Screens.Count > 0 => "Choose which screen is the TV.",
-        // Said here, where the screens are read again: the next step would have nothing to choose.
-        SetupStep.TvScreen when _desk.Count == 0 && Screens.Count > 0 && Screens.All(s => Same(s.ShortId, TvId)) =>
-            "This is the only screen. Connect a desk screen as well, then choose Check again.",
+        SetupStep.TvScreen when OnlyOneScreen => OneScreen,
+        SetupStep.TvScreen when TvId.Length == 0 => Screens.Count == 0 ? "No screens were found. Turn the TV on, then choose Check again." : "Choose which screen is the TV.",
         SetupStep.DeskScreens when _desk.Count == 0 => "Choose at least one desk screen.",
         SetupStep.MainDesk when MainDesk.Length == 0 => "Choose the main desk screen.",
         _ => null,
     };
 
+    /// <summary>Windows lists one screen, and it cannot be both the TV and the desk (a TV chosen earlier may be away).</summary>
+    public bool OnlyOneScreen => Screens.Count == 1 && (TvId.Length == 0 || Same(TvId, Screens[0].ShortId));
+
+    /// <summary>What to do when Windows lists one screen: usually the TV is off or its cable is not in.</summary>
+    public const string OneScreen = $"{Couch.Core.Brand.AppName} needs the TV and a desk screen, and only one screen was found. Check that the TV is on and its HDMI cable is in this PC, then choose Check again.";
+
+    /// <summary>
+    /// A step with only one possible answer, already taken: which screens are the desk when there
+    /// is one besides the TV, and which of them is the main one when one is chosen. The Save step
+    /// still lists both.
+    /// </summary>
+    public bool Skips(SetupStep step) => step switch
+    {
+        SetupStep.DeskScreens => Screens.Where(s => !Same(s.ShortId, TvId)).ToArray() is [var only] && _desk.Count == 1 && Same(_desk[0], only.ShortId),
+        SetupStep.MainDesk => _desk.Count == 1 && Same(_desk[0], MainDesk),
+        _ => false,
+    };
+
     public bool Next()
     {
         if (IsLast || Problem is not null) return false;
-        Index++;
+        do Index++; while (Skips(Step));
         Rehearsal = null;
         return true;
     }
@@ -345,7 +402,7 @@ public sealed class SetupViewModel
     public bool Back()
     {
         if (IsFirst) return false;
-        Index--;
+        do Index--; while (Skips(Step));
         Rehearsal = null;
         return true;
     }
@@ -453,7 +510,7 @@ public sealed class SetupViewModel
             if (TvControl && !Same(TvBrand, "none"))
             {
                 list.Add(("TV control", IsLg ? $"LG on HDMI {LgHdmiPort}" : $"Android TV on HDMI {TvHdmiPort}"));
-                // The address was typed on the Pair the TV step; here it is enough to know it is there.
+                // The address was typed on the TV step; here it is enough to know it is there.
                 list.Add(("TV on the network", IsLg ? (LgPaired ? "Paired" : "Not paired yet") : TvAddress.Length == 0 ? "Address not set yet" : "Address set"));
             }
             else list.Add(("TV control", "Off: you switch the TV's input yourself"));
@@ -467,6 +524,33 @@ public sealed class SetupViewModel
     /// <summary>The device a saved name part points at now, else the part itself.</summary>
     private string SoundLabel(string part) =>
         Devices.FirstOrDefault(d => d.Name.Contains(part, StringComparison.OrdinalIgnoreCase))?.Name ?? part;
+
+    /// <summary>
+    /// After Save: how to start couch mode the first time and how to come back, in order. What is
+    /// said fits the choices: a TV Maru cannot switch is switched by hand first, the shortcut is
+    /// only named when it is on, and a PC that does not start Maru with Windows is told so.
+    /// </summary>
+    public IReadOnlyList<string> FirstTimeSteps
+    {
+        get
+        {
+            var s = Result;
+            string app = Couch.Core.Brand.AppName;
+            var steps = new List<string>();
+            if (!TvControl || Same(TvBrand, "none") || TvNotSetUp || MissingTools.Count > 0)
+                steps.Add("Turn the TV on with its own remote and choose the HDMI input this PC is plugged into.");
+            string wait = s.CouchIdleSeconds > 0 ? $"for {s.CouchIdleSeconds} seconds" : "until the PC is idle";
+            steps.Add($"Leave the mouse and keyboard alone {wait}, then turn your Xbox controller on. {app} opens on the TV.");
+            var hotkey = Couch.Core.Input.Hotkey.Parse(s.Hotkey).Hotkey;
+            bool keys = hotkey is not null;
+            steps.Add((keys ? $"To start right away, or with another controller, press {hotkey}" : "To start right away, or with another controller, right-click the icon by the clock and choose TV mode")
+                + (keys ? ". The same keys bring you back." : ". Desk mode there brings you back."));
+            steps.Add($"To leave the TV, press {Design.Controls.CouchButtonGlyph.WordFor(Design.Controls.HintButton.B, Design.Controls.CouchButtonGlyph.Family)} on Home and choose Exit to desktop. Your screens and sound return as they were.");
+            if (OffersStartWithWindows && !StartWithWindows)
+                steps.Add($"After a restart, open {app} from the Start menu first. {Couch.Core.Install.Autostart.Title} in Settings does that for you.");
+            return steps;
+        }
+    }
 
     public IReadOnlyList<string> PairingPreview { get { var s = Result; return SwitchPreview.Pairing(s, TvAddress, _wakeCommand(s)); } }
     public IReadOnlyList<string> EnterPreview { get { var s = Result; return SwitchPreview.Enter(s, Facts(s)); } }

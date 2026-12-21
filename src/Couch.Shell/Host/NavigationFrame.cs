@@ -87,6 +87,8 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
     private readonly Panel _chromeCanvas = new() { Width = T.ReferenceWidth, Height = T.ReferenceHeight, IsHitTestVisible = false };
     // Top right, inside the safe area: its own surface, never next to or over the hint bar.
     private readonly CouchToast _toast = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+    // A tab's one-time hints, in the toasts' place; a toast takes it (FirstVisitTips).
+    private readonly CouchToast _tips = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Classes = { "tips" } };
     private readonly DispatcherTimer _toastTimer = new() { Interval = T.Motion.ToastHold };
     private readonly List<Overlay> _overlays = [];
     private bool _backSounded;
@@ -108,7 +110,9 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
         var safe = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical);
         Hints.Margin = safe;
         _toast.Margin = safe;
+        _tips.Margin = safe;
         _chromeCanvas.Children.Add(Hints);
+        _chromeCanvas.Children.Add(_tips);
         _chromeCanvas.Children.Add(_toast);
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); _toast.IsOpen = false; };
         Content = new Panel
@@ -433,10 +437,21 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
         ToastShown?.Invoke(text, kind);
         _toast.Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
         _toast.Kind = kind;
+        _tips.IsOpen = false; // they come back once the toast has gone
         _toast.IsOpen = true;
         _toastTimer.Stop();
         _toastTimer.Start();
     }
+
+    /// <summary>A tab's one-time hints; none takes them away (their words stay while they fade).</summary>
+    public void ShowTips(IReadOnlyList<FirstVisitTip> tips)
+    {
+        if (tips.Count > 0) _tips.Content = FirstVisitTips.View(tips);
+        _tips.IsOpen = tips.Count > 0;
+    }
+
+    /// <summary>The one-time hints are on screen.</summary>
+    public bool TipsShown => _tips.IsOpen;
 
     public string? ToastText => _toast.IsOpen ? (_toast.Content as TextBlock)?.Text : null;
 

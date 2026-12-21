@@ -46,6 +46,9 @@ public sealed class DeskContext
     /// <summary>Opens the folder with Maru's logs (About).</summary>
     public Action OpenLogs { get; init; } = () => { };
 
+    /// <summary>Opens a new report on Maru's GitHub page in the browser (About; ProblemReport).</summary>
+    public Action ReportProblem { get; init; } = () => { };
+
     /// <summary>Whether this PC is set up (Couch.Core.Setup.FirstRun). Null: set up (screenshots,
     /// tests).</summary>
     public Couch.Core.Setup.FirstRunCheck? Setup { get; init; }
@@ -650,7 +653,10 @@ public sealed partial class DeskSettingsView : UserControl
         }
         var logs = new Button { Content = "Open the logs folder" };
         logs.Click += (_, _) => _ctx.OpenLogs();
-        _rows.Children.Add(logs);
+        var report = new Button { Content = Couch.Core.Support.ProblemReport.Title };
+        report.Click += (_, _) => _ctx.ReportProblem();
+        _rows.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = D.Gap.S, Children = { report, logs } });
+        foreach (var fact in Couch.Core.Support.ProblemReport.Facts) _rows.Children.Add(Wrapped(fact, "caption secondary"));
     }
 
     // ---- parts ----

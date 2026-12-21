@@ -11,6 +11,9 @@ public static class Brand
     /// <summary>The name people see: window titles, the tray, the Start menu, the installer.</summary>
     public const string AppName = "Maru";
 
+    /// <summary>The public project page: its releases, and where problems are reported.</summary>
+    public const string ProjectPage = "https://github.com/Koreyun/Maru";
+
     /// <summary>The name in Hangul, shown small beside the wordmark (loading screen, About).</summary>
     public const string AppNameHangul = "마루";
 

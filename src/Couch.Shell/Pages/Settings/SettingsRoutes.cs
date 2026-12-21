@@ -47,7 +47,7 @@ public static class SettingsRoutes
 
     /// <summary>
     /// Maru.exe --setup: setup in an ordinary window on the desk (the tray's Set up Maru…, the
-    /// desk settings window's Set up again). The shell's own nine steps, with mouse and keyboard;
+    /// desk settings window's Set up again). The shell's own steps, with mouse and keyboard;
     /// no link to the agent; the window closes when setup is left or saved.
     /// </summary>
     public static bool IsSetupWindow(IReadOnlyList<string> args) =>

@@ -57,7 +57,7 @@ public sealed class DeskSettingsModel
     public const string Subtitle = "Changes are saved as you make them.";
 
     public const string SetupTitle = $"Set up {Couch.Core.Brand.AppName}";
-    public const string SetupHelp = "Which screen is the TV and which are the desk, the TV's input, the sound and the controller, in nine steps. Nothing switches while setup runs.";
+    public const string SetupHelp = "Which screen is the TV and which are the desk, the TV's input, the sound and the controller, step by step. Nothing switches while setup runs.";
     public const string NotSetUpText = $"Not set up yet. Couch mode starts only after setup, so {Couch.Core.Brand.AppName} never uses another PC's screens.";
     public const string StartSetupLabel = "Start setup", SetUpAgainLabel = "Set up again";
 
