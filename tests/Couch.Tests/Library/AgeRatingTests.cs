@@ -136,9 +136,9 @@ public sealed class AgeRatingTests
     }
 
     [Fact]
-    public void The_rating_country_is_a_setting_shown_in_settings_and_canada_by_default()
+    public void The_rating_country_is_a_setting_shown_in_settings_and_the_PCs_own_by_default()
     {
-        Assert.Equal("CA", new Couch.Core.Settings.CouchSettings().RatingCountry);
+        Assert.Equal(Couch.Core.Settings.CouchSettings.RegionRatingCountry(), new Couch.Core.Settings.CouchSettings().RatingCountry);
         var info = typeof(Couch.Core.Settings.CouchSettings).GetProperty(nameof(Couch.Core.Settings.CouchSettings.RatingCountry))!
             .GetCustomAttributes(typeof(Couch.Core.Settings.SettingInfoAttribute), false).Cast<Couch.Core.Settings.SettingInfoAttribute>().Single();
         Assert.Equal("Rating country", info.Label);

@@ -9,6 +9,8 @@
   correct it. **Check again** no longer moves the cursor.
 - **Easier to read:** song names in Music and the last help line in Settings are no longer dimmed.
   With Larger text, long titles are no longer cut off and setup's last page opens at the top.
+- **Maru works when it runs as administrator**, as on a PC with User Account Control switched off. Its
+  two parts could not reach each other there.
 - **The tests are public**, and GitHub runs them on every change.
 - New pictures on the front page, and a plainer guide to installing.
 

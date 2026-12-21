@@ -31,6 +31,13 @@ public static class CouchPipe
         security.AddAccessRule(new PipeAccessRule(sid, PipeAccessRights.FullControl, AccessControlType.Allow));
         return security;
     }
+
+    /// <summary>True for a pipe this user made (<see cref="CurrentUserOnly"/> names the user as the owner).</summary>
+    public static bool IsOwnedByCurrentUser(PipeSecurity security)
+    {
+        using var me = WindowsIdentity.GetCurrent();
+        return me.User is { } sid && sid.Equals(security.GetOwner(typeof(SecurityIdentifier)));
+    }
 }
 
 /// <summary>
@@ -90,7 +97,11 @@ public sealed class NamedPipeListener : IIpcListener
     }
 }
 
-/// <summary>The shell's connector. CurrentUserOnly makes .NET check that the pipe's owner is this user.</summary>
+/// <summary>
+/// The shell's connector: only a pipe this user owns is used, so nothing else can pose as the agent.
+/// Not .NET's PipeOptions.CurrentUserOnly: with administrator rights (UAC off, the built-in
+/// Administrator) it expects the Administrators group as the owner and refuses the agent's pipe.
+/// </summary>
 public sealed class NamedPipeConnector(string name) : IIpcConnector
 {
     public string Address => @"\\.\pipe\" + name;
@@ -98,10 +109,12 @@ public sealed class NamedPipeConnector(string name) : IIpcConnector
     public async Task<Stream> ConnectAsync(TimeSpan timeout, CancellationToken ct)
     {
         var client = new NamedPipeClientStream(".", name, PipeDirection.InOut,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            PipeOptions.Asynchronous);
         try
         {
             await client.ConnectAsync((int)timeout.TotalMilliseconds, ct).ConfigureAwait(false);
+            if (!CouchPipe.IsOwnedByCurrentUser(client.GetAccessControl()))
+                throw new UnauthorizedAccessException($"the pipe {Address} belongs to someone else");
             return client;
         }
         catch

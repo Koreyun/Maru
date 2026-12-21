@@ -35,6 +35,17 @@ public class NamedPipeTests
     }
 
     [Fact]
+    public void Only_a_pipe_this_user_owns_is_taken_for_the_agents()
+    {
+        var security = CouchPipe.CurrentUserOnly();
+        Assert.True(CouchPipe.IsOwnedByCurrentUser(security));
+        // What .NET's own check wants with administrator rights, and what another program's pipe would have.
+        security.SetOwner(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null));
+        Assert.False(CouchPipe.IsOwnedByCurrentUser(security));
+        Assert.False(CouchPipe.IsOwnedByCurrentUser(new System.IO.Pipes.PipeSecurity()));
+    }
+
+    [Fact]
     public async Task Agent_and_shell_talk_over_a_real_named_pipe()
     {
         string name = TestName();
