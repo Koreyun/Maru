@@ -19,7 +19,7 @@ public static class SearchSources
         Installed: g.Installed,
         Favourite: g.Favourite,
         Genres: g.Genres,
-        Art: Couch.Shell.Pages.Games.GameArt.Shelf(g));
+        Art: Couch.Shell.Pages.Games.GameArt.Shelf(g)) { Cover = Couch.Shell.Pages.Games.GameArt.Cover(g) };
 
     public static string StoreName(GameStore store) => store switch
     {
@@ -49,7 +49,7 @@ public static class SearchSources
         SearchKind.Film, "film:" + f.Id, f.Title,
         Subtitle: f.Year is { } y ? $"Film · {y}" : "Film",
         Genres: f.Genres,
-        Art: f.Fanart ?? f.Poster, Year: f.Year);
+        Art: f.Fanart ?? f.Poster, Year: f.Year) { Cover = f.Poster };
 
     /// <summary>
     /// Where a film or show result leads: its details page (the ids are "film:12" and "show:3";
@@ -98,13 +98,13 @@ public static class SearchSources
         SearchKind.Film, "film:" + f.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), f.Title,
         Subtitle: f.Year is { } y ? $"Film · {y} · Plex" : "Film · Plex",
         Genres: f.Genres,
-        Art: f.Fanart ?? f.Poster, Year: f.Year);
+        Art: f.Fanart ?? f.Poster, Year: f.Year) { Cover = f.Poster };
 
     public static SearchItem PlexShow(Couch.Shell.Pages.Media.ShowItem s) => new(
         SearchKind.Show, "show:" + s.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), s.Title,
         Subtitle: s.Year is { } y ? $"Show · {y} · Plex" : "Show · Plex",
         Genres: s.Genres,
-        Art: s.Fanart ?? s.Poster, Year: s.Year);
+        Art: s.Fanart ?? s.Poster, Year: s.Year) { Cover = s.Poster };
 
     /// <summary>A Plex server's picture (plex-art://), loaded by the media side, not from a file.</summary>
     public static bool IsPlexArt(string? art) => art?.StartsWith(Couch.Media.Plex.PlexPlayback.ArtScheme + "://", StringComparison.Ordinal) ?? false;
@@ -113,5 +113,5 @@ public static class SearchSources
         SearchKind.Show, "show:" + s.Id, s.Title,
         Subtitle: s.Year is { } y ? $"Show · {y}" : "Show",
         Genres: s.Genres,
-        Art: s.Fanart ?? s.Poster, Year: s.Year);
+        Art: s.Fanart ?? s.Poster, Year: s.Year) { Cover = s.Poster };
 }

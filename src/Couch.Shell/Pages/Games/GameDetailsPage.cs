@@ -98,11 +98,11 @@ public sealed class GameDetailsPage : UserControl, IOptionsSource, IWordsByHintB
             Margin = new Thickness(T.SafeArea.Horizontal, T.Floor.DetailsLineY + T.Floor.FactsGap, T.SafeArea.Horizontal, T.Size.HintBarReserve),
             Children = { onTheFloor, rest },
         };
-        var line = new FloorLine(wood: true) { Margin = new Thickness(0, T.Floor.DetailsLineY, 0, 0) };
+        var line = new FloorLine { Margin = new Thickness(0, T.Floor.DetailsLineY, 0, 0) };
         // The top tabs, as on the space it came from: LB and RB keep showing where they go.
         var top = new TabBarRow(PageParts.TopTabs(ShellRoutes.Games), new StatusCorner(ctx.Capture, ctx.Log))
             { Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, T.SafeArea.Horizontal, 0), VerticalAlignment = VerticalAlignment.Top, Ink = true };
-        _scroll = Ui.Scroller(new Panel { Children = { _shelf, line, below, top } }, horizontal: false);
+        _scroll = Ui.Scroller(new Panel { Children = { _shelf, new ButtonLamp(this, T.Floor.DetailsLineY), line, below, top } }, horizontal: false);
         FocusScroller.SetManaged(_scroll, true);
         var root = new Panel { Children = { _scroll, _toast.View } };
         Design.Controls.Frost.SetSource(root, _shelf.Frost);
@@ -417,15 +417,7 @@ public sealed class GameDetailsPage : UserControl, IOptionsSource, IWordsByHintB
         static void Fill(Panel into, IReadOnlyList<GameFact> facts, string style)
         {
             into.Children.Clear();
-            foreach (var fact in facts)
-            {
-                var value = Ui.Text(fact.Value, style + " numeric");
-                value.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
-                value.MaxLines = 2;
-                value.TextTrimming = Avalonia.Media.TextTrimming.WordEllipsis;
-                value.Margin = new Thickness(0, 0, T.Space.M, 0); // room before the next column
-                into.Children.Add(new StackPanel { Width = T.Floor.FactWidth, Spacing = T.Space.Xxs, Children = { Ui.Label(fact.Label), value } });
-            }
+            foreach (var fact in facts) into.Children.Add(PageParts.Fact(fact.Label, fact.Value, style, out _));
         }
     }
 

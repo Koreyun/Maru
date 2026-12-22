@@ -20,7 +20,7 @@ public sealed class FilmEndsAtTests : IDisposable
         return vm;
     }
 
-    private static string At(int hour, int minute) => "Ends at " + ClockWords.Time(new DateTime(2026, 12, 8, hour, minute, 0, DateTimeKind.Local));
+    private static string At(int hour, int minute) => ClockWords.Time(new DateTime(2026, 12, 8, hour, minute, 0, DateTimeKind.Local));
 
     [Fact]
     public void A_started_film_ends_from_where_Resume_starts()

@@ -90,7 +90,6 @@ public sealed class MusicPage : UserControl, INavActionHandler, IOptionsSource, 
         _shuffle = Round("IconShuffle", "Shuffle", _music.ToggleShuffle);
         _previous = Round("IconPrevious", "Previous", _music.Previous);
         _play = Round("IconPlay", "Play", _music.PlayPause);
-        _play.Classes.Add("hero");
         _next = Round("IconNext", "Next", _music.Next);
         _repeat = Round("IconRepeat", "Repeat", _music.NextRepeat);
         _speaker = Round("IconSound", "Speakers", PickSpeaker);
@@ -108,7 +107,6 @@ public sealed class MusicPage : UserControl, INavActionHandler, IOptionsSource, 
         var words = new StackPanel { Spacing = larger ? T.Space.Xxs : T.Space.Xs, Children = { _where, _title, _artist } };
         // The words from the top, the buttons from the floor up, their sill clear of it: nothing moves when the seek bar comes or goes.
         var foot = new StackPanel { Spacing = T.Space.M, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, T.Space.Xl), Children = { _seek, PageParts.Toolbar(buttons) } };
-        foot.Classes.Add("hero-area");
         // The row's own padding hangs out to the left, so its bar starts under the title.
         _seek.Margin = new Thickness(-ScreenCanvas.Resource<Thickness>("PaddingSliderRow").Left, 0, 0, 0);
         var side = new Panel
@@ -118,10 +116,10 @@ public sealed class MusicPage : UserControl, INavActionHandler, IOptionsSource, 
             Margin = new Thickness(T.SafeArea.Horizontal + T.Floor.MusicArt + T.Space.Xxxl, T.Floor.MusicHeroY, T.SafeArea.Horizontal, 0),
             Children = { words, foot },
         };
-        var floor = new FloorLine(wood: true) { Margin = new Thickness(0, T.Floor.MusicLineY, 0, 0) };
+        var floor = new FloorLine { Margin = new Thickness(0, T.Floor.MusicLineY, 0, 0) };
         _noShelves.VerticalAlignment = VerticalAlignment.Bottom;
         _noShelves.Margin = new Thickness(T.SafeArea.Horizontal, 0, T.SafeArea.Horizontal, T.ReferenceHeight - T.Floor.MusicShelfLineY + T.Space.L);
-        _bare = new Panel { IsVisible = false, IsHitTestVisible = false, Children = { _noShelves, new FloorLine(wood: true) { Margin = new Thickness(0, T.Floor.MusicShelfLineY, 0, 0) } } };
+        _bare = new Panel { IsVisible = false, IsHitTestVisible = false, Children = { _noShelves, new FloorLine { Margin = new Thickness(0, T.Floor.MusicShelfLineY, 0, 0) } } };
         _player = new Panel { Children = { _stand, floor, side, _bare, _deck } };
         Tabs = PageParts.TopTabs(ShellRoutes.Music);
         var top = new TabBarRow(Tabs, new StatusCorner(ctx.Capture, _music.Log)) { Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, T.SafeArea.Horizontal, 0) };

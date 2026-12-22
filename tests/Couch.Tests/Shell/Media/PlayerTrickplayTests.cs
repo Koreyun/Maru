@@ -208,7 +208,7 @@ public sealed class PlayerTrickplayTests : IDisposable
         // X: the Subtitles tab; down to German and choose it.
         vm.Handle(NavAction.X);
         vm.Handle(NavAction.Down);
-        while (vm.Items[vm.FocusedItem].Label != "German") vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Label != "German") vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.Equal("subtitle 2", P.Calls[^1]);
         Assert.False(vm.ReplayActive);
@@ -218,18 +218,18 @@ public sealed class PlayerTrickplayTests : IDisposable
     }
 
     [Fact]
-    public void The_subtitles_tab_starts_with_what_did_they_say_which_closes_the_panel_and_replays()
+    public void What_did_they_say_follows_the_tracks_and_closes_the_panel_and_replays()
     {
         var vm = Started();
         P.SetTracks();
         P.Playing(600, 7020);
         vm.Handle(NavAction.X);
-        Assert.Equal(PanelItemKind.WhatDidTheySay, vm.Items[0].Kind);
-        Assert.Equal(ReplayWords.Label, vm.Items[0].Label);
-        Assert.True(vm.Items[1].StartsGroup); // Off starts the tracks' group
+        Assert.Equal(PanelItemKind.WhatDidTheySay, vm.Items[3].Kind);
+        Assert.Equal(ReplayWords.Label, vm.Items[3].Label);
+        Assert.True(vm.Items[3].StartsGroup); // after Off and the two tracks
         vm.Handle(NavAction.Down); // onto Off (the subtitles chosen now)
-        vm.Handle(NavAction.Up);
-        Assert.Equal(0, vm.FocusedItem);
+        for (int i = 0; i < 3; i++) vm.Handle(NavAction.Right);
+        Assert.Equal(3, vm.FocusedItem);
         vm.Handle(NavAction.Activate);
         Assert.NotEqual(OverlayMode.Panel, vm.Overlay);
         Assert.True(vm.ReplayActive);
@@ -251,12 +251,12 @@ public sealed class PlayerTrickplayTests : IDisposable
         var vm = Started();
         P.SetTracks();
         P.Playing(600, 7020);
-        Assert.Equal([true], P.Lifts); // the bar shows as the film starts
+        Assert.Equal([SubtitleLift.OverBar], P.Lifts); // the bar shows as the film starts
         _w.Now += T.Motion.PlayerOverlayHold + TimeSpan.FromSeconds(1);
         vm.Tick();
-        Assert.Equal([true, false], P.Lifts);
+        Assert.Equal([SubtitleLift.OverBar, SubtitleLift.None], P.Lifts);
         vm.Handle(NavAction.Y); // the replay shows the bar with the subtitles on: they must not cross
-        Assert.Equal([true, false, true], P.Lifts);
+        Assert.Equal([SubtitleLift.OverBar, SubtitleLift.None, SubtitleLift.OverBar], P.Lifts);
         Assert.True(Couch.Core.Design.DesignTokens.Subtitles.BottomMarginOverBar > Couch.Core.Design.DesignTokens.Subtitles.BottomMargin);
     }
 

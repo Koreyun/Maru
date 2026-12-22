@@ -91,9 +91,9 @@ public class FocusEngineTests
     public void Games_grid_moves_in_all_four_directions_and_the_partial_last_row_keeps_the_column() => Headless.Run(() =>
     {
         using var ui = new ShellUi();
-        ui.Show(new GameGridPage(Games(13, played: 0)), ShellRoutes.Games);
+        ui.Show(new GameGridPage(Games(22, played: 0)), ShellRoutes.Games);
         var tiles = ui.Frame.CurrentPage!.GetVisualDescendants().OfType<CouchTile>().ToList();
-        Assert.Equal(13, tiles.Count);
+        Assert.Equal(22, tiles.Count);
         var byRow = tiles.GroupBy(t => ui.Box(t).Top).OrderBy(g => g.Key).Select(g => g.OrderBy(t => ui.Box(t).Left).ToList()).ToList();
         int columns = byRow[0].Count;
         Assert.True(byRow.Count >= 3 && byRow[^1].Count < columns, "a partial last row");
@@ -150,7 +150,7 @@ public class FocusEngineTests
         FocusRect In(Visual v) => FocusController.LayoutBox(v, grid)!.Value;
         Assert.True(ui.Press(NavAction.PageDown), "page down");
         double moved = In((Visual)ui.Focused!).Top - In(start).Top;
-        Assert.True(moved >= 2 * Couch.Core.Design.DesignTokens.Size.TileHeight, $"moved {moved}");
+        Assert.True(moved >= 2 * Couch.Core.Design.DesignTokens.Floor.ShelfPitch, $"moved {moved}");
         Assert.Equal(In(start).Left, In((Visual)ui.Focused!).Left); // same column
         Assert.True(ui.Press(NavAction.PageUp), "page up");
         Assert.Same(start, ui.Focused);

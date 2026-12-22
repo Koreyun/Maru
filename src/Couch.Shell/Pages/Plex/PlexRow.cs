@@ -6,9 +6,10 @@ using Couch.Shell.Pages.Media;
 namespace Couch.Shell.Pages.Plex;
 
 /// <summary>
-/// The Watch page's Plex row: a wide tile per server the signed-in account can use, its own
-/// first; each opens that server's films and shows on the same Watch page. No row while signed
-/// out (Settings › Plex signs in).
+/// Up next's Plex shelf: a tile per server the signed-in account can use, its own first; each opens
+/// that server's films and shows on the same Watch page. Only while they are not in Watch itself
+/// (setting PlexInWatch off, or the first list still being read), and never while signed out
+/// (Settings › Plex signs in, and opens a server's own page).
 /// </summary>
 public static class PlexRow
 {

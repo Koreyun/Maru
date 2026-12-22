@@ -25,10 +25,10 @@ public static class MediaRoute
     /// <summary>One line in PageRegistrations.AddAll.</summary>
     public static void Register(ShellRoutes routes)
     {
-        routes.Add(Key, (host, _) => new MediaHomePage(For(host)));
-        // The full grids, inside the Watch space (its All films and All shows tiles).
-        routes.Add(ShellRoutes.Films, (host, _) => new MediaGridPage(For(host), MediaGridKind.Films));
-        routes.Add(ShellRoutes.Shows, (host, _) => new MediaGridPage(For(host), MediaGridKind.Shows));
+        routes.Add(Key, (host, _) => new WatchPage(For(host)));
+        // The same page, opened on its films or its shows.
+        routes.Add(ShellRoutes.Films, (host, _) => new WatchPage(For(host), WatchView.Films));
+        routes.Add(ShellRoutes.Shows, (host, _) => new WatchPage(For(host), WatchView.Shows));
         // ShellHost.Current is set right after the host registers its routes.
         Dispatcher.UIThread.Post(() => { if (ShellHost.Current is { } host) For(host); }, DispatcherPriority.Background);
     }

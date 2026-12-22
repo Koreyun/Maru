@@ -591,7 +591,7 @@ public static class FocusFeedback
             _ => (0.0, d),
         };
         // The scale it is lifted by already, so it only moves: an episode row grew as a tile does.
-        double scale = FloorShelf.RiseOf(control) ?? (control is CouchListRow or CouchEpisodeRow || control.Classes.Contains("feature") ? T.Focus.WideScale : T.Focus.Scale);
+        double scale = FloorShelf.RiseOf(control) ?? (control is CouchListRow || control.Classes.Contains("feature") ? T.Focus.WideScale : T.Focus.Scale);
         // A style state (:bumping, MediaTheme.axaml), as the press is: the lift's own transition
         // (FocusMove) carries the nudge out and back. It was a value of the control's own, cleared
         // while that transition still ran, which Avalonia does not notice: the control stayed

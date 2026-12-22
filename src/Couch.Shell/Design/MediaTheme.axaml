@@ -1,28 +1,9 @@
-<!--
-  Focus look of the media controls, after Theme.axaml (later styles win): an episode row is a
-  wide row, so it lifts by the wide scale with the lifted shadow like a list row. At 1400 x 212 a
-  paper fill would be the brightest thing on the TV, so it is outlined in paper as a cover is,
-  on the control colour (FocusTint), and its text stays paper.
--->
+<!-- Focus look of the media controls, after Theme.axaml (later styles win). -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="using:Couch.Shell.Design.Controls"
         xmlns:d="using:Couch.Shell.Design">
 
-  <Style Selector="c|CouchEpisodeRow:focus-visible, c|CouchEpisodeRow.focus-preview">
-    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.WideLift}" />
-    <Setter Property="Background" Value="{DynamicResource FocusTint}" />
-  </Style>
-  <Style Selector="c|CouchEpisodeRow /template/ Border#PART_Ring">
-    <Setter Property="Transitions">
-      <Transitions>
-        <DoubleTransition Property="Opacity" Duration="{x:Static d:CouchMotion.FocusFillTime}" Easing="{x:Static d:CouchMotion.FocusFillEasing}" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="c|CouchEpisodeRow:focus-visible /template/ Border#PART_Ring, c|CouchEpisodeRow.focus-preview /template/ Border#PART_Ring">
-    <Setter Property="Opacity" Value="1" />
-  </Style>
   <!-- A feature card is as wide as a list row, so it lifts like one: at the covers' 1.08 its ring lay over the card beside it. -->
   <Style Selector=":is(c|CouchTile).feature:focus-visible, :is(c|CouchTile).feature.focus-preview">
     <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.WideLift}" />

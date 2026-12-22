@@ -114,60 +114,6 @@
     </Style>
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type c:CouchEpisodeRow}" TargetType="c:CouchEpisodeRow">
-    <Setter Property="Background" Value="{DynamicResource BgRaised}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-    <Setter Property="Height" Value="{DynamicResource EpisodeRowHeight}" />
-    <Setter Property="MaxWidth" Value="{DynamicResource EpisodeRowMaxWidth}" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Padding" Value="{DynamicResource PaddingEpisodeRow}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
-    <Setter Property="Template">
-      <ControlTemplate>
-        <Panel>
-          <Border Name="PART_Surface"
-                  Background="{TemplateBinding Background}"
-                  CornerRadius="{TemplateBinding CornerRadius}"
-                  BoxShadow="{DynamicResource ShadowNone}" />
-          <!-- The covers' paper outline, close round the row. -->
-          <Border Name="PART_Ring" BorderThickness="{DynamicResource RowRingThickness}" BorderBrush="{DynamicResource TileRing}"
-                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" IsHitTestVisible="False" />
-          <Grid ColumnDefinitions="Auto,*,Auto" Margin="{TemplateBinding Padding}">
-            <Border Width="{DynamicResource EpisodeThumbWidth}" Height="{DynamicResource EpisodeThumbHeight}"
-                    CornerRadius="{DynamicResource RadiusCover}" ClipToBounds="True"
-                    Background="{DynamicResource TilePlaceholder}" Margin="{DynamicResource InsetThumbEnd}">
-              <Panel>
-                <!-- Hide spoilers: the code behind blurs this still while HidesSpoilers (Material.SpoilerBlur). -->
-                <Image Name="PART_Still" Source="{TemplateBinding Source}" Stretch="UniformToFill" />
-                <c:CouchProgressBar VerticalAlignment="Bottom" Margin="{DynamicResource InsetTileProgress}"
-                                    Value="{Binding Progress, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=0, FallbackValue=0}"
-                                    IsVisible="{TemplateBinding Progress, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              </Panel>
-            </Border>
-            <!-- Three single lines: they fit the row's height at the largest text size too. -->
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-              <TextBlock Classes="subtitle" Text="{TemplateBinding Title}" Foreground="{TemplateBinding Foreground}"
-                         TextTrimming="CharacterEllipsis" />
-              <TextBlock Classes="caption" Text="{TemplateBinding Details}" Foreground="{TemplateBinding Foreground}"
-                         Opacity="{DynamicResource SecondaryOpacity}" TextTrimming="CharacterEllipsis"
-                         IsVisible="{TemplateBinding Details, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              <TextBlock Classes="caption" Text="{TemplateBinding Overview}" Foreground="{TemplateBinding Foreground}"
-                         Opacity="{DynamicResource SecondaryOpacity}" TextTrimming="WordEllipsis"
-                         IsVisible="{TemplateBinding Overview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            </StackPanel>
-            <Border Grid.Column="2" VerticalAlignment="Center" Margin="{DynamicResource InsetValueStart}"
-                    Width="{DynamicResource BadgeSize}" Height="{DynamicResource BadgeSize}"
-                    CornerRadius="{DynamicResource RadiusBadge}" Background="{DynamicResource Accent}"
-                    IsVisible="{TemplateBinding IsWatched}">
-              <PathIcon Data="{DynamicResource IconCheck}" Foreground="{DynamicResource TextOnAccent}"
-                        Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}" />
-            </Border>
-          </Grid>
-        </Panel>
-      </ControlTemplate>
-    </Setter>
-  </ControlTheme>
 
   <ControlTheme x:Key="{x:Type c:CouchNotice}" TargetType="c:CouchNotice">
     <Setter Property="Width" Value="{DynamicResource DialogWidth}" />

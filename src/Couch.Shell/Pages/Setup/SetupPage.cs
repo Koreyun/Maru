@@ -455,7 +455,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         [
             "Setup takes about two minutes. It asks which screen is the TV, what kind of TV it is, and where the sound should go.",
             "Most answers are already filled in. If one looks right, choose Next.",
-            "Nothing is saved until the end, and you can change every answer later in Settings.",
+            "You can change every answer later in Settings.",
         ], "body");
         // The plain offline statement, word for word as in Settings, About, Privacy (PrivacyStatement),
         // in Caption under the steps so the Welcome step still fits its scroller: wrapped in full,
@@ -489,7 +489,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
 
     private void MainDesk()
     {
-        Heading("Which is the main desk screen?", $"The one with the taskbar. {Couch.Core.Brand.AppName} makes it the main display again when you come back. The one Windows uses as the main display now is already chosen.");
+        Heading("Which is the main desk screen?", $"The one with the taskbar. {Couch.Core.Brand.AppName} makes it the main display again when you come back.");
         Options(ViewModel.MainDeskOptions, ViewModel.MainDesk, ViewModel.SetMainDesk);
     }
 
@@ -659,7 +659,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
     private void TestSwitch()
     {
         var vm = ViewModel;
-        Heading("Test the switch", "What picking up the controller would do with your choices. Nothing switches now.");
+        Heading("Test the switch", "What turning on the controller would do with your choices. Nothing switches now.");
         if (vm.TvNotSetUp) ProblemRow(CouchErrorKind.TvNotSetUp, () => ShowStep(SetupStep.Tv));
         var missing = vm.MissingTools;
         foreach (var tool in missing)
@@ -761,7 +761,7 @@ public sealed class SetupPage : UserControl, INavActionHandler, IInitialFocus, C
         }
         Heading("Save your choices", vm.Changes.Count == 0
             ? "These are your settings already. Save keeps them as they are."
-            : "Save uses these choices and keeps a copy of your old settings, so nothing is lost.");
+            : "Save keeps a copy of your old settings.");
         foreach (var (label, value) in vm.Summary) _body.Children.Add(SummaryLine(label, value));
     }
 }

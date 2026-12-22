@@ -26,9 +26,20 @@ public sealed partial class DesignResources
         this["ClockSize"] = T.Floor.ClockSize * ShellAccessibility.Current.TextScale;
         this["TopScrimHeight"] = T.Floor.TopScrimHeight;
         this["ViewChipHeight"] = T.Floor.GamesChipHeight;
+        this["PlaceHeight"] = T.Floor.PlaceHeight;
+        this["PlaceCount"] = T.Floor.PlaceCount;
+        this["PaddingPlace"] = new Thickness(T.Space.Xl - T.Space.Xs, 0);
+        this["WatchHeroMargin"] = new Thickness(T.SafeArea.Horizontal, T.Floor.WatchHeroY, T.SafeArea.Horizontal, 0);
+        this["WatchLogoHeight"] = T.Floor.WatchLogoHeight;
+        this["WatchLogoWidth"] = T.Floor.WatchLogoWidth;
+        this["PaddingNameChip"] = new Thickness(T.Space.M, 0);
         this["DockTitleMaxLines"] = T.Floor.DockTitleLines;
         // The number's line is taller than the icon beside it: pulled up so the two share a middle.
         this["DockNumberMargin"] = new Thickness(0, -T.Space.S, 0, 0);
+        this["PlayerCardHeight"] = T.Size.PlayerCardHeight;
+        this["PlayerCardMinWidth"] = T.Size.PlayerCardMinWidth;
+        this["PlayerCardMaxWidth"] = T.Size.PlayerCardMaxWidth;
+        this["PaddingPlayerCard"] = new Thickness(T.Space.L, T.Space.M);
         this["PaddingDockCard"] = new Thickness(T.Space.L, T.Space.L, T.Space.S, T.Space.M);
         this["PaddingDockSlider"] = new Thickness(T.Space.L);
         this["PaddingFloorAppCaption"] = new Thickness(T.Space.S, 0, T.Space.S, T.Space.S);
@@ -61,8 +72,9 @@ public sealed partial class DesignResources
         // Pills and cards at rest: paper, thin, over whatever is behind. High contrast: the solid control colour.
         Solid("PillRest", solid ? ToColor(palette.BgControl) : WithAlpha(paper, A(T.Floor.PillRest)));
         Solid("ChipRest", solid ? ToColor(palette.BgControl) : WithAlpha(paper, A(T.Floor.ChipRest)));
+        Solid("RowLine", WithAlpha(paper, A(solid ? 0.5 : T.Floor.RowLine)));
         Solid("CardRest", solid ? ToColor(palette.BgControl) : WithAlpha(paper, A(T.Floor.CardRest)));
-        Solid("FloorLine", WithAlpha(paper, A(T.Floor.LineOpacity)));
+        Solid("ChosenRest", solid ? ToColor(palette.BgControl) : WithAlpha(wood, A(T.Floor.ChosenRest)));
 
         var left = new RelativePoint(0, 0, RelativeUnit.Relative);
         var right = new RelativePoint(1, 0, RelativeUnit.Relative);
@@ -72,8 +84,11 @@ public sealed partial class DesignResources
         double from = T.Floor.WoodLineInset, full = from + T.Floor.WoodLineFade;
         Gradient("FloorWoodLine", left, right, (none, from), (line, full), (line, 1 - full), (none, 1 - from));
 
-        Glow("FloorLamp", T.Floor.LampCentre, T.Floor.LampEnd, WithAlpha(wood, A(T.Floor.LampOpacity)));
-        Glow("FloorContact", 0.5, 1, Color.FromArgb(A(T.Floor.ContactOpacity), 0, 0, 0));
+        Glow("LampPool", 0, WithAlpha(ToColor(MaruLook.Lamp), A(T.Floor.PoolOpacity)), WithAlpha(wood, A(T.Floor.PoolShoulder)));
+        Glow("LampWall", 1, WithAlpha(wood, A(T.Floor.WallOpacity)), WithAlpha(wood, A(T.Floor.WallShoulder)));
+        var bright = ToColor(MaruLook.LampLine);
+        Gradient("LampLine", left, right, (WithAlpha(bright, 0), 0), (bright, 0.35), (bright, 0.65), (WithAlpha(bright, 0), 1));
+        Glow("FloorContact", 0.5, Color.FromArgb(A(T.Floor.ContactOpacity), 0, 0, 0), Color.FromArgb(A(T.Floor.ContactOpacity * T.Floor.GlowShoulder), 0, 0, 0));
         foreach (var (name, stand) in new[] { ("Tall", T.Floor.Home), ("Low", T.Floor.Shelf) })
             this["FloorShadow" + name] = new BoxShadows(new BoxShadow
             {
@@ -107,14 +122,14 @@ public sealed partial class DesignResources
         this[key] = brush;
     }
 
-    /// <summary>An ellipse of light (or shade), strongest at its centre and gone at <paramref name="end"/> of its radius: a gradient, never a blur.</summary>
-    private void Glow(string key, double centreY, double end, Color color)
+    /// <summary>An ellipse of light (or shade), strongest at its centre, <paramref name="half"/> half way out and gone at its edge: a gradient, never a blur.</summary>
+    private void Glow(string key, double centreY, Color color, Color half)
     {
         if (TryGetValue(key, out var existing) && existing is RadialGradientBrush g && g.GradientStops.Count == 3)
         {
             g.GradientStops[0].Color = color;
-            g.GradientStops[1].Color = WithAlpha(color, (byte)(color.A * T.Floor.GlowShoulder));
-            g.GradientStops[2].Color = WithAlpha(color, 0);
+            g.GradientStops[1].Color = half;
+            g.GradientStops[2].Color = WithAlpha(half, 0);
             return;
         }
         var centre = new RelativePoint(0.5, centreY, RelativeUnit.Relative);
@@ -127,8 +142,8 @@ public sealed partial class DesignResources
             GradientStops =
             {
                 new GradientStop(color, 0),
-                new GradientStop(WithAlpha(color, (byte)(color.A * T.Floor.GlowShoulder)), end / 2),
-                new GradientStop(WithAlpha(color, 0), end),
+                new GradientStop(half, 0.5),
+                new GradientStop(WithAlpha(half, 0), 1),
             },
         };
     }

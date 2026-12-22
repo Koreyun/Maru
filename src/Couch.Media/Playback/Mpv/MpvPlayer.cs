@@ -567,12 +567,17 @@ public sealed class MpvPlayer : IPlayer
         catch (Exception ex) when (ex is MpvException or ObjectDisposedException) { return null; }
     }
 
-    public void LiftSubtitles(bool lifted)
+    public void LiftSubtitles(SubtitleLift lift)
     {
-        double margin = lifted ? Couch.Core.Design.DesignTokens.Subtitles.BottomMarginOverBar : Couch.Core.Design.DesignTokens.Subtitles.BottomMargin;
+        var (margin, where) = lift switch
+        {
+            SubtitleLift.OverMenu => (Couch.Core.Design.DesignTokens.Subtitles.BottomMarginOverMenu, "above the menu"),
+            SubtitleLift.OverBar => (Couch.Core.Design.DesignTokens.Subtitles.BottomMarginOverBar, "above the bar"),
+            _ => (Couch.Core.Design.DesignTokens.Subtitles.BottomMargin, "at their margin"),
+        };
         // An integer: mpv refuses "154.7".
         string value = ((int)Math.Round(MpvPlayerOptions.ToMpvUnits(margin))).ToString(CultureInfo.InvariantCulture);
-        try { Do($"subtitles {(lifted ? "above the bar" : "at their margin")} (sub-margin-y {value}, was {Property("sub-margin-y") ?? "?"})", () => _mpv.SetProperty("sub-margin-y", value)); }
+        try { Do($"subtitles {where} (sub-margin-y {value}, was {Property("sub-margin-y") ?? "?"})", () => _mpv.SetProperty("sub-margin-y", value)); }
         catch (MpvException ex) { _log.Warn($"player: subtitles could not be moved: {ex.Message}"); }
     }
 

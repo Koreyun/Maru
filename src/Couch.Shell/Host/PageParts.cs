@@ -33,6 +33,29 @@ public static class PageParts
         return header;
     }
 
+    /// <summary>
+    /// The name of a page of floors (Games, all games, films and shows), its count on the same
+    /// baseline: at Floor.GamesTitleY on the safe edge.
+    /// </summary>
+    public static StackPanel FloorTitle(TextBlock title, TextBlock count)
+    {
+        title.TextWrapping = count.TextWrapping = TextWrapping.NoWrap;
+        title.Classes.Add("headline");
+        title.FontWeight = (FontWeight)(int)T.Weight.Bold;
+        count.Classes.AddRange(["body", "tertiary", "numeric"]);
+        count.VerticalAlignment = VerticalAlignment.Bottom;
+        count.Margin = new Avalonia.Thickness(0, 0, 0, (T.Type.Headline.LineHeight - T.Type.Headline.Size) / 2);
+        return new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = T.Space.L,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Avalonia.Thickness(T.SafeArea.Horizontal, T.Floor.GamesTitleY, 0, 0),
+            Children = { title, count },
+        };
+    }
+
     /// <summary>A header's subtitle line: Body, secondary, wrapping.</summary>
     public static TextBlock Subtitle(string? text)
     {
@@ -65,6 +88,21 @@ public static class PageParts
         t.Classes.Add("caption");
         t.Classes.Add("tertiary");
         return t;
+    }
+
+    /// <summary>
+    /// A fact on the floor or under it: its label over its value, in a column of Floor.FactWidth, so
+    /// every page's facts start at the same places. <paramref name="style"/>: the value's type class.
+    /// </summary>
+    public static StackPanel Fact(string label, string value, string style, out TextBlock said)
+    {
+        said = new TextBlock
+        {
+            Text = value, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.WordEllipsis,
+            Margin = new Avalonia.Thickness(0, 0, T.Space.M, 0), // room before the next column
+        };
+        said.Classes.AddRange([style, "numeric"]);
+        return new StackPanel { Width = T.Floor.FactWidth, Spacing = T.Space.Xxs, Children = { FieldLabel(label), said } };
     }
 
     /// <summary>

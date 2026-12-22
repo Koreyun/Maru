@@ -129,7 +129,7 @@ public class MotionContinuityTests
         var window = Headless.Show(shelf);
         try
         {
-            var lamp = shelf.GetVisualDescendants().OfType<Border>().First(b => b.Width == T.Floor.Shelf.FocusWidth + T.Floor.LampReach);
+            var lamp = shelf.GetVisualDescendants().OfType<FloorLight>().Single();
             Assert.Equal(0, lamp.Opacity);
             shelf.Covers[3].Focus(Avalonia.Input.NavigationMethod.Directional);
             Assert.Equal(3, shelf.Current);

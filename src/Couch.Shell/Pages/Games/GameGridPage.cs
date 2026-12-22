@@ -23,12 +23,11 @@ public sealed class GameGridPage : UserControl, IInitialFocus, IOptionsSource
 {
     private readonly GamesContext _ctx;
     private readonly GameGridViewModel _vm;
-    private readonly TextBlock _count = PageParts.Subtitle("");
-    private readonly WrapPanel _grid = PageParts.TileGrid();
-    private readonly StackPanel _options = new() { Orientation = Orientation.Horizontal, Spacing = T.Space.M, VerticalAlignment = VerticalAlignment.Center };
+    private readonly FloorGrid _grid = new();
+    private readonly StackPanel _options = new() { Orientation = Orientation.Horizontal, Spacing = T.Floor.GamesChipGap };
     private readonly PageToast _toast = new();
     private readonly ContentControl _empty = new() { IsVisible = false };
-    private readonly StackPanel _header;
+    private readonly FloorGridFrame _frame;
     private readonly ContentControl _refresh = new();
     private int _builtVersion = -1, _builtSteam = -1;
     private bool _focusedOnce;
@@ -40,29 +39,11 @@ public sealed class GameGridPage : UserControl, IInitialFocus, IOptionsSource
         _vm = new GameGridViewModel(ctx.Library, start ?? GameView.Decode(ctx.Views.Get(GameView.MemoryKey)), ctx.Marks,
             ctx.Steam is { } steam ? () => steam.NotInstalled(ctx.Library.Games) : null);
 
-        // The one grid header (games, films, shows): title, count, the chips in the toolbar slot;
-        // Refresh sits at the header's right, so the chips have the whole line to themselves.
-        _header = Ui.PageHeader(_vm.Title, _count);
-        var top = new DockPanel { LastChildFill = true };
-        _refresh.VerticalAlignment = VerticalAlignment.Top;
-        DockPanel.SetDock(_refresh, Dock.Right);
-        top.Children.Add(_refresh);
-        top.Children.Add(_header);
-        var header = PageParts.GridHeader(top, _options);
-        // Room around the grid for the focus lift; the last row scrolls up above the hint bar.
-        _grid.Margin = PageParts.GridMargin;
-        // The header stays; the grid scrolls under it and fades out at its top edge as a list does,
-        // and a row cut under the chips is hidden, so nothing is ever sliced by a line.
-        var scroll = Ui.Scroller(_grid, horizontal: false);
-        PageParts.GridAboveHints(scroll);
-        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
-        layout.Children.Add(header);
-        Grid.SetRow(scroll, 1);
-        layout.Children.Add(scroll);
-        // With no games, the empty notice stands where the grid would be.
-        Grid.SetRow(_empty, 1);
-        layout.Children.Add(_empty);
-        Content = ScreenCanvas.Wrap(new Panel { Children = { layout, _toast.View } });
+        _frame = new FloorGridFrame(ShellRoutes.Games, new StatusCorner(ctx.Capture, ctx.Log), _options, _refresh);
+        _grid.RangeOf = _vm.RangeOf;
+        // With no games, the empty notice stands where the covers would be.
+        _frame.Show(FloorGridFrame.Scroller(_grid), _empty);
+        Content = ScreenCanvas.Wrap(new Panel { Children = { _frame, _toast.View } });
         Ui.KeepFocusInView(this);
         AddHandler(GotFocusEvent, (_, e) => _lastGame = e.Source is Control { Tag: string id } tile && ReferenceEquals(tile.Parent, _grid) ? id : null, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         Build();
@@ -160,8 +141,8 @@ public sealed class GameGridPage : UserControl, IInitialFocus, IOptionsSource
         _builtVersion = _ctx.Library.Version;
         _builtSteam = _ctx.Steam?.Version ?? 0;
         _builtNotInstalled = _vm.NotInstalledCount;
-        _count.Text = _vm.CountText;
-        if (_header.Children.FirstOrDefault() is TextBlock heading) heading.Text = _vm.Title;
+        _frame.Count.Text = _vm.CountText;
+        _frame.Title.Text = _vm.Title;
 
         _options.Children.Clear();
         var view = _vm.View;
@@ -219,17 +200,17 @@ public sealed class GameGridPage : UserControl, IInitialFocus, IOptionsSource
         {
             // The first look for games: placeholder covers where the grid will be, so nothing
             // moves when the games arrive; they take no focus (B and the menus still work).
-            for (int i = 0; i < T.Size.GridColumns * 2; i++) _grid.Children.Add(EmptyStateView.Placeholder(PageParts.GridTile(new CouchTile())));
+            for (int i = 0; i < T.Floor.GridColumns * 2; i++) _grid.Children.Add(EmptyStateView.Placeholder(new CouchTile()));
         }
         foreach (var game in _vm.Items)
         {
             // A Steam game you own and have not installed: dimmed, and A asks to install it.
             if (_ctx.Steam is not null && !game.Installed && game.Store == GameStore.Steam)
             {
-                _grid.Children.Add(PageParts.GridTile(SteamTiles.NotInstalled(game, _ctx)));
+                _grid.Children.Add(SteamTiles.NotInstalled(game, _ctx));
                 continue;
             }
-            var tile = PageParts.GridTile(Ui.LazyCoverTile(game, _ctx, GameText.TileSubtitle(game) ?? (game.Installed ? null : "Not installed")));
+            var tile = Ui.LazyCoverTile(game, _ctx, GameText.TileSubtitle(game) ?? (game.Installed ? null : "Not installed"));
             tile.Click += (_, _) => _ctx.Navigate(ShellRoutes.GameDetails, game.Id);
             _grid.Children.Add(tile);
         }

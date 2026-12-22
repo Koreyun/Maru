@@ -57,11 +57,16 @@ public class SetupRehearsalTests
     public void Missing_tools_are_named_in_plain_words_with_what_to_do()
     {
         var missing = SetupRules.MissingTools(TestPc.Settings, _ => false);
+        // The way it names is a real one, and one everybody has: never the Tester page.
+        var adb = SettingsCatalog.Get(nameof(CouchSettings.AdbPath));
+        Assert.NotEqual(SettingTier.Tester, adb.Tier);
+        Assert.Contains(missing.Single(m => m.Tool == "adb").WhatToDo, w => w.Contains($"{SettingsCatalog.GroupLabel(adb.Group)} › {SettingsCatalog.MoreTitle} › {adb.Label}"));
         Assert.Equal(["adb"], missing.Select(m => m.Tool));
         // An LG is reached without adb, and the screens move with no tool at all.
         Assert.Empty(SetupRules.MissingTools(TestPc.After(new CouchSettings { TvBrand = "lg" }), _ => false));
         Assert.Equal("Google's Android tool is missing", missing[0].Title);
-        Assert.Contains(missing[0].WhatToDo, s => s.Contains("Built in"));
+        // The built-in connection is a Tester setting: nobody else could find it.
+        Assert.DoesNotContain(missing[0].WhatToDo, s => s.Contains("Built in"));
         // Every step fits the TV's three lines: short sentences, one thing each.
         Assert.All(missing.SelectMany(m => m.WhatToDo.Append(m.Why)), s => Assert.InRange(s.Length, 1, 130));
     }

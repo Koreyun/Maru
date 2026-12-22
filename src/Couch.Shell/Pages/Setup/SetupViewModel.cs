@@ -634,7 +634,7 @@ public sealed class SetupViewModel
             _startsNow = StartWithWindows;
         }
         Saved = true;
-        SaveMessage = "Saved." + address + $" {Couch.Core.Brand.AppName} uses the new settings now.";
+        SaveMessage = "Saved." + address;
         return SaveMessage;
     }
 

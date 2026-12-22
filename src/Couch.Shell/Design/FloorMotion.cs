@@ -22,5 +22,8 @@ public static class FloorMotion
     /// <summary>A slide sideways by this many design pixels.</summary>
     public static ITransform Slide(double x) => TransformOperations.Parse(FormattableString.Invariant($"translateX({x}px)"));
 
+    /// <summary>To a place on a page of floors.</summary>
+    public static ITransform SlideTo(double x, double y) => TransformOperations.Parse(FormattableString.Invariant($"translate({x}px, {y}px)"));
+
     private static ITransform Scale(double s) => TransformOperations.Parse(FormattableString.Invariant($"scale({s})"));
 }

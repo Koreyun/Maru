@@ -10,7 +10,7 @@ namespace Couch.Tests.Shell.Ui;
 /// rc.11 hid the hint bar with no controller connected (its glyphs name buttons nobody holds).
 /// The overnight UX sweep found the places it missed: the player's paused hints (a bar that never
 /// fades counted as a gallery bar and always showed), the player's "B to keep watching", the
-/// quick menu's footer, the web app shelf's "Press the Guide button", and two sentences that named
+/// quick menu's footer, the web app shelf's "Hold View and Start", and two sentences that named
 /// Xbox letters on any pad. And the bar now comes back the moment a pad connects.
 /// </summary>
 public class HintsWithoutControllerTests
@@ -106,9 +106,10 @@ public class HintsWithoutControllerTests
     public void The_web_app_shelf_names_the_pads_own_buttons_and_none_with_no_controller()
     {
         Assert.Equal("Opens full screen.", HomePage.AppDescriptionFor(PadFamily.Xbox, padConnected: false));
-        Assert.Contains("Guide button", HomePage.AppDescriptionFor(PadFamily.Xbox, true));
+        // No pad reports its Guide, PS or Home button to Maru, so no line may tell anyone to press it.
+        foreach (var family in Enum.GetValues<PadFamily>())
+            Assert.DoesNotMatch("Guide|PS button|Home button", HomePage.AppDescriptionFor(family, true));
         Assert.Contains("View and Start", HomePage.AppDescriptionFor(PadFamily.Xbox, true));
-        Assert.Contains("PS button", HomePage.AppDescriptionFor(PadFamily.PlayStation, true));
         Assert.Contains("Create and Options", HomePage.AppDescriptionFor(PadFamily.PlayStation, true));
     }
 

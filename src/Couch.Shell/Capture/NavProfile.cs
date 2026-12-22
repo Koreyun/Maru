@@ -423,7 +423,17 @@ internal sealed partial class NavProfiler
             }
         });
         // ---- first opens of the Watch pages, Search, Settings and the quick menu ----
-        // The Films and Shows grids opened from Watch, and Back; three times each.
+        // Watch's line of places: Up to it, Right to Films (made the first time), Left to Up next and
+        // Right again (kept), then B; twice, the second time with everything made.
+        yield return ("watch-places", () => GoHome(tabsRight: 2, toFirstRow: false), async () =>
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                foreach (var d in new[] { NavAction.Up, NavAction.Right, NavAction.Left, NavAction.Right, NavAction.Down, NavAction.Down }) await Tap(d, 1200);
+                await Button(GamepadButtons.B, 1200);
+            }
+        });
+        // Watch opened on Films and on Shows, and Back; three times each.
         foreach (var (name, route) in new[] { ("films-open", ShellRoutes.Films), ("shows-open", ShellRoutes.Shows) })
             yield return (name, () => GoHome(tabsRight: 2, toFirstRow: false), async () =>
             {

@@ -51,9 +51,10 @@ public sealed class CouchIllustration : Control
         double floor = T.Size.IllustrationFloorY;
         // Under the lines, as light falls on a floor: the lamp, then the floor itself.
         var (lampAt, lampWidth) = LampOf(Scene);
-        lampWidth += T.Floor.LampReach;
-        double lampHeight = (T.Size.IllustrationHeight - floor) / T.Floor.LampCentre; // gone by the canvas's foot
-        dc.DrawRectangle(Brush("FloorLamp"), null, new Rect(lampAt - lampWidth / 2, floor - lampHeight * T.Floor.LampCentre, lampWidth, lampHeight));
+        lampWidth += T.Size.IllustrationLampReach;
+        double pool = T.Size.IllustrationHeight - floor; // gone by the canvas's foot
+        dc.DrawRectangle(Brush("LampWall"), null, new Rect(lampAt - lampWidth / 2, floor - pool, lampWidth, pool));
+        dc.DrawRectangle(Brush("LampPool"), null, new Rect(lampAt - lampWidth / 2, floor, lampWidth, pool));
         dc.DrawRectangle(Brush("FloorWoodLine"), null, new Rect(0, floor, T.Size.IllustrationWidth, T.Floor.WoodLineHeight));
         switch (Scene)
         {

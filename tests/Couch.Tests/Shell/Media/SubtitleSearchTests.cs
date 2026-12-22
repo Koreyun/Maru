@@ -236,8 +236,8 @@ public sealed class SubtitleSearchTests : IDisposable
         _factory.Player.Playing(10, 7000);
         OpenSubtitlesTab(vm);
         var labels = vm.Items.Select(i => i.Label).ToList();
-        Assert.Equal(["What did they say?", "Off", "English", "German", "Timing", "Find subtitles…", "Size", "Small", "Medium", "Large"], labels);
-        Assert.False(vm.Items.Single(i => i.Kind == PanelItemKind.FindSubtitles).StartsGroup); // Timing already starts the group
+        Assert.Equal(["Off", "English", "German", "What did they say?", "Timing", "Find subtitles…", "Size", "Small", "Medium", "Large"], labels);
+        Assert.False(vm.Items.Single(i => i.Kind == PanelItemKind.FindSubtitles).StartsGroup); // "What did they say?" starts it
         // Without a search (captures) or for a trailer, no line.
         var none = Player(withFinder: false);
         OpenSubtitlesTab(none);
@@ -251,7 +251,7 @@ public sealed class SubtitleSearchTests : IDisposable
         var vm = Player();
         _factory.Player.Playing(10, 7000);
         OpenSubtitlesTab(vm);
-        while (vm.Items[vm.FocusedItem].Kind != PanelItemKind.FindSubtitles) vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Kind != PanelItemKind.FindSubtitles) vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
 
         var search = vm.SubtitleSearch;
@@ -283,7 +283,7 @@ public sealed class SubtitleSearchTests : IDisposable
         var vm = Player();
         _factory.Player.Playing(10, 7000);
         OpenSubtitlesTab(vm);
-        while (vm.Items[vm.FocusedItem].Kind != PanelItemKind.FindSubtitles) vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Kind != PanelItemKind.FindSubtitles) vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         await vm.SubtitleSearch!.Running;
         vm.Handle(NavAction.Back);
@@ -300,7 +300,7 @@ public sealed class SubtitleSearchTests : IDisposable
         _factory.Player.Playing(10, 7000);
         vm.Handle(NavAction.Activate); // paused by hand: the options do not hold it themselves
         OpenSubtitlesTab(vm);
-        while (vm.Items[vm.FocusedItem].Kind != PanelItemKind.FindSubtitles) vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Kind != PanelItemKind.FindSubtitles) vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         await vm.SubtitleSearch!.Running;
         _w.Now += TimeSpan.FromMinutes(1);

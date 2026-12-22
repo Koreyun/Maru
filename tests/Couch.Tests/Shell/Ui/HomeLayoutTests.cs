@@ -159,7 +159,7 @@ public class HomeLayoutTests
         var page = ui.Show(new GameGridPage(Games()), ShellRoutes.GameGrid);
         var tiles = page.GetVisualDescendants().OfType<CouchTile>().ToList();
         Assert.Equal(30, tiles.Count);
-        Assert.All(tiles, t => Assert.Equal(new Size(T.Size.GridTileWidth, T.Size.GridTileHeight), t.Bounds.Size));
+        Assert.All(tiles, t => Assert.Equal(new Size(T.Floor.Grid.Width, T.Floor.Grid.Height), t.Bounds.Size));
         Assert.Equal(T.SafeArea.Horizontal, OnScreen(tiles[0], page).X, 3);
     }));
 

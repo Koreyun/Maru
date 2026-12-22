@@ -28,7 +28,7 @@ public sealed class ApiKeysPage : UserControl, Couch.Shell.Host.IInkFoot
     private readonly ApiKeysViewModel _vm;
     // One key's row and its Clear and Test sit S apart; keys sit M apart. Every key fits under the
     // header at standard text with one key set.
-    private readonly StackPanel _rows = new() { Spacing = T.Space.M, Margin = EditorLayout.RowsMargin };
+    private readonly QuietRows _rows = new();
     private readonly Dictionary<string, CouchListRow> _keyRows = new();
     private readonly Dictionary<string, Control> _keyButtons = new();
     private readonly PageToast _toast = new();

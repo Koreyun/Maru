@@ -46,7 +46,7 @@ public sealed class FloorDeck : Panel
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(T.SafeArea.Horizontal, lineY - stand.FocusHeight - T.Floor.ShelfNameOver - T.Type.Caption.LineHeight * ShellAccessibility.Current.TextScale, 0, 0),
         };
-        _line = new FloorLine(wood: true) { Margin = new Thickness(0, lineY, 0, 0) };
+        _line = new FloorLine { Margin = new Thickness(0, lineY, 0, 0) };
         _deck = new ScrollViewer
         {
             Content = _stack,

@@ -23,7 +23,7 @@ public sealed class MusicSongsPage : UserControl, Couch.Shell.Host.IInkFoot
 {
     private readonly MusicContext _ctx;
     private readonly SpotifyTile _list;
-    private readonly StackPanel _rows = new() { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+    private readonly QuietRows _rows = new();
     private bool _read;
     private Control? _words;
 
@@ -49,7 +49,7 @@ public sealed class MusicSongsPage : UserControl, Couch.Shell.Host.IInkFoot
             {
                 cover,
                 // From the list's edge to the screen's: the floor is under the cover, never behind the rows.
-                new FloorLine(wood: true) { Margin = new Thickness(T.SafeArea.Horizontal + T.Size.RowMaxWidth + T.Space.Xxxl, T.Floor.MusicLineY, 0, 0) },
+                new FloorLine { Margin = new Thickness(T.SafeArea.Horizontal + T.Size.RowMaxWidth + T.Space.Xxxl, T.Floor.MusicLineY, 0, 0) },
                 EditorLayout.Layout(list.Title, list.Subtitle ?? (list.Kind == SpotifyKind.Album ? "Album" : "Playlist"), Ui.Scroller(_rows, horizontal: false)),
             },
         });

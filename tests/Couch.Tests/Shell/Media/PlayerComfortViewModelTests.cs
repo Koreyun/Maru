@@ -57,7 +57,7 @@ public sealed class PlayerComfortViewModelTests : IDisposable
         vm.Handle(NavAction.Down);
         while (vm.Tab != tab) vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Down);
-        while (vm.Items[vm.FocusedItem].Label != label) vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Label != label) vm.Handle(NavAction.Right);
     }
 
     // ---- sync and timing ----
@@ -72,6 +72,8 @@ public sealed class PlayerComfortViewModelTests : IDisposable
 
         FocusLine(vm, PanelTab.Audio, "Sync");
         Assert.Equal("0 ms", vm.Items[vm.FocusedItem].Value);
+        vm.Handle(NavAction.Activate); // takes hold: Left and Right change it, not the card
+        Assert.True(vm.Adjusting);
         for (int i = 0; i < 4; i++) vm.Handle(NavAction.Right);
         Assert.Equal(TimeSpan.FromMilliseconds(200), f.Player.AudioDelay); // applied at once
         Assert.Equal("+200 ms", vm.Items[vm.FocusedItem].Value);
@@ -79,19 +81,22 @@ public sealed class PlayerComfortViewModelTests : IDisposable
         Assert.Equal(UiSound.Move, _sounds[^1]);
         Assert.Equal(["sync 50", "sync 100", "sync 150", "sync 200"], f.Player.Settings);
 
-        vm.Handle(NavAction.Up); // up the lines to the tab names
-        while (!vm.FocusOnTabs) vm.Handle(NavAction.Up);
+        vm.Handle(NavAction.Back); // lets go; the menu stays
+        Assert.False(vm.Adjusting);
+        Assert.Equal(OverlayMode.Panel, vm.Overlay);
+        vm.Handle(NavAction.Up); // the tab names
+        Assert.True(vm.FocusOnTabs);
         vm.Handle(NavAction.Right);
         Assert.Equal(PanelTab.Subtitles, vm.Tab);
         vm.Handle(NavAction.Down);
-        while (vm.Items[vm.FocusedItem].Label != "Timing") vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Label != "Timing") vm.Handle(NavAction.Right);
+        vm.Handle(NavAction.Activate);
         vm.Handle(NavAction.Left);
         vm.Handle(NavAction.Left);
         Assert.Equal(TimeSpan.FromMilliseconds(-100), f.Player.SubtitleDelay);
         Assert.Equal("−100 ms", vm.Items[vm.FocusedItem].Value);
-        // A has nothing to choose on a stepper.
-        vm.Handle(NavAction.Activate);
-        Assert.Equal(UiSound.Bump, _sounds[^1]);
+        vm.Handle(NavAction.Activate); // done
+        Assert.False(vm.Adjusting);
         Assert.Equal(new FileSettings { AudioDelayMs = 200, SubtitleDelayMs = -100 }, vm.Memory);
     }
 
@@ -112,6 +117,7 @@ public sealed class PlayerComfortViewModelTests : IDisposable
         f.Player.Playing(100, 7020);
         f.Player.SetAudioDelay(PlayerOptions.Default.AudioOffsetLimit - TimeSpan.FromMilliseconds(50));
         FocusLine(vm, PanelTab.Audio, "Sync");
+        vm.Handle(NavAction.Activate);
         vm.Handle(NavAction.Right);
         Assert.Equal(PlayerOptions.Default.AudioOffsetLimit, f.Player.AudioDelay);
         vm.Handle(NavAction.Right);
@@ -129,8 +135,10 @@ public sealed class PlayerComfortViewModelTests : IDisposable
         f.Player.SetTracks();
         f.Player.Playing(100, 7020);
         FocusLine(vm, PanelTab.Audio, "Sync");
+        vm.Handle(NavAction.Activate);
         for (int i = 0; i < 4; i++) vm.Handle(NavAction.Right);
-        vm.Handle(NavAction.Up); // the commentary track
+        vm.Handle(NavAction.Activate);
+        vm.Handle(NavAction.Left); // the commentary track
         vm.Handle(NavAction.Activate);
         vm.Handle(NavAction.Back); // the panel closes: kept now
         long id = _w.FileId(Film);
@@ -138,9 +146,10 @@ public sealed class PlayerComfortViewModelTests : IDisposable
 
         vm.Handle(NavAction.X); // Subtitles: German, timing -100 ms
         vm.Handle(NavAction.Down);
-        vm.Handle(NavAction.Down); vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right); vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right); vm.Handle(NavAction.Right); // past "What did they say?"
+        vm.Handle(NavAction.Activate);
         vm.Handle(NavAction.Left); vm.Handle(NavAction.Left);
         vm.Leave();
         var kept = _w.Db.GetFileSettings(id)!;

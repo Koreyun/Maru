@@ -20,19 +20,51 @@ public interface IRowContent
 }
 
 /// <summary>
-/// The floor: a hairline in paper (Home) or wood fading out at both ends (class "wood": Games, a
-/// game's page, the quick menu). The whole width of the screen, never a box.
+/// The floor: a line of wood, fading out at both ends. The whole width of the screen, never a box.
 /// </summary>
 public sealed class FloorLine : Border
 {
     protected override Type StyleKeyOverride => typeof(FloorLine);
 
-    public FloorLine(bool wood = false)
+    public FloorLine()
     {
         IsHitTestVisible = false;
         VerticalAlignment = VerticalAlignment.Top;
-        Height = wood ? T.Floor.WoodLineHeight : T.Floor.LineHeight;
-        this.Bind(BackgroundProperty, this.GetResourceObservable(wood ? "FloorWoodLine" : "FloorLine"));
+        Height = T.Floor.WoodLineHeight;
+        this.Bind(BackgroundProperty, this.GetResourceObservable("FloorWoodLine"));
+    }
+}
+
+/// <summary>
+/// The lamp: a pool of warm light on the floor under what has
+/// focus, its glow up the wall behind it, and the floor's line bright where it stands. Gradients only.
+/// Its floor line is <see cref="Wall"/> down from its top.
+/// </summary>
+public sealed class FloorLight : Panel
+{
+    /// <param name="width">What stands in the light: its width.</param>
+    /// <param name="height">And its height.</param>
+    public FloorLight(double width, double height)
+    {
+        Wall = height * T.Floor.LampWall;
+        Width = width + T.Floor.LampReach;
+        Height = Wall + T.Floor.LampHeight;
+        IsHitTestVisible = false;
+        HorizontalAlignment = HorizontalAlignment.Left;
+        VerticalAlignment = VerticalAlignment.Top;
+        Children.Add(Part("LampWall", Width, Wall, 0));
+        Children.Add(Part("LampPool", Width, T.Floor.LampHeight, Wall));
+        Children.Add(Part("LampLine", width + T.Floor.LampLineReach, T.Floor.WoodLineHeight, Wall));
+    }
+
+    /// <summary>How far the light goes up the wall.</summary>
+    public double Wall { get; }
+
+    private static Border Part(string brush, double width, double height, double top)
+    {
+        var b = new Border { Width = width, Height = height, Margin = new Thickness(0, top, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+        b.Bind(Border.BackgroundProperty, b.GetResourceObservable(brush));
+        return b;
     }
 }
 
@@ -82,10 +114,12 @@ public sealed class FloorShelf : Panel
 
     private readonly Content _content;
     private readonly ScrollViewer _scroll;
-    private readonly Border _lamp, _contact;
+    private readonly FloorLight _lamp;
+    private readonly Border _contact;
     private readonly TextBlock _name;
     private readonly FloorLine? _line;
     private readonly List<FloorSlot> _slots = [];
+    private readonly Panel? _captions;
     private readonly double _floorY;
     private int _current = -1;
     private bool _placed;
@@ -94,20 +128,21 @@ public sealed class FloorShelf : Panel
     /// <param name="floorY">The floor, from the top of this control.</param>
     /// <param name="line">Draw the floor too (a page with one floor under several shelves draws its own).</param>
     /// <param name="keepsCurrent">The last cover stays risen while focus is elsewhere (Home, whose picture is that cover's).</param>
-    public FloorShelf(T.Floor.Stand stand, double floorY, bool line = true, bool keepsCurrent = false)
+    /// <param name="namesAll">Every cover's name stands under it, the risen one's primary (a season's episodes, which their stills do not name).</param>
+    public FloorShelf(T.Floor.Stand stand, double floorY, bool line = true, bool keepsCurrent = false, bool namesAll = false)
     {
         Stand = stand;
         KeepsCurrent = keepsCurrent;
         _floorY = floorY;
         ClipToBounds = false;
-        bool low = !ReferenceEquals(stand, T.Floor.Home); // the wood floor, and covers that rise as Shelf's do
+        bool low = Math.Abs(stand.Rise - T.Floor.Home.Rise) > 0.001; // covers that rise as Shelf's do
 
         // Bigger words keep to the same room: on Home about the hints' line, else clear of the next shelf's name.
         double grown = T.Type.Caption.LineHeight * (ShellAccessibility.Current.TextScale - 1);
         double nameGap = low ? T.Floor.NameGapLow - grown : T.Floor.NameGap - grown / 2;
 
-        _lamp = Glow("FloorLamp", stand.FocusWidth + T.Floor.LampReach, T.Floor.LampHeight,
-            -T.Floor.LampReach / 2, floorY - T.Floor.LampHeight * T.Floor.LampCentre);
+        _lamp = new FloorLight(stand.FocusWidth, stand.FocusHeight) { Opacity = 0 };
+        _lamp.Margin = new Thickness(-T.Floor.LampReach / 2, floorY - _lamp.Wall, 0, 0);
         _contact = Glow("FloorContact", stand.FocusWidth + T.Floor.ContactReach, T.Floor.ContactHeight,
             -T.Floor.ContactReach / 2, floorY - T.Floor.ContactHeight / 2);
         _name = new TextBlock
@@ -131,7 +166,8 @@ public sealed class FloorShelf : Panel
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, floorY - stand.Height, 0, 0),
         };
-        _content = new Content(Row) { Children = { _lamp, _contact, Row, _name }, ClipToBounds = false, Margin = new Thickness(T.SafeArea.Horizontal, 0, T.SafeArea.Horizontal + stand.FocusWidth + T.Floor.Gap, T.Floor.LampHeight) };
+        if (namesAll) _captions = new Panel { IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, floorY + nameGap, 0, 0) };
+        _content = new Content(Row) { Children = { _lamp, _contact, Row, _captions ?? (Control)_name }, ClipToBounds = false, Margin = new Thickness(T.SafeArea.Horizontal, 0, T.SafeArea.Horizontal + stand.FocusWidth + T.Floor.Gap, T.Floor.LampHeight) };
         _scroll = new ScrollViewer
         {
             Content = _content,
@@ -146,7 +182,7 @@ public sealed class FloorShelf : Panel
         _scroll.ScrollChanged += (_, _) => { FadePassed(); PlaceName(); };
         Children.Add(_scroll);
         // Over the covers' shadows, so the line runs on under them unbroken.
-        if (line) Children.Add(_line = new FloorLine(wood: low) { Margin = new Thickness(0, floorY, 0, 0) });
+        if (line) Children.Add(_line = new FloorLine { Margin = new Thickness(0, floorY, 0, 0) });
         Classes.Add(low ? "low" : "tall");
         Loaded += (_, _) => { MeasureName(); PlaceName(); };
         AddHandler(GotFocusEvent, OnCoverFocus, RoutingStrategies.Bubble);
@@ -272,6 +308,7 @@ public sealed class FloorShelf : Panel
             _slots.Add(slot);
             Row.Children.Add(slot);
         }
+        NameAll();
         // The last cover can rise too: the row ends where it does, not where it stands at rest.
         if (_slots.Count > 0 && Stand.StepAside > T.Floor.Gap)
             Row.Children.Add(new Control { Width = Stand.StepAside - T.Floor.Gap, IsHitTestVisible = false });
@@ -294,7 +331,7 @@ public sealed class FloorShelf : Panel
     }
 
     /// <summary>The scale a cover on a floor has while it shows focus (null: not on one), for the edge bump.</summary>
-    public static double? RiseOf(Control c) => c.Parent is FloorSlot { Parent: StackPanel { Parent: Content { Parent: ScrollViewer { Parent: FloorShelf shelf } } } } ? shelf.Stand.Rise : null;
+    public static double? RiseOf(Control c) => c.Parent is FloorGrid ? T.Floor.Grid.Rise : c.Parent is FloorSlot { Parent: StackPanel { Parent: Content { Parent: ScrollViewer { Parent: FloorShelf shelf } } } } ? shelf.Stand.Rise : null;
 
     private void OnCoverFocus(object? sender, FocusChangedEventArgs e)
     {
@@ -326,12 +363,16 @@ public sealed class FloorShelf : Panel
             _slots[i].Cover.Classes.Set("current", on);
             _slots[i].ZIndex = on ? 1 : 0;
             _slots[i].Aside = risen && i > _current ? Stand.StepAside : 0;
+            if (_captions?.Children[i] is not FloorSlot { Cover: TextBlock caption } under) continue;
+            under.Aside = _slots[i].Aside;
+            caption.MaxWidth = on ? Stand.FocusWidth : Stand.Width;
+            caption.Classes.Set("tertiary", !on);
         }
         var cover = CurrentCover;
         var name = cover is CouchTile tile ? (tile.Title ?? "", tile.Subtitle ?? "") : ("", "");
         bool slides = _placed && !CouchMotion.Reduced && IsLoaded && _lamp.Opacity > 0;
         var to = FloorMotion.Slide(XOf(_current));
-        foreach (var part in new[] { _lamp, _contact })
+        foreach (var part in new Control[] { _lamp, _contact })
         {
             // Lit from dark (focus comes to this shelf): the light comes up where the cover is,
             // it does not slide in from the last one.
@@ -355,12 +396,37 @@ public sealed class FloorShelf : Panel
         FadePassed();
     }
 
+    private void NameAll()
+    {
+        if (_captions is null) return;
+        _captions.Children.Clear();
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            var name = new TextBlock
+            {
+                Text = (_slots[i].Cover as CouchTile)?.Title, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            };
+            name.Classes.Add("floor-name");
+            _captions.Children.Add(new FloorSlot(name)
+            {
+                Width = Stand.FocusWidth, Margin = new Thickness(XOf(i), 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            });
+        }
+    }
+
     private void SetName((string Title, string Note) name)
     {
         _shown = name;
-        _name.Inlines = [new Avalonia.Controls.Documents.Run(name.Title)];
-        if (name.Note.Length > 0) _name.Inlines.Add(Quiet(" · " + name.Note));
+        Say(_name, name.Title, name.Note);
         MeasureName();
+    }
+
+    /// <summary>A cover's name under a floor, and its quieter note after it.</summary>
+    internal static void Say(TextBlock line, string title, string note)
+    {
+        line.Inlines = [new Avalonia.Controls.Documents.Run(title)];
+        if (note.Length > 0) line.Inlines.Add(Quiet(" · " + note));
     }
 
     private void MeasureName()
@@ -387,7 +453,11 @@ public sealed class FloorShelf : Panel
         for (int i = 0; i < _slots.Count; i++)
         {
             double o = Math.Clamp(1 - (at - XOf(i)) / Stand.Pitch, 0, 1);
-            if (Math.Abs(_slots[i].Opacity - o) > 0.001) _slots[i].Opacity = o;
+            if (Math.Abs(_slots[i].Opacity - o) > 0.001)
+            {
+                _slots[i].Opacity = o;
+                if (_captions is not null) _captions.Children[i].Opacity = o;
+            }
             if (XOf(i) > at + T.ReferenceWidth && _slots[i].Opacity == 1) break;
         }
     }
@@ -395,10 +465,10 @@ public sealed class FloorShelf : Panel
     internal static Transitions Slide() =>
         [new TransformOperationsTransition { Property = RenderTransformProperty, Duration = CouchMotion.FocusMoveTime, Easing = CouchMotion.FocusMoveEasing }];
 
-    private static Transitions Fade() =>
+    internal static Transitions Fade() =>
         [new DoubleTransition { Property = OpacityProperty, Duration = CouchMotion.Reduced ? CouchMotion.ReducedFadeTime : CouchMotion.FocusFillTime, Easing = CouchMotion.Reduced ? CouchMotion.ReducedFadeEasing : CouchMotion.FocusFillEasing }];
 
-    private static Border Glow(string brush, double width, double height, double left, double top)
+    internal static Border Glow(string brush, double width, double height, double left, double top)
     {
         var b = new Border
         {

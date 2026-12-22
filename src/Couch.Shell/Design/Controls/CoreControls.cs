@@ -787,7 +787,8 @@ public class TopShelf : ContentControl
 
     /// <summary>
     /// On the floor a name with no logo is Display when it fits one line; a longer one is Headline
-    /// on two. The box is one height for both and for a logo, so the line under it never moves.
+    /// on two. The box is one height for both and for a logo, so the line under it never moves. In the
+    /// lower box under a line of places ("under-places") the long name is Title, which is two lines there.
     /// </summary>
     private void FitFloorName()
     {
@@ -795,12 +796,21 @@ public class TopShelf : ContentControl
         if (_description is { IsVisible: true } description) description.IsVisible = false;
         double scale = ShellAccessibility.Current.TextScale;
         bool step = NameLines(title, DesignTokens.Type.Display.Size * scale) > 1;
-        double size = (step ? DesignTokens.Type.Headline.Size : DesignTokens.Type.Display.Size) * scale;
+        var type = step ? DesignTokens.Type.Headline : DesignTokens.Type.Display;
+        int lines = step ? 2 : 1;
+        if (Classes.Contains("under-places") && lines * type.LineHeight * scale > DesignTokens.Floor.WatchLogoHeight)
+        {
+            // The box is lower here: a size down on one line, else two lines of Title that just fill it.
+            bool one = NameLines(title, DesignTokens.Type.Headline.Size * scale) <= 1;
+            (type, lines, step) = one ? (DesignTokens.Type.Headline, 1, true) : (DesignTokens.Type.Title, 2, true);
+            scale = Math.Min(scale, DesignTokens.Floor.WatchLogoHeight / (lines * type.LineHeight));
+        }
+        double size = type.Size * scale;
         if (title.FontSize == size) return;
         NameStepped = step;
         title.FontSize = size;
-        title.LineHeight = (step ? DesignTokens.Type.Headline.LineHeight : DesignTokens.Type.Display.LineHeight) * scale;
-        title.MaxLines = step ? 2 : 1;
+        title.LineHeight = type.LineHeight * scale;
+        title.MaxLines = lines;
         InvalidateMeasure();
     }
 

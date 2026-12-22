@@ -50,7 +50,7 @@ public static class PlexRoute
     {
         routes.Add(SignInKey, (host, _) => SignInPage(host));
         routes.Add(Key, (host, arg) => arg is string machineId && Account(host).Servers.FirstOrDefault(s => s.MachineId == machineId) is { } server
-            ? new MediaHomePage(For(host, server))
+            ? new WatchPage(For(host, server))
             : SignInPage(host));
         // The servers are read once the shell is up, when a sign-in is kept, for the Watch page's Plex row.
         Dispatcher.UIThread.Post(() =>

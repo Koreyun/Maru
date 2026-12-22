@@ -20,25 +20,29 @@ namespace Couch.Shell.Pages.Media;
 /// plays; on a press the transport bar (the title at the top, a thin progress line with the
 /// chapters' gaps, elapsed and remaining time at the bottom); paused, the same over a dimmed
 /// picture with the playhead's dot; scrubbing, the time rides above the playhead; Down, the
-/// panel at the top (Info, Audio, Subtitles, Speed); the up-next card; the loading state (the
+/// menu standing on the progress line (Info, Audio, Subtitles, Speed: tab names over a line of
+/// cards, the picture left clear above them); the up-next card; the loading state (the
 /// same layout, a spinner in the middle); and, when the player cannot play, the error notice.
 /// It only shows the view model's state: the overlay never takes focus, so "focused" controls
 /// are drawn with the shared focus look from the view model's own focus.
 /// </summary>
 public sealed class PlayerOverlayView : UserControl
 {
-    // The panel's list: every line of the tab in one scroller that grows with them down to
-    // Size.PlayerPanelBottomReserve, then scrolls to keep the focused line (and a heading right
-    // above it) in view, fading at an end with more past it (ScrollEdgeFade). It replaced a fixed
-    // window of six lines, which ended on the "Size" heading once Timing was added.
-    private readonly StackPanel _rows = new() { Spacing = T.Space.Xs, Width = T.Size.PlayerPanelColumnWidth, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(T.Space.L) };
+    // The menu's cards: a tab's in one line that scrolls sideways to keep the focused one in the safe
+    // area, as a shelf does. The room round them is the focus look's, inside the scroller so it is not cut.
+    private readonly StackPanel _rows = new()
+    {
+        Orientation = Orientation.Horizontal, Spacing = T.Space.S,
+        Margin = new Thickness(T.SafeArea.Horizontal, T.Focus.GlowRoomTop, T.SafeArea.Horizontal, T.Focus.GlowRoomBottom),
+    };
     private readonly ScrollViewer _rowsScroller;
-    private readonly Panel _rowsList;
     private readonly List<(int Item, Control Line)> _lines = new();
     private PanelTab? _rowsTab;
 
     private readonly PlayerViewModel _vm;
     private readonly Border _dim = new() { Background = G.Brush("PlayerPauseDim") };
+    // Behind the menu: ink from the foot of the picture, so its names and cards read over any frame.
+    private readonly Border _ink = new() { Background = G.Brush("PlayerBottomScrim"), Height = T.Size.PlayerMenuInk, VerticalAlignment = VerticalAlignment.Bottom };
     private readonly Panel _top = new();
     private readonly Panel _bottom = new();
     private readonly TextBlock _subtitle = G.Text("", "body secondary");
@@ -68,8 +72,9 @@ public sealed class PlayerOverlayView : UserControl
     private readonly TextBlock _waitingText = G.Text("", "body numeric");
     private readonly GlassPanel _waitingPill = new() { HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(T.Space.L, T.Space.S) };
     private readonly StackPanel _waiting = new() { Spacing = T.Space.L, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-    private readonly GlassPanel _panel = new();
-    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Spacing = T.Space.M };
+    private readonly StackPanel _panel = new() { VerticalAlignment = VerticalAlignment.Bottom };
+    // The names' own room at their sides is outside the safe edge: the first word stands on it.
+    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(T.SafeArea.Horizontal - T.Space.M, 0, 0, T.Space.L) };
     private readonly Panel _tabContent = new();
     private readonly GlassPanel _upNext = new();
     private readonly TextBlock _upNextTitle = G.Text("", "subtitle");
@@ -139,31 +144,17 @@ public sealed class PlayerOverlayView : UserControl
 
         // Over video the glass is solid: the overlay is its own window, so its frost cannot blur
         // the film under it, and credits or subtitles showed through the up-next card.
-        _panel.Classes.Add("solid");
-        _panel.Classes.Add("still");
         _upNext.Classes.Add("solid");
-        // The swipe-down panel: tab names on top, the chosen tab under them, on glass.
-
-        // As wide as its column (every tab's content is PlayerPanelColumnWidth), from the left
-        // safe edge: across the whole screen it was half empty glass over the film.
-        _panel.HorizontalAlignment = HorizontalAlignment.Left;
-        _panel.VerticalAlignment = VerticalAlignment.Top;
-        // It grows with its content down to the room kept for the transport; the tab's list fills
-        // what is left under the tab names and scrolls (the room inside it for the focus lift sits
-        // outside the column, as on the settings pages).
-        _panel.Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, T.SafeArea.Horizontal, T.Size.PlayerPanelBottomReserve);
-        _tabs.Margin = new Thickness(0, 0, 0, T.Space.Xl);
-        DockPanel.SetDock(_tabs, Dock.Top);
-        _panel.Content = new DockPanel { LastChildFill = true, Children = { _tabs, _tabContent } };
+        _panel.Margin = new Thickness(0, 0, 0, T.Size.PlayerMenuFoot(ShellAccessibility.Current.TextScale));
         _rowsScroller = new ScrollViewer
         {
             Content = _rows,
-            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
-            Margin = new Thickness(-T.Space.L),
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            Margin = new Thickness(0, -T.Focus.GlowRoomTop, 0, -T.Focus.GlowRoomBottom),
             Focusable = false,
         };
-        _rowsList = ScrollEdgeFade.OnSolid(_rowsScroller);
+        _panel.Children.AddRange([_tabs, _tabContent]);
         _rowsScroller.LayoutUpdated += (_, _) => KeepFocusedLineInView();
 
         var playNow = new CouchButton { Content = G.IconAndText("IconPlay", "Play now"), Focusable = false, HorizontalAlignment = HorizontalAlignment.Left };
@@ -201,10 +192,12 @@ public sealed class PlayerOverlayView : UserControl
         _waiting.Children.Add(_waitingPill);
         // The panel on a layer of its own, over the rest (nothing else stands where it does): a press
         // in it draws the panel alone, not the whole picture with it (MpvOverlayPresenter).
-        RestLayer = new Panel { Children = { _dim, _top, _bottom, _waiting, _upNext, _skip, _hints, _search, _problem, _toast } };
+        RestLayer = new Panel { Children = { _dim, _ink, _top, _bottom, _waiting, _upNext, _skip, _hints, _search, _problem, _toast } };
         PanelLayer = new Panel { Children = { _panel } };
-        Content = new Panel { Children = { RestLayer, PanelLayer } };
-        foreach (var c in new Control[] { _dim, _top, _bottom, _waiting, _panel, _upNext, _skip, _preview }) Fades(c);
+        // As high as the menu can be, at the foot: what is drawn for a press is no more than that.
+        var foot = new Panel { Height = T.Size.PlayerMenuRoom, VerticalAlignment = VerticalAlignment.Bottom, Children = { PanelLayer } };
+        Content = new Panel { Children = { RestLayer, foot } };
+        foreach (var c in new Control[] { _dim, _ink, _top, _bottom, _waiting, _panel, _upNext, _skip, _preview }) Fades(c);
 
         _vm.Changed += Render;
         Render();
@@ -237,7 +230,7 @@ public sealed class PlayerOverlayView : UserControl
 
     public event Action? ContentChanged;
 
-    /// <summary>Everything but the panel, and the panel, each filling the canvas.</summary>
+    /// <summary>Everything but the menu, filling the canvas, and the menu, filling the foot of it (Size.PlayerMenuRoom).</summary>
     public Panel RestLayer { get; }
     public Panel PanelLayer { get; }
 
@@ -264,7 +257,7 @@ public sealed class PlayerOverlayView : UserControl
         h.Add(_previewChapter.Text); h.Add(Canvas.GetLeft(_preview));
         h.Add(_vm.Toast); h.Add(_hints.Opacity); h.Add(_vm.Overlay != OverlayMode.Hidden); h.Add(_vm.IsPaused); h.Add(_vm.RefreshNote);
         h.Add(_vm.IsLoading); h.Add(_vm.WaitingText); h.Add(_vm.UpNextVisible); h.Add(_upNextTitle.Text); h.Add(_upNextHeading.Text); h.Add(_upNextHint.Text);
-        h.Add(_vm.SkipVisible); h.Add(_skip.Tag); h.Add(_vm.Overlay == OverlayMode.Panel);
+        h.Add(_hints.Hints); h.Add(_vm.SkipVisible); h.Add(_skip.Tag); h.Add(_vm.Overlay == OverlayMode.Panel);
         int state = h.ToHashCode();
         // The subtitle search draws itself from its own view model: any change may be one of its.
         if (state != _restState || _vm.SubtitleSearch is not null) RestVersion++;
@@ -277,25 +270,20 @@ public sealed class PlayerOverlayView : UserControl
     /// <summary>The panel's tab names as drawn (for tests).</summary>
     public IReadOnlyList<CouchChip> TabChips => _tabs.Children.OfType<CouchChip>().ToList();
 
-    /// <summary>The panel's list rows as drawn: in the list's viewport and not hidden as cut (for
-    /// tests).</summary>
-    public IReadOnlyList<CouchListRow> PanelRowsShown => _rowsList.Parent is null ? [] :
-        _rows.Children.OfType<CouchListRow>().Where(r => r.Opacity > 0 && IsInView(r)).ToList();
+    /// <summary>The open tab's cards that stand whole on screen (for tests).</summary>
+    public IReadOnlyList<CouchListRow> PanelRowsShown => PanelRowsAll.Where(IsInView).ToList();
 
-    /// <summary>Every row of the open tab's list, in view or scrolled past (for tests).</summary>
-    public IReadOnlyList<CouchListRow> PanelRowsAll => _rowsList.Parent is null ? [] : _rows.Children.OfType<CouchListRow>().ToList();
-
-    /// <summary>The panel's list viewport (for tests).</summary>
-    public ScrollViewer PanelList => _rowsScroller;
+    /// <summary>Every card of the open tab, on screen or scrolled past (for tests).</summary>
+    public IReadOnlyList<CouchListRow> PanelRowsAll => _rowsScroller.Parent is null ? [] : _rows.Children.OfType<CouchListRow>().ToList();
 
     /// <summary>The panel itself (for tests).</summary>
     public Control PanelView => _panel;
 
-    /// <summary>True when the line lies wholly inside the list's viewport.</summary>
+    /// <summary>True when the card stands whole on the screen.</summary>
     private bool IsInView(Control line)
     {
-        double top = _rows.Margin.Top + line.Bounds.Y - _rowsScroller.Offset.Y;
-        return top >= -0.5 && top + line.Bounds.Height <= _rowsScroller.Viewport.Height + 0.5;
+        double left = _rows.Margin.Left + line.Bounds.X - _rowsScroller.Offset.X;
+        return left >= -0.5 && left + line.Bounds.Width <= _rowsScroller.Viewport.Width + 0.5;
     }
 
     // Drawn again once in the tree: the scrub time is placed by its measured width, which needs the styles.
@@ -324,7 +312,7 @@ public sealed class PlayerOverlayView : UserControl
     {
         if (_vm.Phase == PlayerPhase.Failed && _vm.Problem is { } p)
         {
-            _dim.Opacity = _top.Opacity = _bottom.Opacity = _waiting.Opacity = _panel.Opacity = _upNext.Opacity = _skip.Opacity = 0;
+            _dim.Opacity = _ink.Opacity = _top.Opacity = _bottom.Opacity = _waiting.Opacity = _panel.Opacity = _upNext.Opacity = _skip.Opacity = 0;
             _waiting.IsVisible = _spinner.IsVisible = false;
             if (_problem.Children.Count == 0)
             {
@@ -366,8 +354,10 @@ public sealed class PlayerOverlayView : UserControl
         RenderPreview(preview);
         RenderToast();
         // A toast takes the top right while it shows.
-        bool hints = _vm.IsPaused && transport && !panel && _vm.Phase == PlayerPhase.Playing && _vm.SubtitleSearch is null && _vm.Toast is null;
+        bool hints = (_vm.IsPaused && transport || panel) && _vm.Phase == PlayerPhase.Playing && _vm.SubtitleSearch is null && _vm.Toast is null;
         _hints.Opacity = hints ? 1 : 0;
+        // The words stay as they were while they fade out.
+        if (hints) _hints.Hints = panel ? _vm.Adjusting ? PlayerMenuWords.AdjustHints : PlayerMenuWords.Hints : ReplayWords.PlayerHints;
         // The title gives the hints their room (top right) while they show; it is cut with an
         // ellipsis before it reaches them.
         double room = 0;
@@ -378,8 +368,9 @@ public sealed class PlayerOverlayView : UserControl
         }
         _titleStack.Margin = new Thickness(0, 0, room, 0);
 
-        _dim.Opacity = _vm.IsPaused && transport && _vm.RefreshNote is null ? 1 : 0;
-        // The panel takes the top's place; the progress stays below it.
+        // The menu leaves the picture clear above it, and has its own ink at the foot.
+        _dim.Opacity = _vm.IsPaused && transport && !(panel && PanelOpen) && _vm.RefreshNote is null ? 1 : 0;
+        _ink.Opacity = PanelOpen ? 1 : 0;
         _top.Opacity = transport && !panel ? 1 : 0;
         _bottom.Opacity = transport ? 1 : 0;
         _waiting.Opacity = _vm.IsLoading ? 1 : 0;
@@ -488,7 +479,7 @@ public sealed class PlayerOverlayView : UserControl
         _alsoIn.IsVisible = _alsoIn.Text.Length > 0;
     }
 
-    private sealed record PanelState(PanelTab Tab, bool OnTabs, int Focused, int TabCount, string? Title, string? Subtitle, string? Info, string? Certification, string? Sound, string? Overview, IReadOnlyList<PanelItem> Items)
+    private sealed record PanelState(PanelTab Tab, bool OnTabs, bool Adjusting, int Focused, int TabCount, string? Title, string? Subtitle, string? Info, string? Certification, string? Sound, string? Overview, IReadOnlyList<PanelItem> Items)
     {
         public bool Same(PanelState? o) => o is not null && this == (o with { Items = Items }) && Items.SequenceEqual(o.Items);
     }
@@ -498,16 +489,18 @@ public sealed class PlayerOverlayView : UserControl
     private void RenderPanel()
     {
         // The film's clock and the player's own events come here too: only a change in the panel builds it again.
-        var state = new PanelState(_vm.Tab, _vm.FocusOnTabs, _vm.FocusedItem, _vm.Tabs.Count, _vm.Title, _vm.Subtitle, _vm.InfoLine, _vm.Certification, _vm.SoundBadge, _vm.Overview, _vm.Items);
+        var state = new PanelState(_vm.Tab, _vm.FocusOnTabs, _vm.Adjusting, _vm.FocusedItem, _vm.Tabs.Count, _vm.Title, _vm.Subtitle, _vm.InfoLine, _vm.Certification, _vm.SoundBadge, _vm.Overview, _vm.Items);
         if (state.Same(_panelState)) return;
         _panelState = state;
         PanelVersion++;
         _tabs.Children.Clear();
         foreach (var tab in _vm.Tabs)
         {
-            var chip = new CouchChip { Content = PlayerViewModel.TabName(tab), Focusable = false, IsSelected = tab == _vm.Tab && !_vm.FocusOnTabs };
+            var chip = new CouchChip { Content = PlayerViewModel.TabName(tab), Focusable = false, IsSelected = tab == _vm.Tab };
             chip.Classes.Add("still"); // made anew on every press: the new look at once, no fade to wait for
-            chip.Classes.Add("tab"); // the selected fill only: the check belongs to the track in use
+            chip.Classes.Add("view");
+            chip.Classes.Add("name");
+            chip.Classes.Add("tab");
             if (tab == _vm.Tab && _vm.FocusOnTabs) chip.Classes.Add("focus-preview");
             _tabs.Children.Add(chip);
         }
@@ -523,34 +516,34 @@ public sealed class PlayerOverlayView : UserControl
             if (TopLevel.GetTopLevel(this) is not null) UpdateLayout();
             return;
         }
-        // The list's scroller stays in the tree while a list tab is open: only its lines change.
-        if (_rowsList.Parent is null)
+        // The scroller stays in the tree while a tab with cards is open: only its cards change.
+        if (_rowsScroller.Parent is null)
         {
             _tabContent.Children.Clear();
-            _tabContent.Children.Add(_rowsList);
+            _tabContent.Children.Add(_rowsScroller);
         }
-        // Another tab starts at the top of its list.
+        // Another tab starts at the head of its line.
         if (_rowsTab != _vm.Tab) _rowsScroller.Offset = default;
         _rowsTab = _vm.Tab;
         var items = _vm.Items;
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
-            if (item.IsHeading)
-            {
-                var heading = Host.PageParts.RowTitle(item.Label);
-                heading.Margin = new Thickness(0, T.Space.M, 0, 0);
-                _rows.Children.Add(heading);
-                _lines.Add((i, heading));
-                continue;
-            }
-            var row = PanelRow(item);
+            // A group is a wider gap in the line; what it is stands on its cards ("Small", "Size").
+            if (item.IsHeading) continue;
+            var row = PanelCard(item);
+            if (_rows.Children.Count > 0 && (item.StartsGroup || items[i - 1].IsHeading)) row.Margin = new Thickness(T.Space.Xl, 0, 0, 0);
             row.Classes.Add("still");
-            if (i == _vm.FocusedItem && !_vm.FocusOnTabs) row.Classes.Add("focus-preview");
+            if (i == _vm.FocusedItem && !_vm.FocusOnTabs)
+            {
+                row.Classes.Add("focus-preview");
+                if (_vm.Adjusting) row.Classes.Add("held");
+            }
             _rows.Children.Add(row);
             _lines.Add((i, row));
         }
-        if (_vm.Tab == PanelTab.Audio && !items.Any(x => x.Kind == PanelItemKind.Audio)) _rows.Children.Add(G.Text("No sound tracks in this file", "body secondary"));
+        if (_vm.Tab == PanelTab.Audio && !items.Any(x => x.Kind == PanelItemKind.Audio)) 
+            _rows.Children.Add(new TextBlock { Text = "No sound tracks in this file", Height = T.Size.PlayerCardHeight, Classes = { "body", "secondary" } });
         // Laid out now when on screen, so the list never draws a frame at the old offset.
         if (TopLevel.GetTopLevel(this) is not null)
         {
@@ -560,97 +553,112 @@ public sealed class PlayerOverlayView : UserControl
     }
 
     /// <summary>
-    /// Scrolls the panel's list just enough to show the focused line whole, with the focus lift's
-    /// room round it, and the heading right above it when there is one ("Size" with its first
-    /// choice). Nothing moves while the line is already in view; on the tab names the list stays.
+    /// Moves the line of cards just enough to stand the focused one whole inside the safe area.
+    /// Nothing moves while it already does; on the tab names the line stays.
     /// </summary>
     private void KeepFocusedLineInView()
     {
-        if (_vm.Overlay != OverlayMode.Panel || _vm.Tab == PanelTab.Info || _vm.FocusOnTabs || _rowsList.Parent is null) return;
+        if (_vm.Overlay != OverlayMode.Panel || _vm.Tab == PanelTab.Info || _vm.FocusOnTabs || _rowsScroller.Parent is null) return;
         int at = _lines.FindIndex(l => l.Item == _vm.FocusedItem);
         if (at < 0) return;
-        var line = _lines[at].Line;
-        double viewport = _rowsScroller.Viewport.Height;
-        if (viewport <= 0 || line.Bounds.Height <= 0) return;
-        double room = _rows.Margin.Top;
-        double top = room + (at > 0 && _lines[at - 1].Item == _vm.FocusedItem - 1 && _lines[at - 1].Line is not CouchListRow ? _lines[at - 1].Line.Bounds.Y : line.Bounds.Y);
-        double bottom = room + line.Bounds.Bottom;
-        double y = _rowsScroller.Offset.Y;
-        if (top - room < y) y = top - room;
-        else if (bottom + room > y + viewport) y = bottom + room - viewport;
-        y = Math.Clamp(y, 0, Math.Max(0, _rowsScroller.Extent.Height - viewport));
-        if (Math.Abs(y - _rowsScroller.Offset.Y) > 0.5) _rowsScroller.Offset = new Vector(0, y);
+        var card = _lines[at].Line.Bounds;
+        double viewport = _rowsScroller.Viewport.Width;
+        if (viewport <= 0 || card.Width <= 0) return;
+        double x = _rowsScroller.Offset.X;
+        // The cards' line starts a safe margin in, and keeps one after its last card.
+        double end = card.Right + 2 * T.SafeArea.Horizontal - viewport;
+        if (card.Left < x) x = card.Left;
+        else if (end > x) x = end;
+        x = Math.Clamp(x, 0, Math.Max(0, _rowsScroller.Extent.Width - viewport));
+        if (Math.Abs(x - _rowsScroller.Offset.X) > 0.5) _rowsScroller.Offset = new Vector(x, 0);
     }
 
     /// <summary>
-    /// A panel line from the shared controls: a track or choice is a list row (checked when
-    /// chosen); Sync and Timing are the offset stepper (CouchStepperRow, the value between its
-    /// chevrons, Left and Right step it); Voice boost and Night mode are switches (CouchToggleRow).
-    /// Left-aligned, in
-    /// line with the tabs and the "Size" heading (a row alone centres in its column).
+    /// A card of the menu, in the quick menu's shape (theme PlayerCard): the choice in use has the
+    /// wood tick, a switch that is on too; Sync and Timing carry their value, between chevrons while
+    /// held (class "held").
     /// </summary>
-    internal static CouchListRow PanelRow(PanelItem item)
+    internal static CouchListRow PanelCard(PanelItem item)
     {
-        CouchListRow row = item switch
+        var (name, under) = item.Words;
+        var card = new CouchListRow
         {
-            { IsStepper: true } => new CouchStepperRow { Formatter = PlayerViewModel.OffsetName, Number = item.Milliseconds },
-            { IsSwitch: true } => new CouchToggleRow { IsOn = item.IsSelected },
-            // A choice (a track, a size, a speed) keeps the tick's room when it is not chosen, so
-            // every choice's name starts in one line, as in every list of choices (IconBlank).
-            _ => new CouchListRow
+            Theme = Host.ScreenCanvas.Resource<Avalonia.Styling.ControlTheme>("PlayerCard"),
+            Title = name,
+            Value = under,
+            Icon = item.IsSelected ? G.Icon("IconCheck") : item.Kind switch
             {
-                Icon = item.IsSelected ? G.Icon("IconCheck") : IsChoice(item) ? G.Icon("IconBlank") : null,
-                ShowChevron = item.Kind == PanelItemKind.FindSubtitles,
+                PanelItemKind.WhatDidTheySay => G.Icon("IconRestart"),
+                PanelItemKind.AudioSync or PanelItemKind.SubtitleTiming => G.Icon("IconClock"),
+                PanelItemKind.FindSubtitles => G.Icon("IconSearch"),
+                _ => null,
             },
+            Focusable = false,
         };
-        row.Title = item.Label;
-        // An Episodes line's "42 min left" or "Watched", in the row's own value place.
-        if (item.Detail is { } detail) row.Value = detail;
-        row.Focusable = false;
-        row.HorizontalAlignment = HorizontalAlignment.Left;
-        // The panel's column, as Info's synopsis: the rows and the panel's edges line up.
-        row.Width = row.MaxWidth = T.Size.PlayerPanelColumnWidth;
-        if (item.StartsGroup) row.Margin = new Thickness(0, T.Space.M, 0, 0);
-        return row;
+        if (item.IsSelected) card.Classes.Add("chosen");
+        return card;
     }
-
-    /// <summary>One of a list of choices (a track, a subtitle size, a speed, an episode), as opposed
-    /// to an action row.</summary>
-    internal static bool IsChoice(PanelItem item) =>
-        item.Kind is PanelItemKind.Audio or PanelItemKind.Subtitle or PanelItemKind.SubtitleSize or PanelItemKind.Speed or PanelItemKind.Episode or PanelItemKind.Quality;
 
     /// <summary>The Tag on the Info tab's sound badge ("Dolby Atmos", "DTS:X"), for tests and
     /// screenshots.</summary>
     public const string SoundBadgeTag = "sound-badge";
 
-    /// <summary>Info: the title, the meta line with the certification's and the sound's badges, the
-    /// synopsis.</summary>
-    private Control InfoTab()
+    /// <summary>
+    /// Info: the title and its facts on one line (the certification's and the sound's badges at its
+    /// ends), the story under it, in the cards' height so the tab names stay where they are.
+    /// </summary>
+    private StackPanel InfoTab()
     {
-        var column = new StackPanel { Spacing = T.Space.S, Width = T.Size.PlayerPanelColumnWidth, HorizontalAlignment = HorizontalAlignment.Left };
-        var title = G.Text(_vm.Title, "title");
-        title.TextTrimming = TextTrimming.CharacterEllipsis;
-        column.Children.Add(title);
-        // An episode's line ("S1 · E3 · Pilot") or a film's part; a film's year is already on the meta line.
-        if (_vm.Subtitle is { Length: > 0 } sub && sub != _vm.Current.Info.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            column.Children.Add(G.Text(sub, "body secondary"));
-        if (_vm.InfoLine is not null || _vm.Certification is not null || _vm.SoundBadge is not null)
+        var column = new StackPanel
         {
-            var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = T.Space.S };
-            if (_vm.Certification is { } c) meta.Children.Add(new RatingBadge { Text = c, VerticalAlignment = VerticalAlignment.Center });
-            if (_vm.InfoLine is { } line) meta.Children.Add(G.Text(line, "body secondary"));
-            // Sound going to the receiver as it is: the same outlined badge as the certification's.
-            if (_vm.SoundBadge is { } sound) meta.Children.Add(new RatingBadge { Text = sound, Tag = SoundBadgeTag, VerticalAlignment = VerticalAlignment.Center });
-            column.Children.Add(meta);
-        }
+            Spacing = T.Space.S, MinHeight = T.Size.PlayerCardHeight, Width = T.Size.PlayerInfoWidth,
+            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(T.SafeArea.Horizontal, 0, 0, 0),
+        };
+        var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = T.Space.S };
+        if (_vm.Certification is { } c) meta.Children.Add(new RatingBadge { Text = c, VerticalAlignment = VerticalAlignment.Center });
+        // An episode's line ("S1 · E3 · Pilot") or a film's part; a film's year is already on the meta line.
+        string? sub = _vm.Subtitle is { Length: > 0 } x && x != _vm.Current.Info.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture) ? x : null;
+        string facts = string.Join(" · ", new[] { sub, _vm.InfoLine }.Where(words => words is not null));
+        if (facts.Length > 0) meta.Children.Add(Fact(facts));
+        // Sound going to the receiver as it is: the same outlined badge as the certification's.
+        if (_vm.SoundBadge is { } sound) meta.Children.Add(new RatingBadge { Text = sound, Tag = SoundBadgeTag, VerticalAlignment = VerticalAlignment.Center });
+        var title = G.Text(_vm.Title, "subtitle");
+        title.TextTrimming = TextTrimming.CharacterEllipsis;
+        title.TextWrapping = TextWrapping.NoWrap;
+        title.Margin = new Thickness(0, 0, T.Space.L, 0);
+        // The facts keep their room; a long title is cut before them.
+        var head = new DockPanel { HorizontalAlignment = HorizontalAlignment.Left };
+        DockPanel.SetDock(meta, Dock.Right);
+        head.Children.Add(meta);
+        head.Children.Add(title);
+        column.Children.Add(head);
         if (_vm.Overview is { Length: > 0 } overview)
         {
             var text = G.Text(overview, "body");
             text.TextWrapping = TextWrapping.Wrap;
-            text.MaxLines = 4;
+            text.MaxLines = InfoLines;
             text.TextTrimming = TextTrimming.WordEllipsis;
             column.Children.Add(text);
         }
         return column;
+
+        static TextBlock Fact(string words)
+        {
+            var text = G.Text(words, "body secondary");
+            text.VerticalAlignment = VerticalAlignment.Center;
+            text.TextWrapping = TextWrapping.NoWrap;
+            return text;
+        }
     }
+
+    private const int InfoLines = 3;
+}
+
+/// <summary>What the buttons do while the player's menu is open.</summary>
+public static class PlayerMenuWords
+{
+    public static readonly IReadOnlyList<ButtonHint> Hints = [new(HintButton.A, "Choose"), new(HintButton.B, "Close"), new(HintButton.RB, "Next tab")];
+
+    /// <summary>Sync or Timing is held: Left and Right change it.</summary>
+    public static readonly IReadOnlyList<ButtonHint> AdjustHints = [new(HintButton.A, "Done")];
 }

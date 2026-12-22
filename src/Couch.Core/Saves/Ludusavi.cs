@@ -161,7 +161,9 @@ public static class LudusaviFinder
     public const string ExeName = "ludusavi.exe";
 
     /// <summary>Where to get it, said on the couch and in the desk window when it is missing.</summary>
-    public const string HowToGet = "Ludusavi is a free program that backs up game saves. Install it on the desk with \"winget install -e --id mtkennerly.ludusavi\" (or Scoop, or from its GitHub releases), then set its place in Settings if Maru does not find it.";
+    public static string HowToGet => "Ludusavi is a free program that backs up game saves. Install it on the desk with \"winget install -e --id mtkennerly.ludusavi\" (or Scoop, or from its GitHub releases). If " + Brand.AppName + " does not find it, switch on "
+        + Couch.Core.Settings.SettingsCatalog.WayTo(nameof(Couch.Core.Settings.CouchSettings.BackUpSavesAfterPlay)) + ", then set "
+        + Couch.Core.Settings.SettingsCatalog.Get(nameof(Couch.Core.Settings.CouchSettings.LudusaviPath)).Label + " below it.";
 
     public static IReadOnlyList<string> Candidates(string? setting, string? pathVariable, string? localAppData, string? userProfile, string? programFiles)
     {

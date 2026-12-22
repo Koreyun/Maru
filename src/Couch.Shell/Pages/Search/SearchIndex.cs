@@ -27,7 +27,14 @@ public sealed record SearchItem(
     bool Favourite = false,
     IReadOnlyList<string>? Genres = null,
     string? Art = null,
-    int? Year = null);
+    int? Year = null)
+{
+    /// <summary>The 2:3 cover or poster that stands on Search's floor; null: <see cref="Art"/> does, filling the cover.</summary>
+    public string? Cover { get; init; }
+
+    /// <summary>The picture Search shows.</summary>
+    public string? Picture => string.IsNullOrEmpty(Cover) ? Art : Cover;
+}
 
 /// <summary>Which results to show. Null or false means "any".</summary>
 public sealed record SearchFilter(

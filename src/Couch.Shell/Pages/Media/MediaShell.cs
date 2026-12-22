@@ -530,7 +530,6 @@ public static class MediaNavigation
         {
             OpenFilm f => new FilmDetailsPage(shell, f.FilmId),
             OpenShow s => new ShowPage(shell, s.ShowId),
-            OpenGrid g => new MediaGridPage(shell, g.Kind),
             Play p => new PlayerPage(shell, p.Request),
             _ => throw new ArgumentOutOfRangeException(nameof(target)),
         };

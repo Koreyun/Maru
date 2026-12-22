@@ -29,7 +29,7 @@ public sealed class GamesSpacePage : UserControl, IOptionsSource, IInitialFocus
 {
     private readonly GamesContext _ctx;
     private readonly FloorShelves _layout = new();
-    private readonly TextBlock _count = new() { TextWrapping = TextWrapping.NoWrap, VerticalAlignment = VerticalAlignment.Bottom };
+    private readonly TextBlock _count = new();
     private readonly StackPanel _chips = new() { Orientation = Orientation.Horizontal, Spacing = T.Floor.GamesChipGap };
     private readonly ContentControl _empty = new() { IsVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         Margin = new Thickness(0, T.SafeArea.Vertical, 0, T.Size.HintBarReserve) };
@@ -44,22 +44,7 @@ public sealed class GamesSpacePage : UserControl, IOptionsSource, IInitialFocus
         Tabs = PageParts.TopTabs(ShellRoutes.Games);
         Corner = new StatusCorner(ctx.Capture, ctx.Log);
         var top = new TabBarRow(Tabs, Corner) { Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, T.SafeArea.Horizontal, 0) };
-        var title = Ui.Text("Games", "headline");
-        title.FontWeight = (FontWeight)(int)T.Weight.Bold;
-        _count.Classes.Add("body");
-        _count.Classes.Add("tertiary");
-        _count.Classes.Add("numeric");
-        // The count stands on the title's baseline.
-        _count.Margin = new Thickness(0, 0, 0, (T.Type.Headline.LineHeight - T.Type.Headline.Size) / 2);
-        var header = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = T.Space.L,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(T.SafeArea.Horizontal, T.Floor.GamesTitleY, 0, 0),
-            Children = { title, _count },
-        };
+        var header = PageParts.FloorTitle(new TextBlock { Text = "Games" }, _count);
         var chips = PageParts.ChipRow(_chips, 0);
         chips.VerticalAlignment = VerticalAlignment.Top;
         chips.Margin = new Thickness(0, T.Floor.GamesChipsY - T.Focus.GlowRoomTop, 0, 0);

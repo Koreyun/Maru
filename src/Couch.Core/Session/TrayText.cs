@@ -49,7 +49,7 @@ public static class TrayText
     /// <summary>The controller watcher failed too often (WatcherSupervisor gave up): the tooltip and a notification.</summary>
     public const string WatcherStoppedTooltip = $"{Brand.AppName}: controller watching stopped, see logs";
     public const string WatcherStoppedTitle = "Controller watching stopped";
-    public const string WatcherStoppedText = $"Picking up the controller no longer starts couch mode. TV mode and Desk mode still work. Quit and start {Brand.AppName} again, or open the logs.";
+    public const string WatcherStoppedText = $"Switching on the controller does not start couch mode right now. TV mode and Desk mode still work. Quit and start {Brand.AppName} again, or open the logs.";
 
     /// <summary>On start, a session that never finished leaving (RecoveryRule): put back by itself, or offered.</summary>
     public const string RecoveredTitle = "Your desk is back";

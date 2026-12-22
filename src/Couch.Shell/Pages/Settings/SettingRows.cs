@@ -148,7 +148,7 @@ internal static class SettingRows
 internal static class EditorLayout
 {
     public static Control Wrap(string title, string help, Control body, Control? extra = null) =>
-        ScreenCanvas.Wrap(Layout(title, help, body, extra));
+        ScreenCanvas.Wrap(Layout(title, help, body, extra, floor: body is ScrollViewer { Content: QuietRows }));
 
     /// <summary>
     /// The same layout before it is put on the screen canvas (to lay a toast over it). The header
@@ -156,7 +156,8 @@ internal static class EditorLayout
     /// <see cref="RowsMargin"/> for the lift) fills the height left and scrolls, its negative
     /// margin keeping the rows in line with the title.
     /// </summary>
-    public static Control Layout(string title, string help, Control body, Control? extra = null)
+    /// <param name="floor">The settings screen's floor under the rows, <paramref name="extra"/> (the focused row's help) on it.</param>
+    public static Control Layout(string title, string help, Control body, Control? extra = null, bool floor = false)
     {
         var column = new Grid
         {
@@ -169,7 +170,8 @@ internal static class EditorLayout
         // The name may run past the rows' column: Larger text cut "Surround from several speakers" there.
         header.Children[0].Margin = new Thickness(0, 0, T.Size.RowMaxWidth + 2 * T.SafeArea.Horizontal - T.ReferenceWidth, 0);
         column.Children.Add(header);
-        body.Margin = new Thickness(-T.Space.L);
+        // Rows without boxes stand with their words under the title, and their focus fill past them.
+        body.Margin = body is ScrollViewer { Content: QuietRows } ? new Thickness(-T.Space.Xxl, -T.Space.L) : new Thickness(-T.Space.L);
         if (body is ScrollViewer list)
         {
             Design.ScrollEdgeFade.Attach(list);
@@ -178,6 +180,20 @@ internal static class EditorLayout
         else PageParts.FadeTopEdge(body);
         Grid.SetRow(body, 1);
         column.Children.Add(body);
+        if (floor)
+        {
+            column.Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, 0, T.ReferenceHeight - FloorY);
+            var lamp = new FloorLight(T.Floor.SettingsLampWidth, T.Floor.SettingsLampHeight) { Opacity = T.Floor.SettingsLamp };
+            lamp.Margin = new Thickness(T.SafeArea.Horizontal - T.Floor.LampReach / 2, FloorY - lamp.Wall, 0, 0);
+            var page = new Panel { Children = { lamp, new FloorLine { Margin = new Thickness(0, FloorY, 0, 0) }, column } };
+            if (extra is null) return page;
+            extra.Margin = new Thickness(T.SafeArea.Horizontal, FloorY + T.Floor.SettingsHelpGap, T.SafeArea.Horizontal, 0);
+            extra.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+            extra.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            extra.MaxWidth = T.ReferenceWidth - T.Floor.SettingsColumnX - T.SafeArea.Horizontal;
+            page.Children.Add(extra);
+            return page;
+        }
         if (extra is not null)
         {
             Grid.SetRow(extra, 2);
@@ -185,6 +201,9 @@ internal static class EditorLayout
         }
         return new Border { Padding = ScreenCanvas.Resource<Thickness>("SafeMarginAboveHints"), Child = column };
     }
+
+    /// <summary>The floor: bigger words raise it, so two lines of help still end above the button hints.</summary>
+    public static double FloorY => T.Floor.SettingsLineY - 2 * T.Type.Body.LineHeight * (Design.ShellAccessibility.Current.TextScale - 1);
 
     /// <summary>Room around an editor's rows, inside its scroller, for the focus lift and its shadow.</summary>
     public static Thickness RowsMargin => new(T.Space.L);

@@ -101,7 +101,7 @@ public sealed class WatchHuntTests : IDisposable
         vm.Handle(NavAction.Down);
         while (vm.Tab != PanelTab.Quality) vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.StartsWith("open low.m3u8", P.Calls[^1]);
         P.Playing(2290, 2400);
@@ -148,7 +148,7 @@ public sealed class WatchHuntTests : IDisposable
         P.Playing(10, 2400);
         vm.Handle(NavAction.X);
         vm.Handle(NavAction.Down);
-        while (vm.Items[vm.FocusedItem].Kind != PanelItemKind.FindSubtitles) vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Kind != PanelItemKind.FindSubtitles) vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         var list = vm.SubtitleSearch!;
 
@@ -185,7 +185,7 @@ public sealed class WatchHuntTests : IDisposable
 
         vm.Handle(NavAction.X);
         vm.Handle(NavAction.Down);
-        while (vm.Items[vm.FocusedItem].Label != "German") vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Label != "German") vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.Contains("subtitle 1", P.Calls);
 
@@ -218,7 +218,6 @@ public sealed class WatchHuntTests : IDisposable
         var tile = Assert.Single(WatchRows.Continuing([film], [], Rules)).Tile;
         Assert.Equal("Part 2 of 2", tile.Subtitle);
         Assert.Equal(_w.FileId(Cd2), ((Play)tile.Target).Request.FileId);
-        Assert.Empty(WatchRows.UnwatchedFilms([film]));
 
         // Both watched: watched, and Play starts at the first part.
         _w.Played(Cd2, resume: null, duration: 5000, count: 1, when: MediaWorld.Start.AddHours(1));
@@ -238,7 +237,7 @@ public sealed class WatchHuntTests : IDisposable
 
         var evening = new DateTime(2026, 12, 8, 21, 0, 0, DateTimeKind.Local);
         FilmDetailsViewModel Page() { var vm = new FilmDetailsViewModel(_w.Library, Heat().Id, Rules); vm.Load(); return vm; }
-        Assert.Equal("Ends at " + ClockWords.Time(evening.AddMinutes(160)), Page().EndsAt(evening));
+        Assert.Equal(ClockWords.Time(evening.AddMinutes(160)), Page().EndsAt(evening));
         // In the second part, how much of the film is left is not known.
         _w.Played(Cd1, resume: null, duration: 5100, count: 1, when: MediaWorld.Start);
         Assert.Null(Page().EndsAt(evening));

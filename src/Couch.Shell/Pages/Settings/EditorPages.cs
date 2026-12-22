@@ -18,7 +18,7 @@ public sealed class ChoicePage : UserControl, IInitialFocus, Couch.Shell.Host.II
 {
     public ChoicePage(SettingsContext ctx, string title, string help, IReadOnlyList<(string Value, string Label)> options, string selected, Action<string> pick)
     {
-        var rows = new StackPanel { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+        var rows = new QuietRows();
         foreach (var (value, label) in options)
         {
             bool on = string.Equals(value, selected, StringComparison.OrdinalIgnoreCase);
@@ -77,7 +77,7 @@ public sealed class ListEditPage : UserControl, Couch.Shell.Host.IOptionsSource,
     private readonly SettingsContext _ctx;
     private readonly SettingsViewModel _vm;
     private readonly string _name;
-    private readonly StackPanel _rows = new() { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+    private readonly QuietRows _rows = new();
     private string[] _built = [];
 
     public ListEditPage(SettingsContext ctx, SettingsViewModel vm, string name)

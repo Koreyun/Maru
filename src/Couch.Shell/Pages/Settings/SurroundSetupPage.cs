@@ -22,7 +22,7 @@ namespace Couch.Shell.Pages.Settings;
 public sealed class SurroundSetupPage : UserControl, IInitialFocus, Couch.Shell.Host.IInkFoot
 {
     public const string Title = "Surround from several speakers";
-    public const string Help = "Experimental. Films and shows with 5.1 or 7.1 sound play from the TV or soundbar in front of you and from speakers beside you. Stereo plays as before.";
+    public const string Help = "Experimental. Films and shows with 5.1 or 7.1 sound play from the TV or soundbar in front of you and from speakers beside you.";
     public const string MoreTitle = "More surround settings";
 
     private readonly SettingsContext _ctx;
@@ -44,7 +44,7 @@ public sealed class SurroundSetupPage : UserControl, IInitialFocus, Couch.Shell.
         }
         _note.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
 
-        var rows = new StackPanel { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+        var rows = new QuietRows();
         // On and off first, as a console's own settings put it; the steps under it.
         OnRow = new CouchToggleRow { Title = "Surround", IsOn = _vm.Settings.SurroundAuto };
         Watch(OnRow, null);
@@ -191,7 +191,7 @@ public sealed class SurroundSetupPage : UserControl, IInitialFocus, Couch.Shell.
     /// <summary>The rest of surround's settings, each as Settings shows it (without the "Surround:" in front).</summary>
     public static Control MorePage(SettingsContext ctx, SettingsViewModel vm, string? start = null)
     {
-        var rows = new StackPanel { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+        var rows = new QuietRows();
         var help = Ui.Text("", "body secondary");
         help.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
         var built = new Dictionary<string, Control>();

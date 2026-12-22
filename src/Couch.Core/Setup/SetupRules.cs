@@ -183,9 +183,9 @@ public static partial class SetupRules
                 "Google's Android tool is missing",
                 $"{Brand.AppName} uses Google's Android tool to wake the TV and switch it to this PC. Without it the TV is not switched.",
                 [
-                    "Download SDK Platform Tools for Windows from Google and unzip it.",
-                    "In Settings on the desk, choose Advanced, TV connection tool, and Browse to it.",
-                    "Or do without it: choose Built in under TV, Connection.",
+                    "Choose Download Google's Android tool above.",
+                    "Or download SDK Platform Tools for Windows from Google and unzip it.",
+                    "Then set where it is: " + Couch.Core.Settings.SettingsCatalog.WayTo(nameof(s.AdbPath)) + ".",
                 ],
                 s.AdbPath));
         return list;

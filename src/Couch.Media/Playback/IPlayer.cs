@@ -122,6 +122,9 @@ public sealed record Chapter(TimeSpan Start, string? Title);
 
 public sealed record PlaybackEnded(string Path, EndReason Reason, TimeSpan Position, TimeSpan? Duration, string? Error);
 
+/// <summary>What subtitles make room for at the foot of the picture.</summary>
+public enum SubtitleLift { None, OverBar, OverMenu }
+
 /// <summary>
 /// A video player the Shell can host. Events arrive on the player's own thread; the Shell
 /// moves them to its UI thread. The Shell decides resume points with <see cref="PlaybackRules"/>
@@ -283,8 +286,8 @@ public interface IPlayer : IDisposable
     /// </summary>
     string? SoundBadge => null;
 
-    /// <summary>Subtitles stand above the player's bar while it shows (true), at their own margin otherwise (mpv's sub-margin-y).</summary>
-    void LiftSubtitles(bool lifted) { }
+    /// <summary>Subtitles stand above the player's bar, or above its menu, while that shows; at their own margin otherwise (mpv's sub-margin-y).</summary>
+    void LiftSubtitles(SubtitleLift lift) { }
 
     /// <summary>
     /// Headers sent with every request for a file opened from a web address (mpv's

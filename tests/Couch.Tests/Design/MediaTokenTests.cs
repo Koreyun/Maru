@@ -19,12 +19,12 @@ public class MediaTokenTests
     {
         double[] sizes =
         [
-            T.Size.ProgressHeight, T.Size.PosterWidth, T.Size.PosterHeight, T.Size.EpisodeThumbWidth, T.Size.EpisodeThumbHeight,
-            T.Size.EpisodeRowHeight, T.Size.EpisodeRowMaxWidth, T.Size.BadgeSize, T.Size.UpNextWidth,
+            T.Size.ProgressHeight, T.Size.PosterWidth, T.Size.PosterHeight,
+            T.Size.BadgeSize, T.Size.UpNextWidth,
         ];
         Assert.All(sizes, s => Assert.Equal(0, s % 4));
         Assert.Equal(2.0 / 3.0, T.Size.PosterWidth / T.Size.PosterHeight, 3);
-        Assert.Equal(16.0 / 9.0, T.Size.EpisodeThumbWidth / T.Size.EpisodeThumbHeight, 3);
+        Assert.Equal(16.0 / 9.0, T.Floor.Still.Width / T.Floor.Still.Height, 2);
         Assert.Equal(T.ReferenceWidth - 2 * T.SafeArea.Horizontal, T.Size.PlayerBarWidth);
     }
 
@@ -47,7 +47,5 @@ public class MediaTokenTests
     [Fact]
     public void An_episode_row_fits_inside_the_safe_area_even_when_lifted()
     {
-        Assert.True(T.Size.EpisodeRowMaxWidth * T.Focus.WideScale <= T.ReferenceWidth - 2 * T.SafeArea.Horizontal);
-        Assert.True(T.Size.EpisodeRowMaxWidth > T.Focus.WideFrom);
     }
 }

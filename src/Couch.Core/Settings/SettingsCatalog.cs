@@ -252,6 +252,12 @@ public static class SettingsCatalog
         return System.Text.RegularExpressions.Regex.Split(plain, @"[^\p{L}\p{Nd}]+").Where(w => w.Length > 0).ToList();
     }
 
+    /// <summary>
+    /// The whole way to a setting, for a text that sends someone there: "Settings › Picture and TV ›
+    /// More options › TV connection tool". Read from the catalog, so it never names a page that has moved.
+    /// </summary>
+    public static string WayTo(string name) => Get(name) is var d ? $"Settings › {Place(d)} › {d.Label}" : "";
+
     public static string GroupLabel(SettingGroup group) => group switch
     {
         SettingGroup.PictureAndTv => "Picture and TV",

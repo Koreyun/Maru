@@ -87,7 +87,7 @@ public static class States
     /// Games while the stores are read. The main screens never name the app (Apple-style: the
     /// screen is the product), so these say what happens, not who does it.
     /// </summary>
-    public const string LookingForGames = "Reading what your stores have installed. Nothing is started.";
+    public const string LookingForGames = "Reading what your stores have installed.";
 
     /// <summary>Games once the stores were read and none had anything installed.</summary>
     public const string NoInstalledGames = "Install a game in Steam, Epic, GOG or Xbox, then choose Refresh library.";

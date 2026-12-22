@@ -7,7 +7,7 @@ namespace Couch.Shell.Design.Controls;
 
 /// <summary>
 /// How far something has played, 0 to 1: a thin pill with the accent filling the track.
-/// Used on tiles (continue watching), episode rows and the player's transport bar. On the
+/// Used on tiles (continue watching) and the player's transport bar. On the
 /// player it can also show chapter starts (<see cref="Marks"/>: small gaps in the line, as
 /// tvOS draws them, Size.ChapterMarkWidth) and the playhead (<see cref="ShowHead"/>: a dot of
 /// Size.PlayheadSize in the primary text colour, while scrubbing or paused).
@@ -148,31 +148,16 @@ public class CouchMediaTile : CouchTile
 }
 
 /// <summary>
-/// One episode in a season's list: its still, "3 · Title", a line of details, a short
-/// overview, how far it has been watched and the "watched" mark. Lifts like a list row.
+/// An episode on its show's floor: a <see cref="CouchMediaTile"/> with its 16:9 still, how far it
+/// has been watched and the "watched" mark.
 /// </summary>
-public class CouchEpisodeRow : CouchPressable
+public class CouchEpisodeTile : CouchMediaTile
 {
-    public static readonly StyledProperty<string?> TitleProperty = AvaloniaProperty.Register<CouchEpisodeRow, string?>(nameof(Title));
-    public static readonly StyledProperty<string?> DetailsProperty = AvaloniaProperty.Register<CouchEpisodeRow, string?>(nameof(Details));
-    public static readonly StyledProperty<string?> OverviewProperty = AvaloniaProperty.Register<CouchEpisodeRow, string?>(nameof(Overview));
-    public static readonly StyledProperty<IImage?> SourceProperty = AvaloniaProperty.Register<CouchEpisodeRow, IImage?>(nameof(Source));
-    public static readonly StyledProperty<double?> ProgressProperty = AvaloniaProperty.Register<CouchEpisodeRow, double?>(nameof(Progress));
-    public static readonly StyledProperty<bool> IsWatchedProperty = AvaloniaProperty.Register<CouchEpisodeRow, bool>(nameof(IsWatched));
+    protected override Type StyleKeyOverride => typeof(CouchMediaTile);
 
-    public string? Title { get => GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
-    public string? Details { get => GetValue(DetailsProperty); set => SetValue(DetailsProperty, value); }
-    public string? Overview { get => GetValue(OverviewProperty); set => SetValue(OverviewProperty, value); }
-    public IImage? Source { get => GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
-    public double? Progress { get => GetValue(ProgressProperty); set => SetValue(ProgressProperty, value); }
-    public bool IsWatched { get => GetValue(IsWatchedProperty); set => SetValue(IsWatchedProperty, value); }
+    public static readonly StyledProperty<bool> HidesSpoilersProperty = AvaloniaProperty.Register<CouchEpisodeTile, bool>(nameof(HidesSpoilers));
 
-    public static readonly StyledProperty<bool> HidesSpoilersProperty = AvaloniaProperty.Register<CouchEpisodeRow, bool>(nameof(HidesSpoilers));
-
-    /// <summary>
-    /// Hide spoilers (HideSpoilers): the still is blurred (Material.SpoilerBlur) and the page leaves
-    /// <see cref="Overview"/> empty, as Plex does for an episode not watched yet. Pseudo-class :spoiler.
-    /// </summary>
+    /// <summary>Hide spoilers (HideSpoilers): the still is blurred (Material.SpoilerBlur), as Plex does for an episode not watched yet.</summary>
     public bool HidesSpoilers { get => GetValue(HidesSpoilersProperty); set => SetValue(HidesSpoilersProperty, value); }
 
     private Image? _still;
@@ -183,7 +168,7 @@ public class CouchEpisodeRow : CouchPressable
     protected override void OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
-        _still = e.NameScope.Find<Image>("PART_Still");
+        _still = e.NameScope.Find<Image>("PART_Art");
         ApplySpoiler();
     }
 
@@ -195,9 +180,7 @@ public class CouchEpisodeRow : CouchPressable
 
     private void ApplySpoiler()
     {
-        PseudoClasses.Set(":spoiler", HidesSpoilers);
-        if (_still is null) return;
-        _still.Effect = HidesSpoilers ? new BlurEffect { Radius = Couch.Core.Design.DesignTokens.Material.SpoilerBlur } : null;
+        if (_still is not null) _still.Effect = HidesSpoilers ? new BlurEffect { Radius = Couch.Core.Design.DesignTokens.Material.SpoilerBlur } : null;
     }
 }
 

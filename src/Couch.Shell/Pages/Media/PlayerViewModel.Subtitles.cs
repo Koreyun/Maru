@@ -46,8 +46,8 @@ public sealed partial class PlayerViewModel
     public Task AutoFetchTask { get; private set; } = Task.CompletedTask;
 
     /// <summary>The Subtitles tab's line that opens the search (a library file only).</summary>
-    private PanelItem? FindSubtitlesItem(bool startsGroup) =>
-        SubtitleFinder is null || Current.IsExtra || Current.IsRemote ? null : new(PanelItemKind.FindSubtitles, SubtitleWords.RowLabel, false) { StartsGroup = startsGroup };
+    private PanelItem? FindSubtitlesItem() =>
+        SubtitleFinder is null || Current.IsExtra || Current.IsRemote ? null : new(PanelItemKind.FindSubtitles, SubtitleWords.RowLabel, false);
 
     /// <summary>A on "Find subtitles…": the list opens over the film (the panel waits under it) and starts looking.</summary>
     private void OpenSubtitleSearch()

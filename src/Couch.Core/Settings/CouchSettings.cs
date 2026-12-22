@@ -406,7 +406,7 @@ public sealed partial class CouchSettings
     /// Windows' own sound device is never changed: the player sends its sound to the virtual device.
     /// </summary>
     [SettingInfo(SettingGroup.Sound, "Surround from several speakers",
-        "Experimental, off unless you set it up. Films and shows with 5.1 or 7.1 sound play from the TV or soundbar and speakers beside you, lined up. Stereo plays as before.", Tier = SettingTier.More)]
+        "Experimental, off unless you set it up. Films and shows with 5.1 or 7.1 sound play from the TV or soundbar and speakers beside you, lined up.", Tier = SettingTier.More)]
     public bool SurroundAuto { get; init; }
 
     /// <summary>

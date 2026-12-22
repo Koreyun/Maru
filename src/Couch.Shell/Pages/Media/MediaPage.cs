@@ -25,6 +25,10 @@ namespace Couch.Shell.Pages.Media;
 public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoot
 {
     private object? _focusKey;
+
+    /// <summary>The Tag of the last control here that had the cursor.</summary>
+    protected object? LastFocused => _focusKey;
+
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, MediaTileItem> _items = new();
     private bool _shownOnce;
 
@@ -40,6 +44,12 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
     public MediaShell Shell { get; }
 
     protected Panel Canvas { get; }
+
+    /// <summary>Where Down from Watch's line of places comes to: the page's own first line (the sort, Play); its start when it has none.</summary>
+    public virtual InputElement? Top => Host.FocusController.StartOf(this);
+
+    /// <summary>Shown in another page's place (Watch's line): what is its own fades up; the tabs and the time, the same on both, stand still.</summary>
+    public virtual void Arrive() { }
 
     /// <summary>Builds (or rebuilds) the page from its view model.</summary>
     protected abstract void Build();
@@ -87,11 +97,16 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
         // After the frame's own focus restore (Loaded), which cannot find the old control any more.
         Dispatcher.UIThread.Post(() => Host.KeptFocus.WhenInFront(this, () =>
         {
-            if (TopLevel.GetTopLevel(this) is null || kept?.Back(this) == true) return;
+            if (TopLevel.GetTopLevel(this) is null || ElsewhereInFront() || kept?.Back(this) == true) return;
             // Nothing had the cursor yet (the first look through the folders): the page's start.
             if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null) Host.FocusController.FocusInitial(this, null);
         }), DispatcherPriority.Background);
     }
+
+    /// <summary>The cursor is on what stands around this page (Watch's line of places): it stays there.</summary>
+    private bool ElsewhereInFront() =>
+        TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual now && !this.IsVisualAncestorOf(now)
+        && this.FindAncestorOfType<WatchPage>() is { } watch && watch.IsVisualAncestorOf(now);
 
     /// <summary>
     /// For the hint bar on every focus move: the same answer as <see cref="OptionsFor"/> without
@@ -102,7 +117,7 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
     {
         if (OwnOptions.GetOrAdd(GetType(), t => t.GetMethod(nameof(OptionsFor), [typeof(InputElement)])?.DeclaringType != typeof(MediaPage)))
             return OptionsFor(focused) is not null;
-        return focused is Control c && _items.TryGetValue(c, out var item) && item.Kind is MediaTileKind.Film or MediaTileKind.Show or MediaTileKind.Episode;
+        return ItemOf(focused) is { } item && OffersOptions(item.Kind);
     }
 
     /// <summary>Per page type: whether it has an OptionsFor of its own.</summary>
@@ -114,7 +129,12 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
     /// </summary>
     public virtual (string Title, System.Collections.Generic.IReadOnlyList<Design.Controls.MenuChoice> Choices)? OptionsFor(InputElement focused)
     {
-        if (focused is not Control c || !_items.TryGetValue(c, out var item)) return null;
+        return ItemOf(focused) is { } item ? OptionsFor(item) : null;
+    }
+
+    /// <summary>The same for an item, whatever has focus (Watch's "+" acts for the risen cover).</summary>
+    protected (string Title, System.Collections.Generic.IReadOnlyList<Design.Controls.MenuChoice> Choices)? OptionsFor(MediaTileItem item)
+    {
         var list = new System.Collections.Generic.List<Design.Controls.MenuChoice>();
         switch (item.Kind)
         {
@@ -217,49 +237,33 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
     }
 
     /// <summary>
-    /// The one meta line: the certification's badge (RatingBadge, outlined, never focusable) and
-    /// the details beside it. Without a rating it is the details alone.
-    /// </summary>
-    protected static Control MetaLine(TextBlock details, string? rating, System.Collections.Generic.IReadOnlyList<string>? quality = null)
-    {
-        // The quality badges (visual upgrade 6: "4K", "Dolby Vision", "Dolby Atmos") then the
-        // certification, each the same thin outline, then the year and the rest.
-        var badges = (quality ?? []).Concat(string.IsNullOrEmpty(rating) ? [] : [rating]).ToList();
-        if (badges.Count == 0) return details;
-        var line = new DockPanel { LastChildFill = true };
-        foreach (var text in badges)
-        {
-            var badge = new RatingBadge { Text = text, Margin = Host.ScreenCanvas.Resource<Thickness>("InsetRatingBadge"), VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(badge, Dock.Left);
-            line.Children.Add(badge);
-        }
-        details.VerticalAlignment = VerticalAlignment.Center;
-        line.Children.Add(details);
-        return line;
-    }
-
-    /// <summary>
     /// The title as its logo once decoded (visual upgrade 3), in the typed name's place and box,
     /// as the Apple TV app's product page; the typed name shows when there is none. While the logo
     /// is on its way the name keeps its place unseen (LogoWait: it flashed first).
     /// </summary>
-    protected void TitleLogo(TextBlock title, string? logo, double maxHeight = T.Size.ShelfLogoHeight)
+    protected void TitleLogo(TextBlock title, string? logo, double maxWidth, double maxHeight)
     {
         if (logo is null || title.Parent is not Panel parent) return;
         var image = new Image
         {
-            Stretch = Avalonia.Media.Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left,
-            MaxWidth = T.Size.ShelfLogoWidth, MaxHeight = maxHeight, IsVisible = false,
+            Stretch = Avalonia.Media.Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom,
+            MaxWidth = maxWidth, MaxHeight = maxHeight, IsVisible = false,
         };
         parent.Children.Insert(parent.Children.IndexOf(title), image);
         title.Opacity = 0;
-        Shell.Artwork.Now(logo, T.Size.ShelfLogoWidth, new LogoWait().Start(img =>
+        Shell.Artwork.Now(logo, (int)maxWidth, new LogoWait().Start(img =>
         {
             image.Source = Design.LogoTrim.Of(img);
             image.IsVisible = true;
             title.IsVisible = false;
         }, () => title.Opacity = 1));
     }
+
+    /// <summary>The item a tile stands for, or null.</summary>
+    protected MediaTileItem? ItemOf(InputElement? tile) => tile is Control c && _items.TryGetValue(c, out var item) ? item : null;
+
+    /// <summary>What X offers on this kind of tile at all (<see cref="HasOptions"/>).</summary>
+    protected static bool OffersOptions(MediaTileKind kind) => kind is MediaTileKind.Film or MediaTileKind.Show or MediaTileKind.Episode;
 
     /// <summary>A sort or filter chip on a grid's toolbar: a pick-one chip opens a sheet, a switch
     /// flips.</summary>
@@ -354,9 +358,21 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
         return tile;
     }
 
+    /// <summary>A cover on Watch's floor: the 2:3 poster, no words over it, the same as a film's on Home.</summary>
+    protected CouchMediaTile FloorTile(MediaTileItem item)
+    {
+        var tile = new CouchMediaTile { Title = item.Title, Subtitle = item.Subtitle, Progress = item.Progress, IsWatched = item.IsWatched, Tag = (item.Kind, item.Id) };
+        if (item.Progress is not null) tile.Classes.Add("progress"); // how far it got stays on the poster
+        Host.HintText.SetActivate(tile, HintFor(item.Target));
+        Shell.Artwork.Lazy(tile, item.Poster ?? item.Art, T.Floor.Home.FocusWidth, img => tile.Source = img);
+        tile.Click += (_, _) => Go(item.Target);
+        _items.AddOrUpdate(tile, item);
+        return tile;
+    }
+
     /// <summary>
     /// One word per kind of target everywhere, on tiles and buttons alike: a film or show opens its
-    /// page (Details), anything that plays says Play, an "All …" tile opens the grid.
+    /// page (Details), anything that plays says Play, a Plex server opens.
     /// </summary>
     public static string HintFor(object? target) => target switch
     {
@@ -373,38 +389,11 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
         var b = new CouchButton { Content = G.IconAndText(icon, label), Tag = TagFor(label, target) };
         // The A hint names what A does, as on a tile ("Play", not "Select"), when the target is known.
         // Only for a target that plays or opens a page: "Mark as unwatched" or "Add to watchlist"
-        // said "Open" (HintFor's word for an "All …" tile) and keep the bar's own word instead.
+        // said "Open" (HintFor's word for the rest) and keep the bar's own word instead.
         if (target is Play or OpenFilm or OpenShow) Host.HintText.SetActivate(b, HintFor(target));
         if (primary) b.Classes.Add("primary");
         b.Click += (_, _) => click();
         return b;
-    }
-
-    /// <summary>
-    /// Hero text: the big title, then the meta line under it, then
-    /// up to <paramref name="lines"/> lines of overview.
-    /// </summary>
-    protected static (StackPanel Panel, TextBlock Details, TextBlock Title, TextBlock Overview) HeroText(int lines)
-    {
-        // One meta line, as everywhere (TV-DESIGN-STANDARDS "Hero"): cut with an ellipsis, never a
-        // second line.
-        var details = G.Text("", "body secondary");
-        details.TextWrapping = TextWrapping.NoWrap;
-        details.TextTrimming = TextTrimming.CharacterEllipsis;
-        // The name on up to two lines, never ending on a lone ellipsis (CouchTitleText).
-        var title = new Design.Controls.CouchTitleText { TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.WordEllipsis };
-        title.Classes.Add("headline");
-        var overview = G.Text("", "body secondary");
-        overview.MaxLines = lines;
-        overview.TextTrimming = TextTrimming.WordEllipsis;
-        var panel = new StackPanel
-        {
-            Spacing = T.Space.S,
-            MaxWidth = T.Size.TopShelfTextWidth,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Children = { title, details, overview },
-        };
-        return (panel, details, title, overview);
     }
 
     protected static void SetText(TextBlock t, string? text)

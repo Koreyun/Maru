@@ -41,20 +41,19 @@ public sealed class MediaPagesTests : IDisposable
     }
 
     [Fact]
-    public void Home_has_recently_added_films_and_shows_with_the_full_grid_one_press_away()
+    public void Up_next_has_recently_added_and_leaves_the_full_lists_to_Films_and_Shows()
     {
         Sample();
         var home = new MediaHomeViewModel(_w.Library, Rules);
         home.Load(hasFolders: true, scanning: false);
 
         Assert.Equal(MediaHomeState.Ready, home.State);
-        Assert.Equal(["Recently added", "Films", "Shows"], home.Sections.Select(s => s.Title));
-        var films = home.Sections[1].Tiles;
-        Assert.Equal(["Alien", "Heat", "All films"], films.Select(t => t.Title));
-        Assert.Equal(new OpenGrid(MediaGridKind.Films), films[^1].Target);
-        Assert.Equal(new OpenFilm(FilmId("Alien")), films[0].Target);
-        Assert.Equal("Film · 1979", films[0].HeroDetails);
-        Assert.Equal("2 seasons", home.Sections[2].Tiles[0].Subtitle);
+        var added = Assert.Single(home.Sections);
+        Assert.Equal("Recently added", added.Title);
+        var alien = added.Tiles.Single(t => t.Title == "Alien");
+        Assert.Equal(new OpenFilm(FilmId("Alien")), alien.Target);
+        Assert.Equal("Film · 1979", alien.HeroDetails);
+        Assert.Equal("2 seasons", added.Tiles.Single(t => t.Kind == MediaTileKind.Show).Subtitle);
     }
 
     [Fact]
@@ -93,7 +92,7 @@ public sealed class MediaPagesTests : IDisposable
         var home = new MediaHomeViewModel(_w.Library, Rules);
         home.Load(true, false);
         Assert.DoesNotContain(home.Sections, s => s.Title == "Continue watching");
-        Assert.True(home.Sections.Single(s => s.Title == "Shows").Tiles[0].IsWatched);
+        Assert.True(home.Sections.Single(s => s.Title == "Recently added").Tiles.Single(t => t.Kind == MediaTileKind.Show).IsWatched);
     }
 
     [Fact]
@@ -120,7 +119,7 @@ public sealed class MediaPagesTests : IDisposable
         Assert.True(play.IsPrimary);
         Assert.Null(Assert.IsType<Play>(play.Target).Request.StartAt);
         Assert.Null(vm.Overview);
-        Assert.Equal("Film · 1979", vm.Details);
+        Assert.Equal("1979", vm.Details);
 
         _w.Db.SetFilmDetails(FilmId("Alien"), new MediaDetails(Overview: "In space no one can hear you scream.", Poster: @"D:\Media\Films\Alien (1979)\poster.jpg"));
         vm.Load();
@@ -139,7 +138,8 @@ public sealed class MediaPagesTests : IDisposable
         Assert.Equal(["Resume from 42:10", "Play from start", "Add to watchlist", "Mark as watched"], vm.Actions.Select(a => a.Label));
         Assert.Equal(TimeSpan.FromSeconds(2530), Assert.IsType<Play>(vm.Actions[0].Target).Request.StartAt);
         Assert.Null(Assert.IsType<Play>(vm.Actions[1].Target).Request.StartAt);
-        Assert.Equal("Film · 1979 · 1 h 57 min", vm.Details);
+        Assert.Equal("1979", vm.Details);
+        Assert.Equal([("Left to watch", MediaText.Length(TimeSpan.FromSeconds(7020 - 2530)))], vm.Facts);
         Assert.NotNull(vm.Progress);
     }
 

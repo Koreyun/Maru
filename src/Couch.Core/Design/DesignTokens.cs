@@ -608,6 +608,12 @@ public static partial class DesignTokens
         public const double ButtonMinWidth = 220;
         public const double RowHeight = 88;
 
+        /// <summary>A row without a box (Controls/QuietRows) and the gap to the next: a hairline runs in its middle.</summary>
+        public const double QuietRowHeight = 78, QuietRowGap = 6;
+
+        /// <summary>The wood bar at the left of the side list's current row.</summary>
+        public const double SideMarkHeight = 28;
+
         /// <summary>
         /// A row of a menu one longer than a sheet holds (the main menu, since Music): eight rows
         /// stand in the height of seven, all in view and evenly spaced, and nothing scrolls.
@@ -666,6 +672,9 @@ public static partial class DesignTokens
 
         /// <summary>The wood floor a setup drawing stands on, from the canvas's top: the same in every one, room for the lamp's light under it.</summary>
         public const double IllustrationFloorY = 290;
+
+        /// <summary>The lamp under a drawing, wider than what it stands under by this.</summary>
+        public const double IllustrationLampReach = 160;
 
         /// <summary>The wood fill inside the part an illustration is about, as a fraction of the wood.</summary>
         public const double IllustrationFillAlpha = 0.16;
@@ -734,17 +743,7 @@ public static partial class DesignTokens
         public const double ProgressHeight = Space.Xs;
         /// <summary>The large 2:3 poster on a film or show page.</summary>
         public const double PosterWidth = 400, PosterHeight = 600;
-        /// <summary>
-        /// An episode's 16:9 still in its row. Small enough that three whole episodes and the top of
-        /// a fourth show under a show's header, logo included (<see cref="ShowLogoHeight"/>; seen on a TV, 2026-12-15).
-        /// </summary>
-        public const double EpisodeThumbWidth = 192, EpisodeThumbHeight = 108;
-        /// <summary>An episode row: the still plus padding; as wide as the page's text column.</summary>
-        public const double EpisodeRowHeight = EpisodeThumbHeight + 2 * Space.M;
-        public const double EpisodeRowMaxWidth = 1400;
-        /// <summary>A show page's logo at most: lower than the shelf's, so its episodes keep their room.</summary>
-        public const double ShowLogoHeight = 112;
-        /// <summary>The round "watched" mark on tiles and episode rows.</summary>
+        /// <summary>The round "watched" mark on tiles.</summary>
         public const double BadgeSize = Space.Xl + Space.Xxs;
         /// <summary>The player's control bar and the up-next card.</summary>
         public const double PlayerBarWidth = ReferenceWidth - 2 * SafeArea.Horizontal;
@@ -778,6 +777,19 @@ public static partial class DesignTokens
         public static double PlayerBarRoom(double textScale) => Math.Ceiling(
             (SafeArea.Vertical + (Type.Subtitle.LineHeight + Type.Caption.LineHeight) * textScale
              + Space.M + PlayheadSize + Space.S) / Space.Xxs) * Space.Xxs;
+
+        /// <summary>
+        /// The player's menu (Info, Audio, Subtitles...): a line of tab names and a line of cards
+        /// standing over the progress line. Its cards are this high and at most this wide, and their
+        /// foot stands this far over the screen's (<see cref="PlayerMenuFoot"/>, on the 4 px grid).
+        /// The menu never reaches higher than PlayerMenuRoom, so subtitles stand over it; the ink
+        /// behind it starts PlayerMenuInk up the screen.
+        /// </summary>
+        public const double PlayerCardHeight = 140, PlayerCardMinWidth = 152, PlayerCardMaxWidth = 440, PlayerMenuRoom = 448, PlayerMenuInk = 620;
+        /// <summary>Info's story: a longer line than a page's, so it keeps to the cards' height.</summary>
+        public const double PlayerInfoWidth = 1300;
+        public static double PlayerMenuFoot(double textScale) => Math.Ceiling(
+            (SafeArea.Vertical + Type.Caption.LineHeight * textScale + Space.S + PlayheadSize + Space.Xl) / Space.Xxs) * Space.Xxs;
 
         /// <summary>Keys sit this far apart; a key N units wide is N keys plus the gaps between them.</summary>
         public const double KeyGap = Space.Xs;
@@ -892,6 +904,9 @@ public static partial class DesignTokens
         /// did they say?" shows the bar and the subtitles together, and the line ran through the times.
         /// </summary>
         public static double BottomMarginOverBar => Size.PlayerPanelBottomReserve;
+
+        /// <summary>While the player's menu is open, over the bar: subtitles stand above it, so a track chosen there is read at once.</summary>
+        public static double BottomMarginOverMenu => Size.PlayerMenuRoom;
 
         /// <summary>The size for a SubtitleSize setting value; unknown values are Medium.</summary>
         public static SubtitleStep For(string? name) =>

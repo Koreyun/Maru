@@ -96,6 +96,7 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
         _gameShelf.Played += id => _lastKey = id;
         _filmSettle = new ShelfSettler { Instant = ctx.Capture };
         _gameShelf.Buttons.MorePressed += OpenOptions;
+        _gameShelf.Buttons.Follow(this);
         _layout = new FloorHome(_shelf) { Instant = ctx.Capture };
         _layout.CoverShown += cover => { if (_shows.TryGetValue(cover, out var show)) show(); };
         // With nothing to show, one notice stands in the middle of the page (the one placement
@@ -532,7 +533,7 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
 
     /// <summary>What every web app's tile says under its name, and its shelf.</summary>
     public const string AppSubtitle = "Web app", AppDetails = "Web app · Opens in Microsoft Edge",
-        AppDescription = "Opens full screen. Press the Guide button, or hold View and Start, to come back.";
+        AppDescription = "Opens full screen. Hold View and Start to come back.";
 
     /// <summary>
     /// The shelf's line in the words of the pad in use (the PS button and Create + Options on a
@@ -540,14 +541,7 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
     /// </summary>
     public static string AppDescriptionFor(Couch.Core.Input.PadFamily family, bool padConnected) => !padConnected
         ? "Opens full screen."
-        : $"Opens full screen. Press the {GuideWord(family)}, or hold {CouchButtonGlyph.WordFor(HintButton.View, family)} and {CouchButtonGlyph.WordFor(HintButton.Menu, family)}, to come back.";
-
-    private static string GuideWord(Couch.Core.Input.PadFamily family) => family switch
-    {
-        Couch.Core.Input.PadFamily.PlayStation => "PS button",
-        Couch.Core.Input.PadFamily.Switch => "Home button",
-        _ => "Guide button",
-    };
+        : $"Opens full screen. Hold {CouchButtonGlyph.WordFor(HintButton.View, family)} and {CouchButtonGlyph.WordFor(HintButton.Menu, family)} to come back.";
 
     /// <summary>A web app: the design system's app tile (its icon or letter on its colour); A opens
     /// it through the Play controller, like a game.</summary>

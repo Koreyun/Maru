@@ -201,7 +201,7 @@ public sealed class MpvOverlayPresenterTests : IDisposable
     });
 
     [Fact]
-    public void The_panel_opens_in_the_top_bands_and_paused_dims_the_whole_picture() => Headless.Run(() =>
+    public void The_menu_opens_in_its_own_bands_and_paused_dims_the_whole_picture() => Headless.Run(() =>
     {
         var vm = Vm();
         Mpv.SetTracks();
@@ -224,7 +224,7 @@ public sealed class MpvOverlayPresenterTests : IDisposable
             vm.Handle(press);
             Assert.Single(Mpv.OverlayCalls.Skip(calls));
             Assert.StartsWith("add 8 ", Mpv.OverlayCalls[^1]);
-            Assert.All(capture.Sizes.Skip(sizes), s => Assert.True(s.W < 3840 * 0.7, $"drew {s.W} x {s.H}"));
+            Assert.All(capture.Sizes.Skip(sizes), s => Assert.True(s.H < 2160 * 0.45, $"drew {s.W} x {s.H}"));
             PastTheFade(p);
             PastTheFade(p);
             Assert.False(p.Running);

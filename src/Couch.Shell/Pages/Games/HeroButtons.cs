@@ -18,21 +18,40 @@ public sealed class HeroButtons
     public const string Play = "Play", Install = SteamTiles.InstallAction, Open = "Open";
 
     private readonly object _playContent = Ui.IconAndText("IconPlay", Play);
+    private readonly CouchButtonGlyph _a = new() { Button = HintButton.A, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
+    private readonly ContentControl _words = new() { Focusable = false, VerticalAlignment = VerticalAlignment.Center };
+    private string? _shown;
     private Action? _main, _details;
 
     public HeroButtons()
     {
-        Main = Ui.Button(_playContent, () => _main?.Invoke());
-        Main.Classes.Add("hero");
+        _words.Content = _playContent;
+        Main = Ui.Button(new StackPanel { Orientation = Orientation.Horizontal, Spacing = T.Space.M, Children = { _words, _a } }, () => _main?.Invoke());
         Details = Ui.Button("Details", () => _details?.Invoke());
         HintText.SetActivate(Details, "Details");
-        More = Ui.Button(new PathIcon { Data = Ui.Icon("IconPlus"), Width = T.Size.IconSize * 0.75, Height = T.Size.IconSize * 0.75 }, () => MorePressed?.Invoke());
-        More.Classes.Add("round");
-        Avalonia.Automation.AutomationProperties.SetName(More, "Options");
-        HintText.SetActivate(More, "Options");
-        Row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = T.Space.M, HorizontalAlignment = HorizontalAlignment.Left, Children = { Main, Details, More } };
-        Row.Classes.Add("hero-buttons");
+        More = Plus(() => MorePressed?.Invoke());
+        Row = RowOf(Main, Details, More);
         View = PageParts.Toolbar(Row);
+    }
+
+    /// <summary>The round "+": the item's options, the same as X.</summary>
+    public static CouchButton Plus(Action press)
+    {
+        var more = Ui.Button(new PathIcon { Data = Ui.Icon("IconPlus"), Width = T.Size.IconSize * 0.75, Height = T.Size.IconSize * 0.75 }, press);
+        more.Classes.Add("round");
+        more.Tag = "Options";
+        Avalonia.Automation.AutomationProperties.SetName(more, "Options");
+        HintText.SetActivate(more, "Options");
+        return more;
+    }
+
+    /// <summary>These buttons on the page's one line of them (a film's own page has its own set).</summary>
+    public static StackPanel RowOf(params CouchButton[] buttons)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = T.Space.M, HorizontalAlignment = HorizontalAlignment.Left };
+        row.Children.AddRange(buttons);
+        row.Classes.Add("hero-buttons");
+        return row;
     }
 
     public CouchButton Main { get; }
@@ -49,16 +68,23 @@ public sealed class HeroButtons
     public event Action? MorePressed;
 
     /// <summary>Points the buttons at another item; a null action leaves its button out.</summary>
-    public void Set(string main, string hint, Action? press, Action? details, bool more = true, bool enabled = true, string second = "Details")
+    /// <param name="icon">The main button's icon, for words of the page's own ("Resume from 1:39").</param>
+    public void Set(string main, string hint, Action? press, Action? details, bool more = true, bool enabled = true, string second = "Details", string? icon = null)
     {
         _main = press;
         _details = details;
-        Main.Content = main switch
+        if (_shown != main + icon)
         {
-            Play => _playContent,
-            Install => Ui.IconAndText("IconDownload", Install),
-            _ => main,
-        };
+            _shown = main + icon;
+            _words.Content = main switch
+            {
+                _ when icon is not null => Ui.IconAndText(icon, main),
+                Play => _playContent,
+                Install => Ui.IconAndText("IconDownload", Install),
+                _ => main,
+            };
+            Avalonia.Automation.AutomationProperties.SetName(Main, main);
+        }
         HintText.SetActivate(Main, hint);
         Main.IsEnabled = enabled;
         Main.IsVisible = press is not null;
@@ -66,5 +92,27 @@ public sealed class HeroButtons
         Details.Content = second;
         HintText.SetActivate(Details, second);
         More.IsVisible = more;
+        MarkA();
     }
+
+    private Control? _focused;
+
+    /// <summary>Whether A on this cover does what the main button does, where the hints' words cannot tell (every episode says Play).</summary>
+    public Func<Control, bool>? SameAs { get; init; }
+
+    /// <summary>
+    /// While a cover has focus and A on it does what the main button does, the button carries the A:
+    /// white is only ever what has focus, and this says which of the buttons A is. Not without a pad.
+    /// </summary>
+    public void Follow(Control page) => page.AddHandler(Avalonia.Input.InputElement.GotFocusEvent, (_, e) =>
+    {
+        _focused = e.Source as Control;
+        MarkA();
+    }, Avalonia.Interactivity.RoutingStrategies.Bubble);
+
+    /// <summary>The A on the main button is showing (tests).</summary>
+    public bool MarksA => _a.IsVisible;
+
+    private void MarkA() => _a.IsVisible = CouchHintBar.HintsShown && Main.IsVisible && Main.IsEnabled && _focused is CouchTile tile
+        && HintText.GetActivate(tile) is { Length: > 0 } does && does == HintText.GetActivate(Main) && SameAs?.Invoke(tile) != false;
 }

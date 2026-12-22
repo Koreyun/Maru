@@ -14,7 +14,7 @@ namespace Couch.Shell.Design.Controls;
 /// </summary>
 public sealed class NowPlayingStand : Panel
 {
-    private readonly Border _lamp;
+    private readonly FloorLight _lamp;
     private readonly Image _art = new() { Stretch = Stretch.UniformToFill };
     // The last album, under the new one while it fades in.
     private readonly Image _was = new() { Stretch = Stretch.UniformToFill };
@@ -37,8 +37,13 @@ public sealed class NowPlayingStand : Panel
         ClipToBounds = false;
         Width = T.Floor.MusicArt;
         Height = T.Floor.MusicArt;
-        _lamp = Glow("FloorLamp", T.Floor.LampReach, T.Floor.LampHeight, T.Floor.LampHeight * T.Floor.LampCentre);
-        _lamp.Opacity = T.Floor.LampAway;
+        _lamp = new FloorLight(T.Floor.MusicArt, T.Floor.MusicArt)
+        {
+            Opacity = T.Floor.LampAway,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(-T.Floor.LampReach / 2, 0, -T.Floor.LampReach / 2, -T.Floor.LampHeight),
+        };
         _note = new PathIcon { Width = T.Size.IconSize * 2, Height = T.Size.IconSize * 2 };
         _note.Bind(PathIcon.DataProperty, _note.GetResourceObservable("IconMusic"));
         _note.Bind(Avalonia.Controls.Primitives.TemplatedControl.ForegroundProperty, _note.GetResourceObservable("TextTertiary"));

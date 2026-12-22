@@ -37,7 +37,7 @@ public sealed class EdgeBumpTests
         "button" => new CouchButton { Content = "Play" },
         "chip" => new CouchChip { Content = "Season 1" },
         "row" => new CouchListRow { Title = "Sound" },
-        _ => new CouchEpisodeRow { Title = "1 · Arrival", Width = T.Size.EpisodeRowMaxWidth },
+        _ => new CouchListRow { Title = "1 · Arrival", Width = T.Size.RowMaxWidth },
     };
 
     [Theory, MemberData(nameof(Controls))]

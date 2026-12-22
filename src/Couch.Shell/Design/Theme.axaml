@@ -226,7 +226,7 @@
   <!-- The main action (Play) is a button like every other: only focus fills a control (one
        focus, always). The accent marks it quietly, on its icon; on the paper fill the icon is ink
        like its word (wood on paper is only 2.4:1). -->
-  <Style Selector="c|CouchButton.primary:not(.hero):not(:focus-visible):not(.focus-preview) PathIcon">
+  <Style Selector="c|CouchButton.primary:not(:focus-visible):not(.focus-preview) PathIcon">
     <Setter Property="Foreground" Value="{DynamicResource Accent}" />
   </Style>
 </Styles>

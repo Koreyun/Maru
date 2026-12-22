@@ -10,7 +10,7 @@ namespace Couch.Tests.Library;
 /// <summary>
 /// The collections Maru makes by itself (FEATURE-RESEARCH item 23): Couch co-op from the Steam
 /// store's categories (kept in game_info), Short games, Recently played, Not played yet; and the
-/// Watch space's Under 2 hours, Film series and By decade. Each row needs three titles.
+/// Films' filters Under 2 hours, Film series and the decades. Each row in Games needs three titles.
 /// </summary>
 public sealed class SmartCollectionsTests : IDisposable
 {
@@ -180,36 +180,30 @@ public sealed class SmartCollectionsTests : IDisposable
         new(title, Now, year, null, watched, []) { Minutes = minutes, Started = started, SeriesId = series, SeriesName = series is null ? null : "Series " + series };
 
     [Fact]
-    public void Under_two_hours_is_unwatched_films_that_run_under_120_minutes_shortest_first()
+    public void Under_two_hours_is_unwatched_films_that_run_under_120_minutes()
     {
         var films = new[] { F("Long", 2001, 150), F("Short", 2002, 95), F("Watched", 2003, 80, watched: true), F("Started", 2004, 90, started: true),
             F("Unknown", 2005, null), F("Just under", 2006, 119), F("Exactly two hours", 2007, 120) };
-        Assert.Equal(["Short", "Just under"], WatchCollections.UnderTwoHours(films, f => f).Select(f => f.Title));
         var view = new MediaView(MediaSortOrder.Name, new MediaFilter { UnderTwoHours = true });
         Assert.Equal(["Just under", "Short"], MediaBrowse.Apply(films, view, f => f).Select(f => f.Title));
         Assert.True(MediaView.Decode(view.Encode()).Filter.UnderTwoHours);
     }
 
     [Fact]
-    public void Film_series_need_three_films_here_and_come_in_release_order()
+    public void Film_series_is_every_film_in_any_series()
     {
         var films = new[] { F("Alien 3", 1992, 1, series: 8091), F("Alien", 1979, 1, series: 8091), F("Aliens", 1986, 1, series: 8091), F("Heat", 1995, 1),
             F("Before Sunrise", 1995, 1, series: 1), F("Before Sunset", 2004, 1, series: 1) };
-        var series = WatchCollections.Series(films, f => f);
-        var only = Assert.Single(series);
-        Assert.Equal("Series 8091", only.Name);
-        Assert.Equal(["Alien", "Aliens", "Alien 3"], only.Films.Select(f => f.Title));
         var view = new MediaView(MediaSortOrder.Name, new MediaFilter { SeriesOnly = true });
-        Assert.Equal(5, MediaBrowse.Apply(films, view, f => f).Count); // the filter: any series
+        Assert.Equal(5, MediaBrowse.Apply(films, view, f => f).Count);
     }
 
     [Fact]
-    public void By_decade_rows_need_three_films_and_go_newest_first()
+    public void The_decades_go_newest_first()
     {
         var films = new[] { F("A", 1981, 1), F("B", 1985, 1), F("C", 1989, 1), F("D", 1990, 1), F("E", 2021, 1), F("F", 2024, 1), F("G", 2020, 1), F("H", null, 1) };
         var decades = WatchCollections.Decades(films, f => f);
-        Assert.Equal([2020, 1980], decades.Select(d => d.Decade));
-        Assert.Equal("From the 1980s", WatchCollections.DecadeRow(1980));
+        Assert.Equal([2020, 1990, 1980], decades);
         Assert.Equal("1980s", WatchCollections.DecadeName(1980));
         Assert.Equal(1990, WatchCollections.Decade(1999));
         var view = new MediaView(MediaSortOrder.Name, new MediaFilter { Decade = 1980 });

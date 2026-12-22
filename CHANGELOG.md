@@ -1,5 +1,24 @@
 # Changes
 
+## 1.0.3: a new look, and films and shows a few presses away
+
+- **Every screen is redesigned.** Covers stand on a lit floor, white marks only what you have
+  selected, and Home shows one shelf at a time so the picture behind it has room.
+- **Watch has three places** in a line at the top: **Up next**, **Films** and **Shows**. Up next is
+  what you are watching, your watchlist, what was added lately and new episodes. Films and Shows
+  open the whole list straight away.
+- **Sort and filter at the top of the list**: genre and unwatched, and for films also under 2 hours,
+  decade and film series. Combine them as you like; Maru remembers your choice for each list.
+- **Settings is a quiet list**, with the explanation of the selected line under it.
+- **Search** has larger letters as you type and its filters beside the keyboard.
+- **The player's menu** is a row of cards above the progress bar.
+- Plainer words in the user guide and in Maru itself.
+
+Already have Maru? Choose Check for updates. Your settings stay as they are.
+
+The installer is not signed yet, so Windows may say "Windows protected your PC": choose
+**More info**, then **Run anyway**.
+
 ## 1.0.2: fixes and clearer words
 
 - **Maru says exactly when it switches.** Switch the controller on to go to the TV. Choose Exit to

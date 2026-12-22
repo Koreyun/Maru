@@ -118,6 +118,7 @@ public sealed partial class DesignResources : ResourceDictionary
         this["ButtonHeight"] = T.Size.ButtonHeight;
         this["ButtonMinWidth"] = T.Size.ButtonMinWidth;
         this["RowHeight"] = T.Size.RowHeight;
+        this["QuietRowHeight"] = T.Size.QuietRowHeight;
         this["MenuRowHeight"] = T.Size.MenuRowHeight;
         this["RowMaxWidth"] = T.Size.RowMaxWidth;
         this["TileWidth"] = T.Size.TileWidth;
@@ -178,10 +179,6 @@ public sealed partial class DesignResources : ResourceDictionary
         this["RadiusProgress"] = new CornerRadius(T.Size.ProgressHeight / 2);
         this["PosterWidth"] = T.Size.PosterWidth;
         this["PosterHeight"] = T.Size.PosterHeight;
-        this["EpisodeThumbWidth"] = T.Size.EpisodeThumbWidth;
-        this["EpisodeThumbHeight"] = T.Size.EpisodeThumbHeight;
-        this["EpisodeRowHeight"] = T.Size.EpisodeRowHeight;
-        this["EpisodeRowMaxWidth"] = T.Size.EpisodeRowMaxWidth;
         this["BadgeSize"] = T.Size.BadgeSize;
         this["BadgeIconSize"] = T.Size.BadgeSize - 2 * T.Space.Xs;
         this["RadiusBadge"] = new CornerRadius(T.Size.BadgeSize / 2);
@@ -190,7 +187,6 @@ public sealed partial class DesignResources : ResourceDictionary
         this["UpNextWidth"] = T.Size.UpNextWidth;
         this["NoticeIconSize"] = T.Size.IconSize * 2;
         this["NoticeMedallionSize"] = T.Size.NoticeMedallion;
-        this["PaddingEpisodeRow"] = new Thickness(T.Space.M);
         this["InsetTileProgress"] = new Thickness(T.Space.M, 0, T.Space.M, T.Space.M);
         this["InsetBadge"] = new Thickness(T.Space.S);
         this["InsetThumbEnd"] = new Thickness(0, 0, T.Space.L, 0);
@@ -234,9 +230,13 @@ public sealed partial class DesignResources : ResourceDictionary
         this["RowTitleMaxLines"] = look.TextSize == Couch.Core.Design.TextSize.Larger ? T.Type.RowTitleMaxLinesAtLarger : 1;
         // At Larger text a row grows for a title on two lines; never below RowHeight (its MinHeight).
         this["RowFixedHeight"] = look.TextSize == Couch.Core.Design.TextSize.Larger ? double.NaN : T.Size.RowHeight;
+        this["QuietRowFixedHeight"] = look.TextSize == Couch.Core.Design.TextSize.Larger ? double.NaN : T.Size.QuietRowHeight;
         this["MenuRowFixedHeight"] = look.TextSize == Couch.Core.Design.TextSize.Larger ? double.NaN : T.Size.MenuRowHeight;
         // The shelf's name sits in the logo's fixed box (ShelfLogoHeight): as many Headline lines as fit, at most two.
         this["ShelfTitleMaxLines"] = look.Lines(2, T.Size.ShelfLogoHeight, T.Type.Headline);
+        this["TypedHeight"] = System.Math.Ceiling(look.Step(T.Type.Display).Size * T.Floor.TypedLine);
+        this["TypedCaretWidth"] = T.Floor.TypedCaretWidth;
+        this["TypedCaretHeight"] = look.Step(T.Type.Display).Size * T.Floor.TypedCaret;
         this["CaretHeight"] = look.Step(T.Type.Subtitle).LineHeight;
         // An inline slider row's title and value columns (the speakers), wide enough for "Right
         // surround" and "+10 dB" at body size, grown with the text so the bars still line up.
@@ -305,7 +305,6 @@ public sealed partial class DesignResources : ResourceDictionary
         // The track a progress bar fills: white at the disabled-text level, so it reads on art and on glass.
         Solid("ProgressTrack", ToColor(palette.TextDisabled));
         // A chosen chip (a filter that is on) while focus is elsewhere: a lighter neutral, never the accent.
-        Solid("SelectedFill", ToColor(T.Colors.TextDisabled));
         // A focused tile's ring, and the dim over every other tile while one has focus (T.Focus).
         // Maru's wood (MaruLook.Wood): the mark under the tab you are on, and any other quiet touch of the brand.
         Solid("WoodBrush", ToColor(Couch.Core.Design.MaruLook.Wood));

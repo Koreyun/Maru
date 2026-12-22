@@ -13,6 +13,9 @@ public static class MaruLook
     /// <summary>The wood of the floor: the Maru accent's colour, a warm honey brown.</summary>
     public static DesignColor Wood => DesignTokens.Accents.Maru.Color;
 
+    /// <summary>Lamplight on the floor right under what has focus, and the line of the floor where it is brightest.</summary>
+    public static readonly DesignColor Lamp = DesignColor.Parse("#ECAA68"), LampLine = DesignColor.Parse("#FFCE96");
+
     /// <summary>The same wood, deep and quiet: the faint warm material the board lines are drawn with.</summary>
     public static readonly DesignColor WoodDeep = DesignColor.Parse("#5A3A22");
 

@@ -95,6 +95,9 @@ public sealed class ConsistencyTests
             "small", // a pill in a line of a list, a view chip's height and type (Floor.axaml, Find)
             "shelf-name", // a floor shelf's name over its covers (Floor.axaml)
             "progress", // a cover with a bar for how far it got (Floor.axaml)
+            "view", "name", // a chip that filters or picks a view, and one in a line of names (Floor.axaml)
+            "held", "chosen", // the player's cards: a value being changed, the choice in use (Controls.axaml, PlayerCard)
+            "typed", // the text field as large words on the page, with no box (Floor.axaml, Search)
             "numeric"]; // tabular figures for numbers that count in place (Theme.axaml)
         var found = new List<string>();
         foreach (var (path, lines) in ScreenSources())

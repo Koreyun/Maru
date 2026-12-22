@@ -7,13 +7,12 @@ using Couch.Media.Playback;
 
 namespace Couch.Shell.Pages.Media;
 
-public enum MediaTileKind { Film, Show, Episode, AllFilms, AllShows, Plex }
+public enum MediaTileKind { Film, Show, Episode, Plex }
 
 /// <summary>Where activating something on a media page leads.</summary>
 public abstract record MediaTarget;
 public sealed record OpenFilm(long FilmId) : MediaTarget;
 public sealed record OpenShow(long ShowId) : MediaTarget;
-public sealed record OpenGrid(MediaGridKind Kind) : MediaTarget;
 public sealed record Play(PlayRequest Request) : MediaTarget;
 /// <summary>A Plex server's films and shows (its machine id), or Plex's sign-in when null (Pages/Plex).</summary>
 public sealed record OpenPlex(string? MachineId) : MediaTarget;
@@ -176,9 +175,11 @@ public static class MediaTiles
     /// <summary>Genres in a details line; more would crowd it.</summary>
     public const int MaxGenres = 2;
 
-    public static string ShowDetails(ShowItem s)
+    /// <param name="kind">Starts with "Show", where films stand beside it.</param>
+    public static string ShowDetails(ShowItem s, bool kind = true)
     {
-        var parts = new List<string> { "Show" };
+        var parts = new List<string>();
+        if (kind) parts.Add("Show");
         if (s.Year is { } y) parts.Add(y.ToString(CultureInfo.InvariantCulture));
         parts.AddRange(s.Genres.Take(MaxGenres));
         parts.Add(ShowSubtitle(s));
@@ -195,14 +196,11 @@ public static class MediaTiles
 /// </summary>
 public static class WatchRows
 {
-    /// <summary>Most tiles in a Watch row; "All films" / "All shows" lead to the full grid.</summary>
+    /// <summary>Most tiles in a Watch row (Films and Shows have them all).</summary>
     public const int RowLimit = 20;
 
-    /// <summary>A show's episode file this new, not yet watched, puts the show in "Shows with new episodes".</summary>
+    /// <summary>A show's episode file this new, not yet watched, puts the show in "New episodes".</summary>
     public static readonly TimeSpan NewEpisodeWindow = TimeSpan.FromDays(30);
-
-    /// <summary>At most this many genre rows (the grids' Genre filter has them all); a genre needs two titles.</summary>
-    public const int MaxGenreRows = 3, GenreRowMinimum = 2;
 
     /// <summary>
     /// Your watchlist, newest first: the films and shows on it that this
@@ -285,33 +283,22 @@ public static class WatchRows
             .Take(RowLimit)
             .Select(x => x.Tile)];
 
-    /// <summary>Films never started, newest first.</summary>
-    public static IReadOnlyList<FilmItem> UnwatchedFilms(IReadOnlyList<FilmItem> films) =>
-        [.. films.Where(f => !f.State.Watched && f.State.ResumeSeconds is null && !f.AtLaterPart).OrderByDescending(f => f.LastAddedUtc).ThenBy(f => f.Title, StringComparer.OrdinalIgnoreCase)];
-
     /// <summary>Shows you have started that have an unwatched episode file added in the last <see cref="NewEpisodeWindow"/>, newest first.</summary>
     public static IReadOnlyList<ShowItem> WithNewEpisodes(IReadOnlyList<ShowItem> shows, DateTime nowUtc) =>
         [.. shows.Where(s => s.Episodes.Any(e => e.State.Watched)
                 && s.Episodes.Any(e => e.FileId is not null && !e.State.Watched && e.FileAddedUtc is { } added && nowUtc - added <= NewEpisodeWindow))
             .OrderByDescending(s => s.LastAddedUtc)];
 
-    /// <summary>
-    /// TMDB's film collections (Film series) with at least <see cref="Couch.Media.Browse.WatchCollections.MinimumTitles"/>
-    /// films here ("Alien Collection"), A to Z; the films in release order.
-    /// </summary>
-    public static IReadOnlyList<(string Name, IReadOnlyList<FilmItem> Films)> Collections(IReadOnlyList<FilmItem> films) =>
-        Couch.Media.Browse.WatchCollections.Series(films, MediaTiles.Facts);
 }
 
 /// <summary>
-/// The Watch space (films and shows), poster-led: Continue watching (wide, as it plays on),
-/// Recently added, Unwatched films, Shows with new episodes, TMDB's film collections, the
-/// biggest genres, then Films and Shows (each ending with its full grid). Rows are built once
+/// Watch's Up next, four shelves at most: Continue watching, Your watchlist, Recently added and New
+/// episodes. Everything else is in Films and Shows, by sort and filter (MediaGridViewModel). Built once
 /// per <see cref="Load"/>; the page calls it again when a scan changes the library.
 /// </summary>
 public sealed class MediaHomeViewModel(IMediaLibrary library, PlaybackRules rules, Func<DateTime>? utcNow = null)
 {
-    /// <summary>Most tiles in a row on the home page; "All films" / "All shows" lead to the full grid.</summary>
+    /// <summary>Most tiles on a shelf.</summary>
     public const int RowLimit = WatchRows.RowLimit;
 
     public IReadOnlyList<MediaSection> Sections { get; private set; } = [];
@@ -337,7 +324,7 @@ public sealed class MediaHomeViewModel(IMediaLibrary library, PlaybackRules rule
             Design.Controls.NoticeKind.Info, Host.EmptyAction.OpenSettings),
         MediaHomeState.FoldersWaiting => new("Your folders are saved", $"{Couch.Core.Brand.AppName} reads them the next time it opens. Choose Exit to desktop, then start it again.",
             Design.Controls.NoticeKind.Info),
-        MediaHomeState.Scanning => new("Looking for films and shows", "Reading your media folders. Nothing is changed.",
+        MediaHomeState.Scanning => new("Looking for films and shows", "Reading your media folders.",
             Design.Controls.NoticeKind.Busy),
         MediaHomeState.Failed => new("Your films could not be read", "Check that the folders are connected and the PC has free space. Your files are as they were.",
             Design.Controls.NoticeKind.Error, Host.EmptyAction.TryAgain),
@@ -355,46 +342,11 @@ public sealed class MediaHomeViewModel(IMediaLibrary library, PlaybackRules rule
         }
         DateTime now = (utcNow ?? (() => DateTime.UtcNow))();
 
-        // Up next leads in feature cards (visual upgrade 5): its own shape, so the row to start with reads at a glance.
         Add("Continue watching", SectionLook.Feature, WatchRows.ContinueWatching(films, shows, rules));
         Add("Your watchlist", SectionLook.Poster, WatchRows.Watchlist(library.Watchlist(), films, shows));
         Add("Recently added", SectionLook.Poster, WatchRows.RecentlyAdded(films, shows));
-        var unwatched = WatchRows.UnwatchedFilms(films);
-        // A row that would repeat Films exactly (nothing watched yet) is left out.
-        if (unwatched.Count < films.Count) Add("Unwatched films", SectionLook.Poster, [.. unwatched.Take(RowLimit).Select(MediaTiles.Film)]);
-        Add("Shows with new episodes", SectionLook.Poster, [.. WatchRows.WithNewEpisodes(shows, now).Take(RowLimit).Select(MediaTiles.Show)]);
-        // The Watch space's own collections, each with at least
-        // WatchCollections.MinimumTitles films: Under 2 hours, every TMDB film series, the decades.
-        var shortFilms = Couch.Media.Browse.WatchCollections.UnderTwoHours(films, MediaTiles.Facts);
-        if (shortFilms.Count >= Couch.Media.Browse.WatchCollections.MinimumTitles)
-            Add(Couch.Media.Browse.WatchCollections.UnderTwoHoursName, SectionLook.Poster, [.. shortFilms.Take(RowLimit).Select(MediaTiles.Film)]);
-        foreach (var (name, members) in WatchRows.Collections(films))
-            Add(name, SectionLook.Poster, [.. members.Take(RowLimit).Select(MediaTiles.Film)]);
-        foreach (var (decade, members) in Couch.Media.Browse.WatchCollections.Decades(films, MediaTiles.Facts).Take(Couch.Media.Browse.WatchCollections.MaxDecadeRows))
-            Add(Couch.Media.Browse.WatchCollections.DecadeRow(decade), SectionLook.Poster, [.. members.Take(RowLimit).Select(MediaTiles.Film)]);
-        var genres = Couch.Media.Browse.MediaBrowse.Genres(films.Select(f => (Film: (FilmItem?)f, Show: (ShowItem?)null))
-            .Concat(shows.Select(s => (Film: (FilmItem?)null, Show: (ShowItem?)s))), x => x.Film is { } f ? MediaTiles.Facts(f) : MediaTiles.Facts(x.Show!));
-        foreach (var genre in genres.Take(WatchRows.MaxGenreRows))
-        {
-            var tiles = films.Where(f => f.Genres.Contains(genre, StringComparer.OrdinalIgnoreCase)).Select(f => (f.Title, Tile: MediaTiles.Film(f)))
-                .Concat(shows.Where(s => s.Genres.Contains(genre, StringComparer.OrdinalIgnoreCase)).Select(s => (s.Title, Tile: MediaTiles.Show(s))))
-                .OrderBy(x => x.Title, StringComparer.OrdinalIgnoreCase).Select(x => x.Tile).Take(RowLimit).ToList();
-            if (tiles.Count >= WatchRows.GenreRowMinimum) Add(genre, SectionLook.Poster, tiles);
-        }
-        if (films.Count > 0)
-            sections.Add(new("Films", SectionLook.Poster, Limited(films.Select(MediaTiles.Film), films.Count, MediaTileKind.AllFilms, "All films", MediaGridKind.Films)));
-        if (shows.Count > 0)
-            sections.Add(new("Shows", SectionLook.Poster, Limited(shows.Select(MediaTiles.Show), shows.Count, MediaTileKind.AllShows, "All shows", MediaGridKind.Shows)));
-
+        Add("New episodes", SectionLook.Poster, [.. WatchRows.WithNewEpisodes(shows, now).Take(RowLimit).Select(MediaTiles.Show)]);
         return sections;
-    }
-
-    private static List<MediaTileItem> Limited(IEnumerable<MediaTileItem> tiles, int count, MediaTileKind allKind, string allTitle, MediaGridKind grid)
-    {
-        var list = tiles.Take(RowLimit).ToList();
-        // The full grid is always one press away, also when everything fits in the row.
-        list.Add(new MediaTileItem(allKind, 0, allTitle, count == 1 ? "1 title" : $"{count} titles", null, null, false) { Target = new OpenGrid(grid) });
-        return list;
     }
 }
 
@@ -413,9 +365,22 @@ public sealed class MediaGridViewModel(IMediaLibrary library, MediaGridKind kind
     /// <summary>The name views.json keeps this grid's choice under.</summary>
     public string MemoryKey => Kind == MediaGridKind.Films ? Couch.Media.Browse.MediaView.FilmsKey : Couch.Media.Browse.MediaView.ShowsKey;
 
-    public string Title => Kind == MediaGridKind.Films ? "Films" : "Shows";
+    public string Title => Kind == MediaGridKind.Films ? WatchPage.FilmsName : WatchPage.ShowsName;
 
     public IReadOnlyList<MediaTileItem> Tiles { get; private set; } = [];
+
+    private IReadOnlyList<string?> _marks = [];
+
+    /// <summary>What a row of the grid holds: "A to C" by name, "2024 to 2019" by year, "8.7 to 7.9" by rating; any other order says nothing over its rows.</summary>
+    public string? RangeOf(int first, int last) => last < _marks.Count ? Couch.Core.Browse.RowRange.Of(_marks[first], _marks[last]) : null;
+
+    private string? Mark(Couch.Media.Browse.MediaFacts facts) => View.Sort switch
+    {
+        Couch.Media.Browse.MediaSortOrder.Name => Couch.Core.Browse.RowRange.Initial(facts.Title),
+        Couch.Media.Browse.MediaSortOrder.Year => facts.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        Couch.Media.Browse.MediaSortOrder.Rating => facts.Rating?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
+        _ => null,
+    };
 
     /// <summary>The genres the Genre sheet offers (from what is in the library).</summary>
     public IReadOnlyList<string> Genres { get; private set; } = [];
@@ -423,19 +388,16 @@ public sealed class MediaGridViewModel(IMediaLibrary library, MediaGridKind kind
     /// <summary>Anything at all in the library (so the chips stay while a filter finds nothing).</summary>
     public bool HasAny { get; private set; }
 
-    /// <summary>The decades among the films, newest first (the Collection chip's choices; any number of films).</summary>
+    /// <summary>The decades among the films, newest first (the decade chip's choices).</summary>
     public IReadOnlyList<int> Decades { get; private set; } = [];
 
-    public const string AllCollections = "All collections";
+    /// <summary>The decade chip with none chosen.</summary>
+    public const string AnyDecade = "Any decade";
 
-    /// <summary>The Collection chip's words: the one chosen (Under 2 hours, Film series, a decade), else All collections.</summary>
-    public string CollectionLabel => View.Filter switch
-    {
-        { UnderTwoHours: true } => Couch.Media.Browse.WatchCollections.UnderTwoHoursName,
-        { SeriesOnly: true } => Couch.Media.Browse.WatchCollections.SeriesName,
-        { Decade: { } d } => Couch.Media.Browse.WatchCollections.DecadeName(d),
-        _ => AllCollections,
-    };
+    /// <summary>There is a film not watched yet that runs under 2 hours, and one in a series: a chip that could only find nothing is not offered.</summary>
+    public bool HasShort { get; private set; }
+
+    public bool HasSeries { get; private set; }
 
     public static readonly IReadOnlyList<Couch.Media.Browse.MediaSortOrder> SortOrders =
         [Couch.Media.Browse.MediaSortOrder.Name, Couch.Media.Browse.MediaSortOrder.RecentlyAdded, Couch.Media.Browse.MediaSortOrder.Year, Couch.Media.Browse.MediaSortOrder.Rating];
@@ -459,11 +421,11 @@ public sealed class MediaGridViewModel(IMediaLibrary library, MediaGridKind kind
         Couch.Media.Browse.MediaSortOrder.RecentlyWatched => "Recently watched",
         Couch.Media.Browse.MediaSortOrder.Length => "Shortest first",
         Couch.Media.Browse.MediaSortOrder.Year => "Year",
-        Couch.Media.Browse.MediaSortOrder.Rating => "Rating",
+        Couch.Media.Browse.MediaSortOrder.Rating => "Highest rated",
         _ => "A to Z",
     };
 
-    /// <summary>Under the title: "1 film", "12 shows".</summary>
+    /// <summary>What a filter leaves: "1 film", "12 shows".</summary>
     public string CountText => Tiles.Count == 1 ? "1 " + Title.ToLowerInvariant().TrimEnd('s')
         : $"{Tiles.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} {Title.ToLowerInvariant()}";
 
@@ -480,15 +442,21 @@ public sealed class MediaGridViewModel(IMediaLibrary library, MediaGridKind kind
             var films = library.Films();
             HasAny = films.Count > 0;
             Genres = Couch.Media.Browse.MediaBrowse.Genres(films, MediaTiles.Facts);
-            Decades = [.. Couch.Media.Browse.WatchCollections.Decades(films, MediaTiles.Facts, minimum: 1).Select(d => d.Decade)];
-            Tiles = [.. Couch.Media.Browse.MediaBrowse.Apply(films, View, MediaTiles.Facts).Select(MediaTiles.Film)];
+            HasShort = films.Any(f => Couch.Media.Browse.WatchCollections.IsUnderTwoHours(MediaTiles.Facts(f)));
+            HasSeries = films.Any(f => MediaTiles.Facts(f).SeriesId is not null);
+            Decades = [.. Couch.Media.Browse.WatchCollections.Decades(films, MediaTiles.Facts)];
+            var shown = Couch.Media.Browse.MediaBrowse.Apply(films, View, MediaTiles.Facts).ToList();
+            _marks = [.. shown.Select(f => Mark(MediaTiles.Facts(f)))];
+            Tiles = [.. shown.Select(MediaTiles.Film)];
         }
         else
         {
             var shows = library.Shows();
             HasAny = shows.Count > 0;
             Genres = Couch.Media.Browse.MediaBrowse.Genres(shows, MediaTiles.Facts);
-            Tiles = [.. Couch.Media.Browse.MediaBrowse.Apply(shows, View, MediaTiles.Facts).Select(MediaTiles.Show)];
+            var shown = Couch.Media.Browse.MediaBrowse.Apply(shows, View, MediaTiles.Facts).ToList();
+            _marks = [.. shown.Select(s => Mark(MediaTiles.Facts(s)))];
+            Tiles = [.. shown.Select(MediaTiles.Show)];
         }
     }
 }
@@ -508,7 +476,11 @@ public sealed class FilmDetailsViewModel(IMediaLibrary library, long filmId, Pla
     public string Title => Film?.Title ?? "";
     public string? Poster => Film?.Poster;
     public string? Backdrop => Film?.Fanart ?? Film?.Poster;
-    public string Details => Film is null ? "" : MediaTiles.FilmDetails(Film);
+    /// <summary>"2017 · Science Fiction, Drama": the rest is on the floor (<see cref="Facts"/>).</summary>
+    public string Details => Film is not { } f ? "" : string.Join(" · ", new[]
+    {
+        f.Year?.ToString(CultureInfo.InvariantCulture), string.Join(", ", f.Genres.Take(MediaTiles.MaxGenres)), f.IsWatched ? "Watched" : null,
+    }.Where(p => !string.IsNullOrEmpty(p)));
     /// <summary>The certification's badge ("12A"), or null until matched online.</summary>
     public string? Rating => Film?.Extras.Certification?.Badge;
     /// <summary>"4K", "Dolby Vision", "Dolby Atmos": the best its files' names say (visual upgrade 6).</summary>
@@ -524,8 +496,25 @@ public sealed class FilmDetailsViewModel(IMediaLibrary library, long filmId, Pla
     public double? Progress => Film is null ? null : MediaText.Progress(Film.State);
     public bool IsWatched => Film is { State.Watched: true, State.ResumeSeconds: null };
 
+    /// <summary>What stands on the floor: how much is left (or how long it is), its score, and what its files' names say of the picture and sound.</summary>
+    public IReadOnlyList<(string Label, string Value)> Facts
+    {
+        get
+        {
+            if (Film is not { } f) return [];
+            var facts = new List<(string, string)>();
+            if (f.State is { ResumeSeconds: { } r, DurationSeconds: { } d } && d > r) facts.Add(("Left to watch", MediaText.Length(TimeSpan.FromSeconds(d - r))));
+            else if (f.Length is { } length) facts.Add(("Length", MediaText.Length(length)));
+            if (f.Extras.Rating is { } score) facts.Add(("IMDb", score.ToString("0.0", CultureInfo.InvariantCulture)));
+            var picture = Quality.Where(q => !Couch.Media.Versions.QualityBadges.IsSound(q)).ToList();
+            if (picture.Count > 0) facts.Add(("Picture", string.Join(", ", picture)));
+            if (Quality.FirstOrDefault(Couch.Media.Versions.QualityBadges.IsSound) is { } sound) facts.Add(("Sound", sound));
+            return facts;
+        }
+    }
+
     /// <summary>
-    /// "Ends at 10:42 PM" (setting ShowEndTime): when the film would end if A were pressed now,
+    /// The time for "Ends at" (setting ShowEndTime), "10:42 PM": when the film would end if A were pressed now,
     /// from where Resume starts (a started film) or from the start, by its length once played,
     /// else TMDB's runtime; null when its length is not known. The end credits do not count when
     /// where they start is known (<see cref="CreditsStart"/>).
@@ -535,7 +524,7 @@ public sealed class FilmDetailsViewModel(IMediaLibrary library, long filmId, Pla
         // In a later part, how much of the whole film is left is not known.
         if (Film is null || Film.Length is not { } l || Film.Part > 0) return null;
         var from = rules.ResumeAt(Film.State) ?? TimeSpan.Zero;
-        return Couch.Core.Support.ClockWords.EndsAtLine(localNow, Couch.Core.Support.ClockWords.LeftToWatch(l, from, CreditsStart));
+        return Couch.Core.Support.ClockWords.EndsAtTime(localNow, Couch.Core.Support.ClockWords.LeftToWatch(l, from, CreditsStart));
     }
 
     /// <summary>Where the end credits start, once the film's server has said (Plex); null: not known.</summary>
@@ -661,7 +650,10 @@ public sealed class ShowViewModel(IMediaLibrary library, long showId, PlaybackRu
     public string Title => Show?.Title ?? "";
     public string? Poster => SelectedSeason?.Poster ?? Show?.Poster;
     public string? Backdrop => Show?.Fanart ?? Show?.Poster;
-    public string Details => Show is null ? "" : MediaTiles.ShowDetails(Show);
+    /// <summary>The certification's badge, or null until matched online.</summary>
+    public string? Rating => Show?.Extras.Certification?.Badge;
+    /// <summary>"2022 · Drama · 2 seasons · 12 episodes · IMDb 8.1".</summary>
+    public string Details => Show is null ? "" : MediaTiles.ShowDetails(Show, kind: false);
     public string? Overview => Show?.Overview;
 
     public IReadOnlyList<SeasonItem> Seasons => Show?.Seasons ?? [];
@@ -712,6 +704,21 @@ public sealed class ShowViewModel(IMediaLibrary library, long showId, PlaybackRu
         SelectSeason(season?.Number ?? -1);
     }
 
+    /// <summary>The episode <see cref="UpNext"/> plays.</summary>
+    public EpisodeItem? Next => UpNext?.Target is Play { Request.FileId: var file } ? Show?.Episodes.FirstOrDefault(e => e.FileId == file) : null;
+
+    /// <summary>The page's main button: "Resume episode 2" while its season is on show, else "Resume season 1, episode 2"; null with nothing to play.</summary>
+    public string? NextLabel
+    {
+        get
+        {
+            if (Next is not { } e || UpNext?.Target is not Play { Request: var request }) return null;
+            string verb = request.StartAt is null ? "Play" : "Resume";
+            return e.Season == SelectedSeason?.Number ? $"{verb} episode {e.Number}"
+                : e.Season == 0 ? $"{verb} special {e.Number}" : $"{verb} season {e.Season}, episode {e.Number}";
+        }
+    }
+
     public void SelectSeason(int number)
     {
         SelectedSeason = Show?.Seasons.FirstOrDefault(s => s.Number == number);
@@ -746,8 +753,6 @@ public sealed class ShowViewModel(IMediaLibrary library, long showId, PlaybackRu
         row.Target is Play { Request.StartAt: not null } && Show is { } show
             ? new("Play from start", "IconRestart", false, new Play(PlayRequest.ForEpisode(show, row.Episode, null)))
             : null;
-
-    /// <summary>The hint under the episodes.</summary>
 
     private EpisodeRowItem Row(EpisodeItem e)
     {

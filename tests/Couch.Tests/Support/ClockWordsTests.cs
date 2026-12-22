@@ -12,7 +12,7 @@ public class ClockWordsTests
     [Fact]
     public void A_film_with_an_hour_and_twelve_left_ends_at_twenty_to_eleven()
     {
-        Assert.Equal("Ends at 10:42 PM", ClockWords.EndsAtLine(Evening, TimeSpan.FromMinutes(72), 1, Us));
+        Assert.Equal("10:42 PM", ClockWords.EndsAtTime(Evening, TimeSpan.FromMinutes(72), 1, Us));
     }
 
     [Fact]
@@ -40,16 +40,16 @@ public class ClockWordsTests
     [Fact]
     public void The_minute_is_rounded_up_so_it_never_ends_early()
     {
-        Assert.Equal("Ends at 9:31 PM", ClockWords.EndsAtLine(Evening, TimeSpan.FromSeconds(5), 1, Us));
-        Assert.Equal("Ends at 9:31 PM", ClockWords.EndsAtLine(Evening, TimeSpan.FromSeconds(60), 1, Us));
+        Assert.Equal("9:31 PM", ClockWords.EndsAtTime(Evening, TimeSpan.FromSeconds(5), 1, Us));
+        Assert.Equal("9:31 PM", ClockWords.EndsAtTime(Evening, TimeSpan.FromSeconds(60), 1, Us));
     }
 
     [Fact]
     public void Nothing_left_or_no_length_says_nothing()
     {
-        Assert.Null(ClockWords.EndsAtLine(Evening, null, 1, Us));
-        Assert.Null(ClockWords.EndsAtLine(Evening, TimeSpan.Zero, 1, Us));
-        Assert.Null(ClockWords.EndsAtLine(Evening, TimeSpan.FromMinutes(-3), 1, Us));
+        Assert.Null(ClockWords.EndsAtTime(Evening, null, 1, Us));
+        Assert.Null(ClockWords.EndsAtTime(Evening, TimeSpan.Zero, 1, Us));
+        Assert.Null(ClockWords.EndsAtTime(Evening, TimeSpan.FromMinutes(-3), 1, Us));
     }
 
     [Fact]
@@ -60,13 +60,13 @@ public class ClockWordsTests
         var withSeconds = (CultureInfo)Us.Clone();
         withSeconds.DateTimeFormat.ShortTimePattern = "HH:mm:ss";
         Assert.Equal("21:30", ClockWords.Time(Evening.AddSeconds(42), withSeconds));
-        Assert.Equal("Ends at 23:00", ClockWords.EndsAtLine(Evening, TimeSpan.FromMinutes(90), 1, French));
+        Assert.Equal("23:00", ClockWords.EndsAtTime(Evening, TimeSpan.FromMinutes(90), 1, French));
     }
 
     [Fact]
     public void Past_midnight_is_just_the_time()
     {
-        Assert.Equal("Ends at 12:15 AM", ClockWords.EndsAtLine(Evening, TimeSpan.FromMinutes(165), 1, Us));
+        Assert.Equal("12:15 AM", ClockWords.EndsAtTime(Evening, TimeSpan.FromMinutes(165), 1, Us));
     }
 
     [Fact]

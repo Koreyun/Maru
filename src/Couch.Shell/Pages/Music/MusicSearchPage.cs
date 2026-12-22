@@ -35,8 +35,9 @@ public sealed class MusicSearchPage : UserControl, INavActionHandler, ITextInput
 
     private readonly MusicContext _ctx;
     private readonly CouchTextField _field;
-    private readonly TextBlock _words = Ui.Text("", "body secondary");
-    private readonly StackPanel _chips = new() { Orientation = Orientation.Horizontal, Spacing = T.Floor.GamesChipGap };
+    private readonly TextBlock _words = new();
+    private readonly WrapPanel _chips = new();
+    private readonly SearchFrame _frame;
     private readonly FloorShelf _shelf;
     private SpotifyFound _found = SpotifyFound.Nothing;
     private SpotifyKind _kind = SpotifyKind.Track;
@@ -47,7 +48,7 @@ public sealed class MusicSearchPage : UserControl, INavActionHandler, ITextInput
     {
         _ctx = ctx;
         Keyboard = new OnScreenKeyboard(query, autoCapitalize: false);
-        _field = new CouchTextField { Text = query, Placeholder = Placeholder, Icon = ScreenCanvas.Resource<Geometry>("IconSearch") };
+        _field = new CouchTextField { Text = query, Placeholder = Placeholder };
         Keyboard.Edited += () => KeyboardHints.Show(_field, Keyboard, Placeholder);
         Keyboard.TextChanged += _ => Ask();
         Keyboard.Done += _ => FocusFound();
@@ -58,25 +59,9 @@ public sealed class MusicSearchPage : UserControl, INavActionHandler, ITextInput
             chip.Click += (_, _) => { _kind = kind; _picked = true; Show(); };
             _chips.Children.Add(chip);
         }
-        _shelf = new FloorShelf(T.Floor.Square, T.Floor.MusicShelfLineY);
-        var beside = new StackPanel
-        {
-            Spacing = T.Space.L,
-            Margin = new Thickness(T.Space.Xxl, 0, 0, 0),
-            Children = { _field, _words },
-        };
-        var keys = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { Keyboard, beside } };
-        Grid.SetColumn(beside, 1);
-        Tabs = PageParts.TopTabs(ShellRoutes.Music);
-        // As on Search: clear of the sill under the marked tab (bigger text needs the room itself), and the chips under the keyboard.
-        var head = new StackPanel
-        {
-            Spacing = ShellAccessibility.Current.TextScale > 1 ? T.Space.M : T.Space.L,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, T.SafeArea.Horizontal, 0),
-            Children = { Tabs, keys, PageParts.ChipRow(_chips, 0) },
-        };
-        Content = ScreenCanvas.Wrap(new Panel { Children = { _shelf, head } });
+        _shelf = new FloorShelf(T.Floor.Square, T.Floor.MusicShelfLineY, line: false);
+        _frame = new SearchFrame(ShellRoutes.Music, new StatusCorner(ctx.Capture, ctx.Session.Log), Keyboard, _field, _chips, _words, _shelf);
+        Content = ScreenCanvas.Wrap(_frame);
         FocusScroller.Attach(this);
         Show();
         if (query.Length > 0) Ask();
@@ -84,7 +69,7 @@ public sealed class MusicSearchPage : UserControl, INavActionHandler, ITextInput
     }
 
     public OnScreenKeyboard Keyboard { get; }
-    public CouchTabBar Tabs { get; }
+    public CouchTabBar Tabs => _frame.Tabs;
 
     /// <summary>The shelf of what was found (tests).</summary>
     public FloorShelf Shelf => _shelf;
@@ -94,6 +79,7 @@ public sealed class MusicSearchPage : UserControl, INavActionHandler, ITextInput
     public bool HandleAction(NavAction action)
     {
         _goToFound = false; // moved on meanwhile: focus stays with the person
+        if (action == NavAction.Right && _frame.LeaveKeyboardRight()) return true;
         return Keyboard.HandleAction(action);
     }
 

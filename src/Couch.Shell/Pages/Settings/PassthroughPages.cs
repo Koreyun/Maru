@@ -82,7 +82,7 @@ public sealed class PassthroughDevicesPage : UserControl, Couch.Shell.Host.IInkF
 {
     private readonly SettingsContext _ctx;
     private readonly PassthroughDevicesModel _model;
-    private readonly StackPanel _rows = new() { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+    private readonly QuietRows _rows = new();
 
     public PassthroughDevicesPage(SettingsContext ctx, SettingsViewModel vm, PassthroughDevicesModel model)
     {
@@ -129,7 +129,7 @@ public sealed class PassthroughFormatsPage : UserControl, Couch.Shell.Host.IInkF
 {
     public PassthroughFormatsPage(SettingsContext ctx, PassthroughDevicesModel model, PassthroughDeviceRow device)
     {
-        var rows = new StackPanel { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+        var rows = new QuietRows();
         foreach (var codec in PassthroughCodecs.All)
         {
             var toggle = new CouchToggleRow { Title = PassthroughCodecs.Label(codec), IsOn = model.IsOn(device.Id, codec), Tag = codec };

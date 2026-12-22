@@ -125,6 +125,8 @@ public class SurroundAutoTests
 
         p.Handle(Channels("5.1(side)"));
         WaitFor(() => p.SurroundPlaying);
+        // The delay is set just after the router counts as playing, on its own thread.
+        WaitFor(() => { lock (_mpv.Calls) return _mpv.Calls.Contains("set audio-delay=-0.15"); });
         lock (_mpv.Calls)
         {
             Assert.Contains("set audio-device=wasapi/{0.0.0.00000000}.{cable}", _mpv.Calls);

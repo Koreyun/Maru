@@ -129,7 +129,7 @@
     <!-- Selected is not focused: a lighter neutral fill and an accent check, never an accent fill
          (only focus fills a control white). -->
     <Style Selector="^:selected">
-      <Setter Property="Background" Value="{DynamicResource SelectedFill}" />
+      <Setter Property="Background" Value="{DynamicResource ChosenRest}" />
     </Style>
     <Style Selector="^:selected /template/ PathIcon#PART_Check">
       <Setter Property="Foreground" Value="{DynamicResource Accent}" />
@@ -163,13 +163,13 @@
                       IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <DockPanel Grid.Column="1">
             <DockPanel DockPanel.Dock="Left">
-            <Border DockPanel.Dock="Right" Background="{DynamicResource Accent}" Width="{DynamicResource CaretWidth}"
+            <Border Name="PART_Caret" DockPanel.Dock="Right" Background="{DynamicResource Accent}" Width="{DynamicResource CaretWidth}"
                     Height="{DynamicResource CaretHeight}" Margin="{DynamicResource InsetCaret}" VerticalAlignment="Center" />
             <TextBlock Text="{TemplateBinding Text}" Foreground="{TemplateBinding Foreground}"
                        VerticalAlignment="Center" TextTrimming="LeadingCharacterEllipsis" />
             </DockPanel>
             <Panel>
-            <TextBlock Text="{TemplateBinding Placeholder}" Foreground="{DynamicResource TextTertiary}"
+            <TextBlock Name="PART_Placeholder" Text="{TemplateBinding Placeholder}" Foreground="{DynamicResource TextTertiary}"
                        VerticalAlignment="Center" FontWeight="{DynamicResource TypeBodyWeight}" TextTrimming="CharacterEllipsis"
                        Margin="{DynamicResource InsetCaret}"
                        IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
@@ -687,6 +687,16 @@
     <Style Selector="^:floor /template/ ContentPresenter#PART_Actions">
       <Setter Property="Margin" Value="{DynamicResource HeroButtonsMargin}" />
     </Style>
+    <!-- Under a line of places (Watch): the words start lower and the logo's box is lower too, so the buttons stand where Home's do or over it. -->
+    <Style Selector="^:floor.under-places /template/ c|BottomAnchoredPanel#PART_FullHost">
+      <Setter Property="Margin" Value="{DynamicResource WatchHeroMargin}" />
+    </Style>
+    <Style Selector="^:floor.under-places /template/ Panel#PART_NameBox">
+      <Setter Property="Height" Value="{DynamicResource WatchLogoHeight}" />
+    </Style>
+    <Style Selector="^:floor.under-places /template/ Panel#PART_NameBox > Image">
+      <Setter Property="MaxWidth" Value="{DynamicResource WatchLogoWidth}" />
+    </Style>
     <!-- The banner (a game's own page): the same look cut to the top of the page, its foot standing on
          the page's wood floor line, with a bigger logo. -->
     <Style Selector="^:floor.banner /template/ Panel#PART_ArtClip">
@@ -901,6 +911,54 @@
     </Setter>
     <Style Selector="^.destructive:not(:focus-visible):not(.focus-preview):not(:disabled) /template/ PathIcon#PART_Icon">
       <Setter Property="Foreground" Value="{DynamicResource Error}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- The player's menu over a film: the dock's card, solid (nothing blurs a film behind it) and as wide as its words,
+       one line each. The choice in use has a wood tick; a value that is held stands between chevrons. -->
+  <ControlTheme x:Key="PlayerCard" TargetType="c:CouchListRow" BasedOn="{StaticResource DockCard}">
+    <Setter Property="Background" Value="{DynamicResource BgRaised}" />
+    <Setter Property="MinHeight" Value="{DynamicResource PlayerCardHeight}" />
+    <Setter Property="MinWidth" Value="{DynamicResource PlayerCardMinWidth}" />
+    <Setter Property="MaxWidth" Value="{DynamicResource PlayerCardMaxWidth}" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingPlayerCard}" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Surface" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource ShadowNone}" />
+          <Border Name="PART_Specular" Background="{DynamicResource SpecularBrush}" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Border Name="PART_Sill" Background="{DynamicResource WoodBrush}" Width="{DynamicResource SillWidth}" Height="{DynamicResource SillHeight}"
+                  CornerRadius="{DynamicResource SillRadius}" Margin="{DynamicResource SillMargin}"
+                  HorizontalAlignment="Center" VerticalAlignment="Bottom" Opacity="0" IsHitTestVisible="False" />
+          <DockPanel Margin="{TemplateBinding Padding}">
+            <PathIcon Name="PART_Icon" DockPanel.Dock="Top" Data="{TemplateBinding Icon}" Foreground="{TemplateBinding Foreground}"
+                      Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" HorizontalAlignment="Left" />
+            <StackPanel VerticalAlignment="Bottom">
+              <TextBlock Name="PART_Name" Classes="body strong" Text="{TemplateBinding Title}" Foreground="{TemplateBinding Foreground}"
+                         TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+              <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                          IsVisible="{TemplateBinding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <PathIcon Name="PART_Less" Data="{DynamicResource IconBack}" Foreground="{TemplateBinding Foreground}" IsVisible="False"
+                          Width="{DynamicResource ChevronSize}" Height="{DynamicResource ChevronSize}" />
+                <TextBlock Name="PART_CardValue" Classes="caption numeric" Text="{TemplateBinding Value}" Foreground="{TemplateBinding Foreground}"
+                           Opacity="{DynamicResource SecondaryOpacity}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                <PathIcon Name="PART_More" Data="{DynamicResource IconChevron}" Foreground="{TemplateBinding Foreground}" IsVisible="False"
+                          Width="{DynamicResource ChevronSize}" Height="{DynamicResource ChevronSize}" />
+              </StackPanel>
+            </StackPanel>
+          </DockPanel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.chosen:not(.focus-preview) /template/ PathIcon#PART_Icon">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="^.held /template/ PathIcon#PART_Less, ^.held /template/ PathIcon#PART_More">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^.held /template/ TextBlock#PART_CardValue">
+      <Setter Property="Opacity" Value="1" />
     </Style>
   </ControlTheme>
 

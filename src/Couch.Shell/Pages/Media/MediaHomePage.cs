@@ -10,34 +10,60 @@ using T = Couch.Core.Design.DesignTokens;
 namespace Couch.Shell.Pages.Media;
 
 /// <summary>
-/// The Watch space (route <see cref="MediaRoute.Key"/>, the Watch tab), poster-led and
-/// cinematic: the top shelf shows the focused film or show (its backdrop over the frosted
-/// ambient backdrop, its name, one meta line of year, genres, runtime and rating with the
-/// certification's badge, the synopsis) over rows of 2:3 posters (MediaHomeViewModel), small enough that
-/// two whole rows show once focus is down in them (T.Size.TileShelf*). Laid out
-/// and moved exactly like Home and Games (Host/HeroRows); the shelf's swap waits while the
+/// Watch's Up next (<see cref="WatchPage"/>), on Home's own stage: the risen film or show fills the screen with its backdrop (its logo or name, one line of year,
+/// genres, runtime and rating with the certification's badge, then Play, Details and "+"), and its
+/// poster stands on the floor with one shelf at a time (MediaHomeViewModel), the shelves' names in a
+/// line over it. Laid out and moved by Host/FloorHome, as Home is; the picture's swap waits while the
 /// stick is held (ShelfSettler). Rebuilt when a background scan finishes.
 /// </summary>
-public sealed class MediaHomePage : MediaPage, Host.IStaysUnder
+public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHintBar
 {
     private readonly MediaHomeViewModel _vm;
-    private readonly Backdrop _backdrop = new();
-    private readonly TopShelf _shelf = new() { Ambient = true, FullBleed = true }; // visual upgrade 1
+    private readonly TopShelf _shelf = new() { Ambient = true, Classes = { "under-places" } };
+    private readonly FloorHome _floor;
+    private readonly Games.HeroButtons _buttons = new();
+    private readonly ContentControl _notice = new() { IsVisible = false, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+    private readonly StatusCorner _corner;
     private readonly Host.ShelfSettler _settle = new();
-    private HeroRows? _layout;
     private string? _shelfArt;
     private readonly Host.StagedTiles _staged = new();
     private bool _builtOnce;
 
-    /// <summary>The shelf and rows, once there is something to show (tests and screenshots).</summary>
-    public HeroRows? Layout => _layout;
+    /// <summary>The floor and its shelves, or null while a notice stands in their place (tests and screenshots).</summary>
+    public FloorHome? Layout => _floor.IsVisible ? _floor : null;
+
+    /// <summary>The buttons over the floor (tests).</summary>
+    public Games.HeroButtons Buttons => _buttons;
+
+    Rect? Host.IWordsByHintBar.WordsByHintBar => Layout?.NameBox;
 
     public MediaHomePage(MediaShell shell) : base(shell)
     {
         _vm = new MediaHomeViewModel(shell.Library, shell.Rules, shell.UtcNow);
         _settle.Instant = shell.Capture;
+        _shelf.Instant = shell.Capture;
+        _floor = new FloorHome(_shelf) { Instant = shell.Capture };
+        _floor.CoverShown += cover => { if (ItemOf(cover) is { } item) _settle.Show(() => ShowHero(item)); };
+        _buttons.Follow(this);
+        // Focus comes back to the same button when the page is built again under it (KeptFocus).
+        (_buttons.Main.Tag, _buttons.Details.Tag) = ("Play", "Details");
+        _buttons.MorePressed += () =>
+        {
+            if (OptionsFor(_buttons.More) is { Choices.Count: > 0 } options) Host.Sheets.Open(_buttons.More, "Options", options.Title, options.Choices);
+        };
+        _corner = new StatusCorner(shell.Capture, shell.Log) { VerticalAlignment = VerticalAlignment.Top };
+        var margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, T.SafeArea.Horizontal, 0);
+        // No tab opens a Plex server's own page: the corner stands there alone.
+        Control top = shell.Remote ? _corner : new TabBarRow(Tabs = PageParts.TopTabs(ShellRoutes.Media), _corner) { Ink = true };
+        top.Margin = margin;
+        Canvas.Children.AddRange([_floor, _notice, top]);
+        Design.Controls.Frost.SetSource(Canvas, _shelf.Frost);
         Shell.Scan.Finished += OnScanFinished;
     }
+
+    public override Avalonia.Input.InputElement? Top => _floor.IsVisible && _buttons.Main.IsEffectivelyVisible ? _buttons.Main : base.Top;
+
+    public override void Arrive() => Design.CouchMotion.Arrive(_floor);
 
     private bool _covered;
 
@@ -81,133 +107,102 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder
     /// </summary>
     protected override object? BuildStamp() => (Shell.Changes.Version, Shell.Scan.HasFolders || Shell.Remote ? (bool?)null : Shell.FoldersWaiting(), Shell.Scan.Status, Plex.PlexRow.Stamp());
 
-    // The top tabs, as on Home: LB and RB keep showing where they go (not on a Plex server's own page, which no tab opens).
-    private CouchTabBar? _tabs;
-
     /// <summary>The top tabs, or null on a Plex server's own page (tests).</summary>
-    public CouchTabBar? Tabs => _tabs;
+    public CouchTabBar? Tabs { get; }
 
     protected override void Build()
     {
-        BuildPage();
-        if (Shell.Remote) return;
-        _tabs ??= PageParts.TopTabs(ShellRoutes.Media, _shelf);
-        _tabs.Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, 0, 0);
-        (_tabs.Parent as Panel)?.Children.Remove(_tabs);
-        Canvas.Children.Add(_tabs);
-    }
-
-    private void BuildPage()
-    {
-        // The first build comes as the page is first shown: the tiles past the screen's edge a frame
+        // The first build comes as the page is first shown: the covers past the screen's edge a frame
         // later (ShellStageRowTiles).
         bool stage = !_builtOnce && !Shell.Capture;
         _builtOnce = true;
         _staged.Clear();
         _vm.Load(Shell.Scan.HasFolders, Shell.Scan.Status is ScanStatus.Running or ScanStatus.NotStarted,
             failed: !Shell.Remote && Shell.Scan.Status == ScanStatus.Failed, foldersWaiting: !Shell.Scan.HasFolders && !Shell.Remote && Shell.FoldersWaiting());
-        // On the shelf's own Play: it keeps its film (a scan ending under it changed what A would play).
-        var onShelf = FocusController.Focused(this) is { } at && _shelf.IsVisualAncestorOf(at) ? _hero : null;
-        Canvas.Children.Clear();
-        Canvas.Children.Add(_backdrop);
-        (_shelf.Parent as Panel)?.Children.Remove(_shelf);
-        _layout = null;
 
         // A Plex server's own words for an empty page (Pages/Plex), else the media folders'.
         var empty = Shell.EmptyStates?.Invoke(_vm.State) ?? _vm.Empty;
-        // The Plex servers this account is on, after the media folders' rows (not on a server's own page).
-        var plex = Shell.Remote ? [] : Plex.PlexRow.Tiles();
-        if (_vm.State == MediaHomeState.Scanning)
+        // The Plex servers this account is on, when their films and shows are not in Watch itself: with
+        // PlexInWatch off, or while the first list is still being read (never on a server's own page).
+        var plex = Shell.Remote || (Shell.Remotes is not null && _vm.State == MediaHomeState.Ready) ? [] : Plex.PlexRow.Tiles();
+        bool looking = _vm.State == MediaHomeState.Scanning;
+        bool notice = !looking && _vm.State != MediaHomeState.Ready && plex.Count == 0;
+        _notice.Content = notice ? EmptyNotice(empty!) : null;
+        _notice.IsVisible = notice;
+        _floor.IsVisible = !notice;
+        if (looking || notice)
         {
-            // The first look through the media folders: placeholder posters where the rows will
-            // be (the layout of real rows, no spinner), under a shelf that says what is happening.
-            _layout = new HeroRows(_shelf) { Instant = Shell.Capture };
-            _shelf.Instant = Shell.Capture;
-            _layout.SetRows([("Recently added", Host.EmptyStateView.PlaceholderRow(() => new CouchMediaTile { Classes = { "shelf" } }, T.Size.TileShelfWidth))]);
+            // The first look through the media folders: placeholder posters where the shelf will
+            // be, no spinner, under words that say what is happening.
+            _hero = null;
+            _settle.Cancel();
             _shelf.Title = empty!.Title;
-            _shelf.Details = null;
+            _shelf.Details = looking ? empty.Text : null;
             _shelf.Rating = null;
-            _shelf.Description = empty.Text;
-            _backdrop.Show(Shell.Artwork, null);
-            Canvas.Children.Add(_layout);
-            return;
-        }
-        if (_vm.State != MediaHomeState.Ready && plex.Count == 0)
-        {
-            _backdrop.Show(Shell.Artwork, null);
-            Canvas.Children.Add(EmptyNotice(empty!));
+            _shelf.Content = null;
+            ShowLogo(null);
+            ShowArt(null);
+            _floor.SetRows(looking ? [("Recently added", Host.EmptyStateView.FloorPlaceholders(T.Floor.Home))] : [], null);
             return;
         }
 
-        var rows = new System.Collections.Generic.List<(string, Panel)>();
         var sections = _vm.State == MediaHomeState.Ready ? [.. _vm.Sections] : new System.Collections.Generic.List<MediaSection>();
         if (plex.Count > 0) sections.Add(new MediaSection(Plex.PlexRow.Title, SectionLook.Wide, plex));
-        foreach (var section in sections)
-        {
-            bool wide = section.Look != SectionLook.Poster;
-            var tiles = PageParts.TileRow();
-            foreach (var item in section.Tiles)
-            {
-                var tile = Tile(item, wide, feature: section.Look == SectionLook.Feature, shelf: !wide);
-                tile.DataContext = item;
-                tiles.Children.Add(tile);
-            }
-            if (stage) _staged.Hide(tiles, section.Look == SectionLook.Feature ? T.Size.TileFeatureWidth : wide ? T.Size.TileWideWidth : T.Size.TileShelfWidth, rows.Count);
-            rows.Add((section.Title, tiles));
-        }
-        (_shelf.Parent as Panel)?.Children.Remove(_shelf);
-        _layout = new HeroRows(_shelf) { Instant = Shell.Capture };
-        _shelf.Instant = Shell.Capture;
-        _layout.SetRows(rows);
-        _backdrop.IsVisible = false; // the shelf's ambient backdrop takes its place
-        Canvas.Children.Add(_layout);
-        Design.Controls.Frost.SetSource(Canvas, _shelf.Frost);
-
-        ShowHero((onShelf is null ? null : sections.SelectMany(s => s.Tiles).FirstOrDefault(t => t.Kind == onShelf.Kind && t.Id == onShelf.Id)) ?? sections[0].Tiles[0]);
+        // What the page showed stays, on the buttons too (a scan ending under them changed what A
+        // would play), while it is still there; else the first of all.
+        var tiles = sections.SelectMany(s => s.Tiles).ToList();
+        var hero = (_hero is { } was ? tiles.FirstOrDefault(t => t.Kind == was.Kind && t.Id == was.Id) : null) ?? sections[0].Tiles[0];
+        _floor.SetRows(sections.Select(s => (s.Title, (System.Collections.Generic.IReadOnlyList<Control>)[.. s.Tiles.Select(FloorTile)])), (hero.Kind, hero.Id));
+        if (stage)
+            for (int i = 0; i < _floor.RowBlocks.Count; i++) _staged.Hide(_floor.RowBlocks[i].Row, T.Floor.Home.Width, i == 0 ? 0 : Host.StagedTiles.RowsOnScreen);
+        ShowHero(hero);
     }
 
     /// <summary>
-    /// The shelf's actions, as on Home and in Games: a film's Play or Resume, a show's Up next, an
-    /// episode's Play, then Details.
-    /// Up from the first row reaches them.
+    /// The buttons, pointed at what the page shows, as on Home and in Games: a film's Play or Resume,
+    /// a show's Up next, an episode's Play, then Details and "+".
     /// </summary>
-    private Control? ShelfActions(MediaTileItem item)
+    private void PointButtons(MediaTileItem item)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = T.Space.L };
+        MediaAction? play = null;
+        MediaTarget? page = null;
         switch (item.Kind)
         {
             case MediaTileKind.Film:
                 var film = new FilmDetailsViewModel(Shell.Library, item.Id, Shell.Rules);
                 film.Load();
-                if (film.PageActions.FirstOrDefault(a => a.Target is Play) is { } play)
-                    row.Children.Add(Button(play.Icon, play.Label, true, () => Go(play.Target), play.Target));
-                row.Children.Add(Button("IconInfo", "Details", row.Children.Count == 0, () => Go(new OpenFilm(item.Id)), new OpenFilm(item.Id)));
+                play = film.PageActions.FirstOrDefault(a => a.Target is Play);
+                page = new OpenFilm(item.Id);
                 break;
             case MediaTileKind.Show:
                 var show = new ShowViewModel(Shell.Library, item.Id, Shell.Rules);
                 show.Load();
-                if (show.UpNext is { } up) row.Children.Add(Button(up.Icon, up.Label, true, () => Go(up.Target), up.Target));
-                row.Children.Add(Button("IconInfo", "Details", row.Children.Count == 0, () => Go(new OpenShow(item.Id)), new OpenShow(item.Id)));
+                play = show.UpNext;
+                page = new OpenShow(item.Id);
                 break;
-            case MediaTileKind.Episode:
-                row.Children.Add(Button("IconPlay", "Play", true, () => Go(item.Target), item.Target));
+            case MediaTileKind.Episode when item.Target is Play { Request: var request }:
+                play = new(MediaText.PlayLabel(request), "IconPlay", true, item.Target);
                 break;
             case MediaTileKind.Plex:
-                row.Children.Add(Button("IconChevron", item.Target is OpenPlex { MachineId: null } ? "Sign in" : "Open", true, () => Go(item.Target), item.Target));
+                play = new(item.Target is OpenPlex { MachineId: null } ? "Sign in" : "Open", "IconChevron", true, item.Target);
                 break;
-            default:
-                return null;
         }
-        return row;
+        System.Action? details = page is { } to ? () => Go(to) : null;
+        bool more = OffersOptions(item.Kind);
+        if (play is { } main) _buttons.Set(main.Label, HintFor(main.Target), () => Go(main.Target), details, more, icon: main.Icon);
+        else _buttons.Set("Details", "Details", details, null, more);
+        if (!ReferenceEquals(_shelf.Content, _buttons.View)) _shelf.Content = _buttons.View;
     }
+
+    /// <summary>X on the buttons, and "+", act for what the page shows.</summary>
+    public override (string Title, System.Collections.Generic.IReadOnlyList<MenuChoice> Choices)? OptionsFor(Avalonia.Input.InputElement focused) =>
+        _shelf.IsVisualAncestorOf(focused) ? _hero is { } hero ? OptionsFor(hero) : null : base.OptionsFor(focused);
+
+    public override bool HasOptions(Avalonia.Input.InputElement focused) =>
+        (_shelf.IsVisualAncestorOf(focused) ? _hero : ItemOf(focused)) is { } item && OffersOptions(item.Kind);
 
     /// <summary>The shelf's swaps (tests).</summary>
     public Host.ShelfSettler Settle => _settle;
-
-    protected override void OnFocused(Control focused)
-    {
-        if (focused.DataContext is MediaTileItem item) _settle.Show(() => ShowHero(item));
-    }
 
     private string? _shelfLogo;
 
@@ -219,7 +214,7 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder
         _shelfLogo = logo;
         _shelf.Logo = null;
         if (logo is null) return;
-        Shell.Artwork.Now(logo, T.Size.ShelfLogoWidth, _shelf.AwaitLogo());
+        Shell.Artwork.Now(logo, (int)T.Floor.WatchLogoWidth, _shelf.AwaitLogo());
     }
 
     /// <summary>What the shelf shows, and its buttons act on.</summary>
@@ -227,8 +222,6 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder
 
     private void ShowHero(MediaTileItem item)
     {
-        // "All films" / "All shows" keep the art that was there.
-        if (item.Kind is MediaTileKind.AllFilms or MediaTileKind.AllShows) return;
         _hero = item;
         // A film's own "-trailer" file plays behind the shelf once focus rests.
         if (Host.ShelfPreviews.Current is { } previews)
@@ -237,10 +230,13 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder
         _shelf.Details = item.HeroDetails;
         _shelf.Title = item.Title;
         _shelf.Rating = item.HeroRating;
-        _shelf.Description = item.HeroOverview;
-        _shelf.Content = ShelfActions(item);
+        PointButtons(item);
         ShowLogo(item.HeroLogo);
-        string? art = item.Backdrop;
+        ShowArt(item.Backdrop);
+    }
+
+    private void ShowArt(string? art)
+    {
         if (art == _shelfArt) return;
         _shelfArt = art;
         // The old art stays until the new one is decoded, then cross-fades (ArtworkChange).

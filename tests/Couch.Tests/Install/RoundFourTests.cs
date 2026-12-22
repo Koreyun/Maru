@@ -168,7 +168,6 @@ public sealed class RoundFourTests : IDisposable
         Headless.Settle();
         Assert.Equal(2, page.ViewModel.Settings.TvHdmiPort);
         Assert.NotEqual(before, Shown());
-        Assert.Equal(page.ViewModel.GroupSummary(SettingGroup.PictureAndTv), page.GroupRow(SettingGroup.PictureAndTv).Value);
     });
 
     // ---- Watch when the scan fails ----

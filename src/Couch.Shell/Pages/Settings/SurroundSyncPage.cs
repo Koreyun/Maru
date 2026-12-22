@@ -147,7 +147,7 @@ public sealed class SurroundSyncPage : UserControl, INavActionHandler, Couch.She
     public SurroundSyncPage(SettingsContext ctx, SurroundSyncModel model)
     {
         _model = model;
-        var rows = new StackPanel { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+        var rows = new QuietRows();
 
         PlayRow = new CouchToggleRow { Title = "Play a voice", IsOn = false };
         MetronomeRow = new CouchToggleRow { Title = "Metronome", IsOn = false };
@@ -216,7 +216,7 @@ public sealed class SurroundSyncPage : UserControl, INavActionHandler, Couch.She
     private void AddSpeaker(StackPanel rows, SurroundOutput o, SettingsContext ctx)
     {
         var heading = Ui.Text($"{SurroundSyncModel.Label(o)} · {Couch.Core.Setup.SwitchPreview.DeviceName(_model.Device(o))}", "caption secondary");
-        heading.Margin = new Thickness(T.Space.M, T.Space.L, 0, 0);
+        heading.Margin = new Thickness(T.Space.L, T.Space.L, 0, 0);
         rows.Children.Add(heading);
 
         var delay = new CouchStepperRow

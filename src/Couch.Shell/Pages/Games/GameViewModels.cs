@@ -70,8 +70,12 @@ public sealed class GameGridViewModel(GameLibraryState state, GameView? view = n
     public Couch.Library.Data.GameCollection? Collection =>
         View.Filter.CollectionId is { } id ? State.Collections.FirstOrDefault(c => c.Id == id) : null;
 
-    /// <summary>The page's name: the collection's, else "Games".</summary>
-    public string Title => Collection?.Name ?? "Games";
+    /// <summary>The page's name: the collection's, else "All games".</summary>
+    public string Title => Collection?.Name ?? "All games";
+
+    /// <summary>What a row of the grid holds, by name ("A to C"); any other order says nothing over its rows.</summary>
+    public string? RangeOf(int first, int last) => Sort == GameSortOrder.Name && last < Items.Count
+        ? Couch.Core.Browse.RowRange.Of(Couch.Core.Browse.RowRange.Initial(Items[first].Name), Couch.Core.Browse.RowRange.Initial(Items[last].Name)) : null;
 
     /// <summary>Installed games that are hidden, so the page can say how many the toggle would
     /// show.</summary>

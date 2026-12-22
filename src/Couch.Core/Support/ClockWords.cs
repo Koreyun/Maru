@@ -44,9 +44,9 @@ public static class ClockWords
     /// <summary>"Ends at 10:42 PM" (or "Ends at 22:42"), the minute rounded up so it never ends "early".</summary>
     public static string EndsAtWords(DateTime end, CultureInfo? culture = null) => "Ends at " + Time(RoundUpToMinute(end), culture);
 
-    /// <summary>The player's and the film page's line: null with nothing left (or no length known).</summary>
-    public static string? EndsAtLine(DateTime localNow, TimeSpan? remaining, double speed = 1, CultureInfo? culture = null) =>
-        remaining is { } r && r > TimeSpan.Zero ? EndsAtWords(EndsAt(localNow, r, speed), culture) : null;
+    /// <summary>The time alone, for a film's page ("10:42 PM" under "Ends at"): null with nothing left (or no length known).</summary>
+    public static string? EndsAtTime(DateTime localNow, TimeSpan? remaining, double speed = 1, CultureInfo? culture = null) =>
+        remaining is { } r && r > TimeSpan.Zero ? Time(RoundUpToMinute(EndsAt(localNow, r, speed)), culture) : null;
 
     /// <summary>The time of day in the culture's short time format, never with seconds: "9:42 PM", "21:42".</summary>
     public static string Time(DateTime t, CultureInfo? culture = null)

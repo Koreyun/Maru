@@ -227,10 +227,11 @@ public sealed class MpvOverlayPresenter : IDisposable
             }
             else
             {
-                // Only the part it stands on: its column and the room down to the transport, with its shadow.
-                var foot = _view.PanelView.Bounds;
-                int pw = Math.Min(w, (int)Math.Ceiling((foot.Right + T.Focus.ShadowBlur) * draw)), ph = Math.Min(h, (int)Math.Ceiling((foot.Bottom + T.Focus.GlowRoomBottom) * draw));
-                if (pw > 0 && ph > 0 && !Draw(player, _panel, pw, ph, x, y, draw, fit / draw, ref panelChanged)) return;
+                // Only the foot of the picture, from as high as the menu reaches down to its cards' shadow.
+                double room = T.Size.PlayerMenuRoom;
+                int ph = (int)Math.Ceiling(Math.Min(room, _view.PanelView.Bounds.Bottom + T.Focus.GlowRoomBottom) * draw);
+                int down = y + (int)Math.Round((T.ReferenceHeight - room) * fit);
+                if (ph > 0 && !Draw(player, _panel, w, ph, x, down, draw, fit / draw, ref panelChanged)) return;
                 _panel.Landed = panelSettled && !panelChanged;
             }
             changed |= panelChanged;

@@ -617,8 +617,8 @@ public sealed class MpvSubtitleLiftTests
         var mpv = new FakeMpv();
         var log = new List<string>();
         var player = new MpvPlayer(mpv, new MpvPlayerOptions(), ListSink.Logger(log), startEventThread: false);
-        player.LiftSubtitles(true);
-        player.LiftSubtitles(false);
+        player.LiftSubtitles(Couch.Media.Playback.SubtitleLift.OverBar);
+        player.LiftSubtitles(Couch.Media.Playback.SubtitleLift.None);
         var sets = mpv.Calls.Where(c => c.StartsWith("set sub-margin-y=", StringComparison.Ordinal)).ToList();
         Assert.Equal(2, sets.Count);
         Assert.All(sets, c => Assert.True(int.TryParse(c["set sub-margin-y=".Length..], out _), c));

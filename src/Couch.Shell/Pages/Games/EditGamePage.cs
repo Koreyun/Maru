@@ -45,7 +45,7 @@ public sealed class EditGamePage : UserControl
     public const string Title = "Edit game";
     public const string RenameLabel = "Rename", ResetLabel = "Reset to automatic";
     public const string LookingText = "Looking for pictures…";
-    public const string NothingText = "No other pictures were found. The tray's Settings, Games, can use a picture from this PC.";
+    public const string NothingText = $"No other pictures were found. To use one from this PC, right-click the icon by the clock and choose Settings, then {Desk.DeskGamesModel.SectionTitle}.";
 
     /// <param name="online">The online sources' choices; null = GameScanFactory.Choices (none until the first scan was built).</param>
     public EditGamePage(GamesContext ctx, string gameId, IArtworkChoices? online = null,

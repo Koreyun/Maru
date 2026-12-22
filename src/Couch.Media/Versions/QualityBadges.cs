@@ -23,6 +23,9 @@ public static class QualityBadges
     /// <summary>The order HDR kinds are preferred in (the best first).</summary>
     private static readonly string[] HdrOrder = ["Dolby Vision", "HDR10+", "HDR10", "HDR", "HLG"];
 
+    /// <summary>Whether a badge is about the sound ("Dolby Atmos"), not the picture.</summary>
+    public static bool IsSound(string badge) => Sounds.Any(s => s.Name == badge);
+
     public static IReadOnlyList<string> For(IEnumerable<(string Path, long Size)> files)
     {
         var list = files.ToList();

@@ -16,7 +16,7 @@ using T = Couch.Core.Design.DesignTokens;
 namespace Couch.Shell.Host;
 
 /// <summary>
-/// Home's layout: the top shelf fills the page with the risen
+/// Home's and Watch's layout: the top shelf fills the page with the risen
 /// cover's picture, its words at the top left; one floor runs across near the foot with one shelf of
 /// covers on it, the shelves' names in a line over them. Up and Down change shelf: the next one
 /// fades in on the same floor, so the page itself never scrolls. Up from the first goes to the
@@ -100,7 +100,7 @@ public sealed class FloorHome : Panel
     /// Puts these shelves on the floor. The one named as the last one shown stays on it, if it is still
     /// there; on it, the cover tagged <paramref name="key"/> is risen (none when it has none).
     /// </summary>
-    public void SetRows(IEnumerable<(string Title, IReadOnlyList<Control> Covers)> rows, string? key)
+    public void SetRows(IEnumerable<(string Title, IReadOnlyList<Control> Covers)> rows, object? key)
     {
         string? shown = ShownRow < _rows.Count && FocusedRow >= 0 ? _rows[ShownRow].Title : null;
         _stack.Children.Clear();
@@ -109,7 +109,7 @@ public sealed class FloorHome : Panel
         foreach (var (title, covers) in rows)
         {
             var shelf = new FloorShelf(T.Floor.Home, T.Floor.HomeLineY - T.Floor.HomeDeckTop, line: false, keepsCurrent: true) { Title = title, Height = DeckHeight };
-            int at = key is null ? -1 : covers.ToList().FindIndex(c => c.Tag is string tag && string.Equals(tag, key, StringComparison.OrdinalIgnoreCase));
+            int at = key is null ? -1 : covers.ToList().FindIndex(c => Same(c.Tag, key));
             shelf.SetCovers(covers, at);
             shelf.CoverFocused += cover => CoverShown?.Invoke(cover);
             made.Add(shelf);
@@ -124,6 +124,8 @@ public sealed class FloorHome : Panel
         MarkShown();
         Place();
     }
+
+    private static bool Same(object? tag, object key) => tag is string a && key is string b ? string.Equals(a, b, StringComparison.OrdinalIgnoreCase) : Equals(tag, key);
 
     private void OnFocus(object? sender, FocusChangedEventArgs e)
     {
@@ -175,17 +177,23 @@ public sealed class FloorHome : Panel
         _deck.Offset = new Vector(0, y);
     }
 
-    /// <summary>The shown shelf's name is primary, the others quiet. With bigger text the line moves along so it is never cut.</summary>
+    /// <summary>The shown shelf's name is primary, the others quiet. A long line moves along with it, and only whole names show: none is cut by the screen's edge.</summary>
     private void MarkShown()
     {
-        double right = 0, shift = 0;
+        double room = T.ReferenceWidth - 2 * T.SafeArea.Horizontal, right = 0, shift = 0;
         for (int i = 0; i < _names.Children.Count; i++)
         {
             var name = _names.Children[i];
             name.Classes.Set("tertiary", i != ShownRow);
             if (IsLoaded) name.Measure(Size.Infinity);
             right += name.DesiredSize.Width + (i == 0 ? 0 : T.Floor.ShelfNameGap);
-            if (i == ShownRow) shift = Math.Max(0, right - (T.ReferenceWidth - 2 * T.SafeArea.Horizontal));
+            if (i == ShownRow) shift = Math.Max(0, right - room);
+        }
+        double left = -shift;
+        foreach (var name in _names.Children)
+        {
+            name.Opacity = left > -0.5 && left + name.DesiredSize.Width <= room + 0.5 ? 1 : 0;
+            left += name.DesiredSize.Width + T.Floor.ShelfNameGap;
         }
         _names.RenderTransform = shift > 0 ? new TranslateTransform(-shift, 0) : null;
     }

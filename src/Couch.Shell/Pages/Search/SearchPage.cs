@@ -53,23 +53,23 @@ public sealed class SearchContext
 /// <summary>
 /// Search: type with the on-screen keyboard (or a physical keyboard) and the results update
 /// with every letter, across games and, when the media library exists, films and shows.
-/// Layout on the design canvas, top to bottom: the text field and keyboard, the filter chips,
-/// one row of 16:9 result tiles. Down from the keyboard reaches the chips, then the results;
-/// Done jumps straight to the first result.
+/// Host/SearchFrame lays it out: the keyboard, what is typed and the filters beside it, and the
+/// covers found on the floor. Down from the keyboard reaches the covers, Right from its edge the
+/// filters; Done jumps straight to the first cover.
 /// </summary>
-public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarget, IButtonHints
+public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarget, IButtonHints, IWordsByHintBar
 {
     private readonly SearchContext _ctx;
     private readonly SearchIndex _index;
     private readonly CouchTextField _field;
-    private readonly StackPanel _chips = new() { Orientation = Orientation.Horizontal, Spacing = T.Space.S };
-    private readonly StackPanel _tiles = PageParts.TileRow(); // the gap of every row of tiles
-    // The results row's title, like every row's (PageParts.RowTitle): what was found, in sentence case.
-    private readonly TextBlock _count = PageParts.RowTitle("");
+    private readonly WrapPanel _chips = new();
+    private readonly FloorShelf _shelf = new(T.Floor.Found, T.Floor.HomeLineY, line: false);
+    private readonly SearchFrame _frame;
+    // What was found, in sentence case, where Home names its shelves.
+    private readonly TextBlock _count = new();
     private readonly List<(FilterChip Chip, CouchChip View)> _chipViews = [];
     // With the field empty: recent searches (or suggestions) as chips, in the results' place.
-    private readonly StackPanel _recent = new() { Orientation = Orientation.Horizontal, Spacing = T.Space.S };
-    private readonly ScrollViewer _results;
+    private readonly StackPanel _recent = new() { Orientation = Orientation.Horizontal, Spacing = T.Floor.GamesChipGap };
     private readonly ScrollViewer _recentRow;
     // Nothing found: the shared notice, in the results' place, with Clear search.
     private readonly ContentControl _empty = new() { IsVisible = false, HorizontalAlignment = HorizontalAlignment.Left };
@@ -85,7 +85,6 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
         {
             Text = initialQuery,
             Placeholder = "Games, films and shows",
-            Icon = ScreenCanvas.Resource<Geometry>("IconSearch"),
         };
         // Results follow every key, live.
         Keyboard.TextChanged += _ => Refresh();
@@ -98,85 +97,18 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
 
         foreach (var chip in SearchFilters.For(_index))
         {
-            var view = new CouchChip { Content = chip.Label };
+            var view = new CouchChip { Content = chip.Label, Classes = { "view" } };
             view.Click += (_, _) => { _filter = chip.Press(_filter); Refresh(); };
             _chipViews.Add((chip, view));
             _chips.Children.Add(view);
         }
 
-        // The page is laid out to fit above the hint bar's band, so its gaps are the tight
-        // end of the scale.
-        var top = new StackPanel
-        {
-            Spacing = T.Space.M,
-            // On the safe margin like the chips and results below it: one left edge on the page.
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Children = { Keyboard },
-        };
-        var results = _results = new ScrollViewer
-        {
-            // The row runs to the screen's edges like every row of tiles (home, films and shows): the
-            // negative margin reaches the edge, the padding keeps the first tile on the safe edge
-            // and leaves room above and below for the focus lift.
-            // The scroller clips, and the lifted tile's ring stands further out than that room (cut
-            // off at the top and bottom, seen on a TV 2026-12-14): as on every row (HeroRows.RingReach),
-            // the scroller reaches out by the difference and the tiles keep their place on screen.
-            Content = new Border { Padding = new Thickness(T.SafeArea.Horizontal, T.Space.M + HeroRows.RingReach, T.Size.RowEndRoom, T.Space.M + HeroRows.RingReach), Child = _tiles },
-            Margin = new Thickness(-T.SafeArea.Horizontal, -HeroRows.RingReach, -T.SafeArea.Horizontal, -HeroRows.RingReach),
-            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
-            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-        };
-        PageParts.FadeLeadingEdge(results);
-        _recentRow = PageParts.ChipRow(_recent, T.Space.Xs);
+        _recentRow = PageParts.ChipRow(_recent, 0);
         _recentRow.IsVisible = false;
-        var filters = PageParts.ChipRow(_chips, T.Space.Xs);
-        filters.IsVisible = _chipViews.Count > 0;
-        var bottom = new StackPanel
-        {
-            Spacing = T.Space.Xs,
-            Children =
-            {
-                filters,
-                _count,
-                results,
-                _recentRow,
-            },
-        };
-        // Nothing found: the shared notice stands beside the keyboard, where there is room for a
-        // whole notice above the hint bar (the results' row below is too short for one); Right
-        // from the keyboard reaches its button.
-        // The top tabs (LB and RB) on the top line, where Home, Games and Watch have them; the
-        // field beside the keyboard, at its top, with the nothing-found notice under it. Above the
-        // keyboard there was room for the field or the tabs, not both.
-        Tabs = PageParts.TopTabs(Host.ShellRoutes.Search);
-        var beside = new StackPanel
-        {
-            Spacing = T.Space.L,
-            Margin = new Thickness(T.Space.Xxl, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Top,
-            Children = { _field, _empty },
-        };
-        var keys = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { top, beside } };
-        Grid.SetColumn(beside, 1);
-        // Clear of the sill under the marked tab; bigger text needs the room itself.
-        var head = new StackPanel { Spacing = Design.ShellAccessibility.Current.TextScale > 1 ? T.Space.M : T.Space.L, Children = { Tabs, keys } };
-        _empty.VerticalAlignment = VerticalAlignment.Top;
-        _empty.HorizontalAlignment = HorizontalAlignment.Stretch;
-        var layout = new DockPanel
-        {
-            // Inside the safe area and above the hint bar's band: results never run under the bar.
-            Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, T.SafeArea.Horizontal, T.Size.HintBarReserve),
-            LastChildFill = true,
-            Children = { head, bottom },
-        };
-        DockPanel.SetDock(head, Dock.Top);
-        // Bigger text makes the results' title taller: the gaps above it close up to make room (Text size).
-        bool bigText = Design.ShellAccessibility.Current.TextScale > 1;
-        bottom.Margin = new Thickness(0, bigText ? 0 : T.Space.M, 0, 0);
-        if (bigText) bottom.Spacing = T.Space.Xxs;
-        // The focused tile's ring kept a little clear of the title over the row.
-        else results.Margin = new Thickness(-T.SafeArea.Horizontal, T.Space.Xs - HeroRows.RingReach, -T.SafeArea.Horizontal, -HeroRows.RingReach);
-        Content = ScreenCanvas.Wrap(layout);
+        _recentRow.Margin = new Thickness(0, T.Space.L - T.Focus.GlowRoomTop, 0, 0);
+        _empty.Margin = new Thickness(T.SafeArea.Horizontal, 0, 0, 0);
+        _frame = new SearchFrame(ShellRoutes.Search, new StatusCorner(ctx.Capture, ctx.Log), Keyboard, _field, _chips, _count, _shelf, _recentRow, _empty);
+        Content = ScreenCanvas.Wrap(_frame);
 
         // Whatever gets focus glides to a comfortable place (Host/FocusScroller).
         FocusScroller.Attach(this);
@@ -188,7 +120,12 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
     public OnScreenKeyboard Keyboard { get; }
 
     /// <summary>The top tabs, beside the keyboard (tests).</summary>
-    public CouchTabBar Tabs { get; }
+    public CouchTabBar Tabs => _frame.Tabs;
+
+    /// <summary>The covers found (tests).</summary>
+    public FloorShelf Shelf => _shelf;
+
+    Rect? IWordsByHintBar.WordsByHintBar => _shelf.IsVisible && _shelf.ShownName.Length > 0 ? _shelf.NameBox : null;
 
     public IReadOnlyList<SearchResult> Results { get; private set; } = [];
 
@@ -206,14 +143,7 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
     public bool HandleAction(NavAction action)
     {
         // Y is Search on every page; here it has nothing more to do (B leaves, as everywhere).
-        // Right from a key on the keyboard's right edge reaches the nothing-found notice beside it
-        // (the keyboard's own rows wrap around, so it would never let focus out sideways).
-        if (action == NavAction.Right && _empty.IsVisible && OnKeyboardRightEdge()
-            && _empty.Content is Control notice && notice.GetVisualDescendants().OfType<CouchButton>().FirstOrDefault() is { } button)
-        {
-            button.Focus(NavigationMethod.Directional);
-            return true;
-        }
+        if (action == NavAction.Right && _frame.LeaveKeyboardRight()) return true;
         return Keyboard.HandleAction(action);
     }
 
@@ -258,21 +188,13 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
         if (empty is not null)
         {
             var notice = EmptyStateView.Build(empty, OnEmptyAction);
-            // The room beside the keyboard, not the dialog width.
-            notice.Width = double.NaN;
-            notice.HorizontalAlignment = HorizontalAlignment.Stretch;
-            notice.VerticalAlignment = VerticalAlignment.Top;
-            // No medallion: the notice stays within the keyboard's height, so the chips below
-            // never move as the results run out (the medallion made it taller at every text size).
+            // No medallion: it stands between the count's line and the floor.
             notice.Classes.Add("compact");
             _empty.Content = notice;
         }
         else _empty.Content = null;
         _empty.IsVisible = empty is not null;
-        // The notice stands in the field's place: its title says what was typed ("Nothing found
-        // for …"), and under the tabs there is no height for both at bigger text sizes.
-        _field.IsVisible = empty is null;
-        _results.IsVisible = empty is null && !_recentRow.IsVisible;
+        _shelf.IsVisible = empty is null && !_recentRow.IsVisible;
         _count.IsVisible = empty is null; // the notice says it in its own title
         _count.Text = all.Count switch
         {
@@ -314,7 +236,6 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
             var item = results[i].Item;
             if (_tileFor.TryGetValue(item.Id, out var kept)) { row.Add(kept); continue; }
             var tile = new CouchTile { Title = item.Title, Subtitle = item.Subtitle, Tag = item.Id };
-            tile.Classes.Add("wide");
             HintText.SetActivate(tile, "Details"); // a game, film or show opens its page, as on every tile
             tile.Click += (_, _) =>
             {
@@ -323,7 +244,7 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
             };
             _tileFor[item.Id] = tile;
             row.Add(tile);
-            bool counts = i < TilesOnScreen && !string.IsNullOrEmpty(item.Art) && !_ctx.Capture;
+            bool counts = i < TilesOnScreen && !string.IsNullOrEmpty(item.Picture) && !_ctx.Capture;
             bool arrived = false;
             if (counts) waiting++;
             _ctx.LoadArt(item, img =>
@@ -350,14 +271,13 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
     {
         if (_nextRow is not { } row) return;
         _nextRow = null;
-        if (_tiles.Children.Count == row.Count && _tiles.Children.Zip(row).All(p => ReferenceEquals(p.First, p.Second))) return;
-        FocusScroller.ToStart(_results); // new results start at the best match, wherever the last row was left
+        if (_shelf.Covers.SequenceEqual(row)) return;
+        FocusScroller.ToStart(_shelf.Scroller); // new results start at the best match, wherever the last row was left
         _staged.ShowAll(); // a kept tile still hidden from the last row comes back whole
-        _tiles.Children.Clear();
-        foreach (var tile in row) _tiles.Children.Add(tile);
+        _shelf.SetCovers(row);
         // The tiles past the screen's edge follow a few a frame (StagedTiles), so a key's frame
         // lays out only what can be seen.
-        _staged.Hide(_tiles, T.Size.TileWideWidth, rowIndex: 0, perFrame: TilesPerFrame);
+        _staged.Hide(_shelf.Row, T.Floor.Found.Width, rowIndex: 0, perFrame: TilesPerFrame);
         _staged.ShowAfterFirstFrame(this);
     }
 
@@ -450,17 +370,10 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
         if (!_ctx.Capture) Keyboard.FocusKey();
     }
 
-    private bool OnKeyboardRightEdge()
-    {
-        if (!Keyboard.HasFocus || FocusController.Focused(this) is not Control key) return false;
-        var right = key.TranslatePoint(new Point(key.Bounds.Width, 0), Keyboard);
-        return right is { } p && p.X >= Keyboard.Bounds.Width - T.Size.KeyGap;
-    }
-
     private void FocusFirstResult()
     {
         ShowNextRow(); // the results just found, not the row before them
-        if (_results.IsVisible && _tiles.Children.FirstOrDefault() is CouchTile t) t.Focus(NavigationMethod.Directional);
+        if (_shelf.IsVisible && _shelf.Covers.FirstOrDefault() is CouchTile t) t.Focus(NavigationMethod.Directional);
         else if (_recentRow.IsVisible && _recent.Children.FirstOrDefault() is CouchChip c) c.Focus(NavigationMethod.Directional);
         else if (_empty.Content is Control notice && notice.GetVisualDescendants().OfType<CouchButton>().FirstOrDefault() is { } b) b.Focus(NavigationMethod.Directional);
     }

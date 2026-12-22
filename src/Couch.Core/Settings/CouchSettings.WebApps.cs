@@ -15,7 +15,7 @@ public sealed partial class CouchSettings
 
     /// <summary>What Guide (or the quick menu chord) does to the app when it brings Maru back: close
     /// it, or minimise it.</summary>
-    [SettingInfo(SettingGroup.GamesAndApps, "Guide in an app", "What the Guide button, or holding View and Start, does to the app when it brings you back.", Choices = ["close|Close the app", "minimise|Keep it open in the background"], Tier = SettingTier.More)]
+    [SettingInfo(SettingGroup.GamesAndApps, "When you leave an app", "What happens to the app when you hold View and Start to come back.", Choices = ["close|Close the app", "minimise|Keep it open in the background"], Tier = SettingTier.More)]
     public string WebAppReturn { get; init; } = "close";
 
     /// <summary>

@@ -69,7 +69,7 @@ public class ReleaseCandidateFollowUpsTests
         var sv = page.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.Content is WrapPanel);
         var grid = (WrapPanel)sv.Content!;
         double pitch = FocusScroller.RowPitch(sv);
-        Assert.Equal(T.Size.GridTileHeight + T.Size.TileRowGap, pitch);
+        Assert.Equal(T.Floor.ShelfPitch, pitch);
         bool moved = false;
         for (int i = 0; i < 14; i++)
         {

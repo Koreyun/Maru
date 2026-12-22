@@ -68,7 +68,7 @@ public sealed class QuickMenuPanel : UserControl
         // The hints' line is centred at DockHintY; with bigger text it grows upwards, and the dock with it.
         double half = T.Type.Caption.LineHeight / 2;
         _foot.Margin = new Thickness(T.SafeArea.Horizontal, T.Floor.DockHintY - half - T.Floor.DockCardY - T.Floor.DockCardHeight, T.SafeArea.Horizontal, T.ReferenceHeight - T.Floor.DockHintY - half);
-        var column = new StackPanel { Children = { _upper, new FloorLine(wood: true), _dock, _foot } };
+        var column = new StackPanel { Children = { _upper, new FloorLine(), _dock, _foot } };
         // The ink rises with what stands on it, so a list over the floor has the same dark behind it as the name.
         // A little past the foot too: the slide's spring overshoots, and the game showed as a strip under it.
         var ink = new Border { Margin = new Thickness(0, -T.Floor.DockFadeRoom, 0, -T.Space.M), IsHitTestVisible = false };

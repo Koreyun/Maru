@@ -50,16 +50,9 @@
     <Setter Property="Transitions"><Transitions /></Setter>
   </Style>
 
-  <!-- The page's one main button (Home's Play, a game's Play; class "hero") is paper at rest, and
-       gives the paper up while a button beside it has focus: one paper pill at a time. -->
-  <Style Selector="c|CouchButton.hero">
-    <Setter Property="Background" Value="{DynamicResource FocusFill}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextOnFocus}" />
-  </Style>
-  <Style Selector="Panel:focus-within > c|CouchButton.hero:not(:focus-visible)">
-    <Setter Property="Background" Value="{DynamicResource PillRest}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-  </Style>
+  <!-- White is only ever what has focus: the page's main button (Home's Play, a game's Play) is a
+       quiet pill like the others until it has it, and carries the A that presses it from a cover
+       (Pages/Games/HeroButtons). -->
   <!-- Pills side by side under a name are as wide as their words. -->
   <Style Selector="StackPanel.hero-buttons > c|CouchButton">
     <Setter Property="MinWidth" Value="0" />
@@ -69,11 +62,6 @@
     <Setter Property="Width" Value="{DynamicResource ButtonHeight}" />
     <Setter Property="MinWidth" Value="{DynamicResource ButtonHeight}" />
     <Setter Property="Padding" Value="0" />
-  </Style>
-  <!-- The same for what stands over the buttons (Music's seek bar): while it has focus, the main button gives the paper up. -->
-  <Style Selector="StackPanel.hero-area:focus-within c|CouchButton.hero:not(:focus-visible)">
-    <Setter Property="Background" Value="{DynamicResource PillRest}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
   </Style>
   <!-- A level that stands free on the page (Music's seek bar): no box until it has focus, its bar in wood as the quick menu's volume. -->
   <Style Selector="c|CouchSliderRow.bare:not(:focus-visible):not(.focus-preview)">
@@ -97,7 +85,7 @@
   <Style Selector="c|CouchButton.round.on:not(:focus-visible)">
     <Setter Property="Foreground" Value="{DynamicResource WoodBrush}" />
   </Style>
-  <!-- A view chip (class "view": Games' Recently played, A to Z...): the view in use is the paper one, the same rule. -->
+  <!-- A view chip (class "view": Games' Recently played, A to Z...): the view in use is wood, thin; paper only with focus. -->
   <Style Selector="c|CouchChip.view">
     <Setter Property="Height" Value="{DynamicResource ViewChipHeight}" />
     <Setter Property="Background" Value="{DynamicResource ChipRest}" />
@@ -107,16 +95,86 @@
     <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="c|CouchChip.view:selected">
-    <Setter Property="Background" Value="{DynamicResource FocusFill}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextOnFocus}" />
-  </Style>
-  <Style Selector="Panel:focus-within > c|CouchChip.view:selected:not(:focus-visible)">
-    <Setter Property="Background" Value="{DynamicResource SelectedFill}" />
+    <Setter Property="Background" Value="{DynamicResource ChosenRest}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
   </Style>
   <Style Selector="c|CouchChip.view:focus-visible, c|CouchChip.view.focus-preview">
     <Setter Property="Background" Value="{DynamicResource FocusFill}" />
     <Setter Property="Foreground" Value="{DynamicResource TextOnFocus}" />
+  </Style>
+
+  <!-- A name in a line of names that can take focus (a show's seasons): words alone, as Home's shelf names; the one on show is primary. -->
+  <Style Selector="c|CouchChip.view.name">
+    <Setter Property="Padding" Value="{DynamicResource PaddingNameChip}" />
+  </Style>
+  <Style Selector="c|CouchChip.view.name:not(:focus-visible):not(.focus-preview)">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="c|CouchChip.view.name:not(:selected):not(:focus-visible):not(.focus-preview)">
+    <Setter Property="Foreground" Value="{DynamicResource TextTertiary}" />
+  </Style>
+
+  <!-- The player's tab names stand on a film, not on ink alone: larger, and never the faintest words. -->
+  <Style Selector="c|CouchChip.view.name.tab">
+    <Setter Property="FontSize" Value="{DynamicResource TypeBodySize}" />
+  </Style>
+  <Style Selector="c|CouchChip.view.name.tab:not(:selected):not(:focus-visible):not(.focus-preview)">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+  </Style>
+
+  <!-- A place in a line of them under the tabs (Watch's Up next, Films, Shows: Controls/PlaceLine): larger than a filter, no box but the one you are in. -->
+  <Style Selector="c|CouchChip.view.place">
+    <Setter Property="Height" Value="{DynamicResource PlaceHeight}" />
+    <Setter Property="Padding" Value="{DynamicResource PaddingPlace}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeBodySize}" />
+  </Style>
+  <Style Selector="c|CouchChip.view.place:not(:selected):not(:focus-visible):not(.focus-preview)">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="c|CouchChip.view.place TextBlock.count">
+    <Setter Property="Opacity" Value="{DynamicResource PlaceCount}" />
+  </Style>
+
+  <!-- Rows without boxes (Controls/QuietRows): words and hairlines; paper only with focus. -->
+  <Style Selector="c|QuietRows > :is(c|CouchListRow)">
+    <Setter Property="Height" Value="{DynamicResource QuietRowFixedHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource QuietRowHeight}" />
+    <Setter Property="MaxWidth" Value="Infinity" />
+  </Style>
+  <!-- No lift: the words stay in line with the rows over and under. The press still dips. -->
+  <Style Selector="c|QuietRows > :is(c|CouchListRow):focus-visible:not(:pressing), c|QuietRows > :is(c|CouchListRow).focus-preview:not(:pressing)">
+    <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Rest}" />
+  </Style>
+  <Style Selector="c|QuietRows > :is(c|CouchListRow):value-below, c|QuietRows > c|CouchSliderRow">
+    <Setter Property="Height" Value="NaN" />
+  </Style>
+  <Style Selector="c|QuietRows > :is(c|CouchListRow):not(:focus-visible):not(.focus-preview)">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="c|QuietRows.side > :is(c|CouchListRow):not(.selected):not(:focus-visible):not(.focus-preview)">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+  </Style>
+  <Style Selector="c|QuietRows.side > :is(c|CouchListRow).selected">
+    <Setter Property="FontWeight" Value="{DynamicResource TypeSubtitleWeight}" />
+  </Style>
+
+  <!-- What is typed on a search page: large letters on a line of wood, no box (Host/SearchFrame). -->
+  <Style Selector="c|CouchTextField.typed">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Height" Value="{DynamicResource TypedHeight}" />
+    <Setter Property="FontSize" Value="{DynamicResource TypeDisplaySize}" />
+    <Setter Property="FontWeight" Value="{DynamicResource TypeHeadlineWeight}" />
+    <Setter Property="TextElement.LetterSpacing" Value="{DynamicResource TypeDisplayTracking}" />
+  </Style>
+  <Style Selector="c|CouchTextField.typed /template/ Border#PART_Caret">
+    <Setter Property="Height" Value="{DynamicResource TypedCaretHeight}" />
+    <Setter Property="Width" Value="{DynamicResource TypedCaretWidth}" />
+  </Style>
+  <Style Selector="c|CouchTextField.typed /template/ TextBlock#PART_Placeholder">
+    <Setter Property="FontSize" Value="{DynamicResource TypeTitleSize}" />
+    <Setter Property="LetterSpacing" Value="{DynamicResource TypeTitleTracking}" />
   </Style>
 
   <!-- A cover on a floor. It stands on its bottom edge and grows from its bottom left corner; the
@@ -126,6 +184,10 @@
   <Style Selector=":is(c|CouchTile).floor">
     <Setter Property="RenderTransformOrigin" Value="0%,100%" />
     <Setter Property="RenderTransform" Value="{x:Static d:CouchMotion.Rest}" />
+  </Style>
+  <!-- On a page of floors (FloorGrid) it grows from the middle of its foot. -->
+  <Style Selector=":is(c|CouchTile).floor.middle">
+    <Setter Property="RenderTransformOrigin" Value="50%,100%" />
   </Style>
   <Style Selector=":is(c|CouchTile).floor /template/ Border#PART_Caption">
     <Setter Property="Background" Value="Transparent" />

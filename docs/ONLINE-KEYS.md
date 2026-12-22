@@ -22,7 +22,7 @@ Your keys stay on your PC. Maru keeps them encrypted for your Windows account in
 It is easiest at the desk, where you can paste:
 
 1. Click Maru's icon by the clock and choose **Open Maru**.
-2. Go to **Settings**, then **Online artwork** at the top.
+2. Go to **Settings**, then **Online artwork** in the list under the settings pages.
 3. Choose the key's row, paste the key (Ctrl+V) and confirm.
 4. Choose **Test** under it. Maru sends one small request to check the key works.
 

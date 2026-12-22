@@ -763,15 +763,24 @@ public sealed class PlayerViewModelTests : IDisposable
         vm.Handle(NavAction.Down); // into the list, on the track playing
         Assert.False(vm.FocusOnTabs);
         Assert.Equal(0, vm.FocusedItem);
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.Equal("audio 2", P.Calls[^1]);
         Assert.True(vm.Items[1].IsSelected); // checked at once
         Assert.False(vm.Items[0].IsSelected);
         Assert.Equal(OverlayMode.Panel, vm.Overlay); // the panel stays open, as on tvOS
-        vm.Handle(NavAction.Up);
-        vm.Handle(NavAction.Up); // past the first line: back to the tab names
+        vm.Handle(NavAction.Up); // from any card: back to the tab names
         Assert.True(vm.FocusOnTabs);
+        // RB from a card goes onto the next tab's choice in use; past the last tab, the bump.
+        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.NextTab);
+        Assert.Equal(PanelTab.Subtitles, vm.Tab);
+        Assert.False(vm.FocusOnTabs);
+        Assert.True(vm.Items[vm.FocusedItem].IsSelected);
+        vm.Handle(NavAction.NextTab);
+        vm.Handle(NavAction.NextTab);
+        Assert.Equal(PanelTab.Speed, vm.Tab);
+        Assert.Equal(UiSound.Bump, _sounds[^1]);
     }
 
     [Fact]
@@ -784,22 +793,23 @@ public sealed class PlayerViewModelTests : IDisposable
         P.Playing(100, 3000);
         vm.Handle(NavAction.X); // X goes straight to Subtitles
         Assert.Equal(PanelTab.Subtitles, vm.Tab);
-        // "What did they say?" first (Y's action, item 33), then Off and the tracks.
-        Assert.Equal(["What did they say?", "Off", "English", "German", "Timing", "Size", "Small", "Medium", "Large"], vm.Items.Select(i => i.Label));
+        // Off and the tracks, then what helps with them, then the size.
+        Assert.Equal(["Off", "English", "German", "What did they say?", "Timing", "Size", "Small", "Medium", "Large"], vm.Items.Select(i => i.Label));
         Assert.True(vm.Items[5].IsHeading);
-        Assert.True(vm.Items[1].IsSelected);  // Off
+        Assert.True(vm.Items[0].IsSelected);  // Off
         Assert.True(vm.Items[7].IsSelected);  // Medium
 
         vm.Handle(NavAction.Down); // on Off
-        vm.Handle(NavAction.Down);
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right);
+        vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.Equal("subtitle 2", P.Calls[^1]);
-        vm.Handle(NavAction.Down); // Timing
-        vm.Handle(NavAction.Down); // over the heading, to Small
+        vm.Handle(NavAction.Right); // What did they say?
+        vm.Handle(NavAction.Right); // Timing
+        vm.Handle(NavAction.Right); // over the heading, to Small
         Assert.Equal(6, vm.FocusedItem);
-        vm.Handle(NavAction.Down);
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right);
+        vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.Equal("subtitle size large", P.Calls[^1]);
         Assert.Equal(["large"], saved);
@@ -842,7 +852,7 @@ public sealed class PlayerViewModelTests : IDisposable
         Assert.Equal(["Automatic (Original)", "720p · 4 Mbps"], vm.Items.Select(i => i.Label));
         Assert.True(vm.Items[0].IsSelected);
         vm.Handle(NavAction.Activate); // into the list
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.Equal("720-4", streams.Now);
         Assert.StartsWith("open transcode-720-4.m3u8 at 15", P.Calls[^1]);
@@ -884,7 +894,7 @@ public sealed class PlayerViewModelTests : IDisposable
         vm.Handle(NavAction.Down);
         for (int i = 0; i < 4; i++) vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.StartsWith("open transcode-720-4.m3u8", P.Calls[^1]);
         // mpv then says the film's own file stopped: the one it was taken off, with the same path as the request.
@@ -935,8 +945,8 @@ public sealed class PlayerViewModelTests : IDisposable
         vm.Handle(NavAction.Right); // the last tab: no wrap
         Assert.Equal(UiSound.Bump, _sounds[^1]);
         vm.Handle(NavAction.Activate); // into the list
-        vm.Handle(NavAction.Down);
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right);
+        vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.Equal("speed 1.5", P.Calls[^1]);
         Assert.True(vm.Items[3].IsSelected);

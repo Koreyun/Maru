@@ -114,8 +114,8 @@ public sealed class PlayerEpisodesPanelTests : IDisposable
         p.Playing(1200, 3000);
         IntoEpisodes(vm);
         Assert.True(vm.IsPaused); // the options paused it (PlayerPauseForOptions)
-        vm.Handle(NavAction.Down);
-        vm.Handle(NavAction.Down);
+        vm.Handle(NavAction.Right);
+        vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
 
         Assert.Equal("open Severance S01E03.mkv at 600", p.Calls[^1]);
@@ -137,7 +137,7 @@ public sealed class PlayerEpisodesPanelTests : IDisposable
         Assert.Equal("open Severance S01E02.mkv", p.Calls[^1]);
         p.Playing(100, 3000);
         IntoEpisodes(vm);
-        while (vm.Items[vm.FocusedItem].Label != "Episode 4") vm.Handle(NavAction.Down);
+        while (vm.Items[vm.FocusedItem].Label != "Episode 4") vm.Handle(NavAction.Right);
         vm.Handle(NavAction.Activate);
         Assert.Equal("open Severance S01E04.mkv", p.Calls[^1]);
         Assert.Null(vm.Next);

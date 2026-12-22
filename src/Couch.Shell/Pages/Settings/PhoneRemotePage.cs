@@ -31,7 +31,7 @@ public sealed class PhoneRemotePage(SettingsContext ctx, SettingsViewModel vm, S
     private StackPanel Phones()
     {
         // Like every settings row (SettingRows.Build), these fill the column, not a list row's own width.
-        var rows = new StackPanel { Spacing = T.Space.S };
+        var rows = new QuietRows { Margin = default };
         var pair = new CouchListRow { Title = PairRowTitle, Icon = Ui.Icon("IconPhone"), ShowChevron = true, Tag = "remote:pair", MaxWidth = double.PositiveInfinity };
         pair.GotFocus += (_, _) => SetHelp("Shows a code to scan with the phone's camera. The phone must be on the same Wi-Fi as this PC.");
         pair.Click += (_, _) => PhoneRemoteSheet.Open(this, Context.PhoneRemote, () => Rebuild());

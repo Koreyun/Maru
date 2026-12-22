@@ -104,8 +104,8 @@ public sealed class FakePlayer : IPlayer
     public void Stop() => Calls.Add("stop");
 
     /// <summary>Subtitles moved above the bar (true) or back (false), in order; kept apart from Calls.</summary>
-    public List<bool> Lifts { get; } = [];
-    public void LiftSubtitles(bool lifted) => Lifts.Add(lifted);
+    public List<Couch.Media.Playback.SubtitleLift> Lifts { get; } = [];
+    public void LiftSubtitles(Couch.Media.Playback.SubtitleLift lift) => Lifts.Add(lift);
     public void Dispose() => Disposed = true;
 
     /// <summary>mpv's sub-add: the file becomes an external track (shown when <paramref name="select"/>) and the list changes.</summary>

@@ -246,9 +246,9 @@ public enum PanelTab { Info, Episodes, Audio, Subtitles, Speed, Quality }
 public enum PanelItemKind { Audio, Subtitle, SubtitleSize, Speed, Heading, AudioSync, SubtitleTiming, NightMode, VoiceBoost, UpmixStereo, FindSubtitles, WhatDidTheySay, Episode, Quality }
 
 /// <summary>
-/// One line on an Audio, Subtitles or Speed tab. Headings ("Size") are not focusable. Sync and
-/// Timing are steppers (Left and Right, <see cref="Milliseconds"/>); Voice boost and Night mode
-/// are switches (<see cref="IsSelected"/> = on).
+/// One card on an Audio, Subtitles or Speed tab. Headings ("Size") are not focusable. Sync and
+/// Timing are steppers (A takes hold, then Left and Right, <see cref="Milliseconds"/>); Voice boost
+/// and Night mode are switches (<see cref="IsSelected"/> = on).
 /// </summary>
 public sealed record PanelItem(PanelItemKind Kind, string Label, bool IsSelected, int? TrackId = null, string? Value = null)
 {
@@ -267,9 +267,27 @@ public sealed record PanelItem(PanelItemKind Kind, string Label, bool IsSelected
     /// <summary>An Episodes line: the episode's number in the playing season.</summary>
     public int? EpisodeNumber { get; init; }
 
-    /// <summary>Words at the row's right end ("42 min left", "Watched"); only an Episodes line has
-    /// them.</summary>
+    /// <summary>How far an episode got ("42 min left", "Watched"); only an Episodes line has it.</summary>
     public string? Detail { get; init; }
+
+    /// <summary>
+    /// The card's two lines: the name, and what goes with it. A track's label splits after its
+    /// language ("English", "Dolby Digital 5.1 · Commentary"); a stepper says its value, a switch On
+    /// or Off, or why it changes nothing now.
+    /// </summary>
+    public (string Name, string? Under) Words
+    {
+        get
+        {
+            if (IsStepper || Kind == PanelItemKind.WhatDidTheySay) return (Label, Value);
+            if (IsSwitch) return (Label, Value ?? (IsSelected ? "On" : "Off"));
+            if (Kind == PanelItemKind.FindSubtitles) return (Label, "Online");
+            if (Kind == PanelItemKind.SubtitleSize) return (Label, "Size");
+            if (Kind is PanelItemKind.Audio or PanelItemKind.Subtitle or PanelItemKind.Quality && Label.IndexOf(" · ", StringComparison.Ordinal) is var at and > 0)
+                return (Label[..at], Label[(at + 3)..]);
+            return (Label, Detail);
+        }
+    }
 }
 
 /// <summary>
@@ -1547,6 +1565,7 @@ public sealed partial class PlayerViewModel : IDisposable
 
     private void ClosePanel()
     {
+        Adjusting = false;
         SaveMemory();
         // While the TV's rate is being matched, the match plays it.
         if (_pausedForPanel && IsPaused && Phase == PlayerPhase.Playing && _player is not null && !HeldForRefresh)
@@ -1565,6 +1584,7 @@ public sealed partial class PlayerViewModel : IDisposable
 
     private bool HandlePanel(NavAction action)
     {
+        if (Adjusting) return HandleAdjusting(action);
         if (action is NavAction.Back or NavAction.Menu)
         {
             Sound?.Invoke(UiSound.Back);
@@ -1572,7 +1592,8 @@ public sealed partial class PlayerViewModel : IDisposable
             Raise();
             return true;
         }
-        if (FocusOnTabs) HandleTabs(action);
+        if (action is NavAction.PreviousTab or NavAction.NextTab) StepTab(action == NavAction.NextTab ? 1 : -1);
+        else if (FocusOnTabs) HandleTabs(action);
         else HandleItems(action);
         // "Find subtitles" stays until it is closed, with the tab under it.
         if (Overlay == OverlayMode.Panel && SubtitleSearch is null) Hold(_options.PanelHold);
@@ -1580,24 +1601,56 @@ public sealed partial class PlayerViewModel : IDisposable
         return true;
     }
 
-    private void HandleTabs(NavAction action)
+    /// <summary>Sync or Timing is held: Left and Right change it, and A or B lets it go.</summary>
+    public bool Adjusting { get; private set; }
+
+    private bool HandleAdjusting(NavAction action)
     {
-        int i = Tabs.ToList().IndexOf(Tab);
         switch (action)
         {
             case NavAction.Left or NavAction.Right:
-                int to = i + (action == NavAction.Right ? 1 : -1);
-                if (to < 0 || to >= Tabs.Count) { Sound?.Invoke(UiSound.Bump); break; }
-                Sound?.Invoke(UiSound.Move);
-                Tab = Tabs[to];
-                RefreshItems(keepFocus: false);
+                Step(Items[FocusedItem].Kind, action == NavAction.Right ? 1 : -1);
+                break;
+            case NavAction.Activate or NavAction.Back:
+                Sound?.Invoke(action == NavAction.Back ? UiSound.Back : UiSound.Select);
+                Adjusting = false;
+                break;
+            default:
+                Sound?.Invoke(UiSound.Bump);
+                break;
+        }
+        Hold(_options.PanelHold);
+        Raise();
+        return true;
+    }
+
+    /// <summary>The tab beside this one: from its cards onto the other's (LB and RB), from the names along them.</summary>
+    private void StepTab(int direction)
+    {
+        int to = Tabs.ToList().IndexOf(Tab) + direction;
+        if (to < 0 || to >= Tabs.Count) { Sound?.Invoke(UiSound.Bump); return; }
+        Sound?.Invoke(UiSound.Move);
+        Tab = Tabs[to];
+        RefreshItems(keepFocus: false);
+        if (!FocusOnTabs) FocusedItem = StartingCard();
+    }
+
+    /// <summary>The card a tab starts on: the choice in use, else its first.</summary>
+    private int StartingCard() =>
+        Items.ToList().FindIndex(x => x.IsSelected && !x.IsHeading && !x.IsSwitch) is var chosen and >= 0 ? chosen : Math.Max(0, FirstFocusable());
+
+    private void HandleTabs(NavAction action)
+    {
+        switch (action)
+        {
+            case NavAction.Left or NavAction.Right:
+                StepTab(action == NavAction.Right ? 1 : -1);
                 break;
             case NavAction.Down or NavAction.Activate:
-                int first = FirstFocusable();
-                if (first < 0) { Sound?.Invoke(UiSound.Bump); break; }
+                if (FirstFocusable() < 0) { Sound?.Invoke(UiSound.Bump); break; }
                 Sound?.Invoke(UiSound.Move);
                 FocusOnTabs = false;
-                FocusedItem = Items.ToList().FindIndex(x => x.IsSelected && !x.IsHeading && !x.IsSwitch) is var sel and >= 0 ? sel : first;
+                FocusedItem = StartingCard();
                 break;
             case NavAction.Up:
                 // Up from the tabs puts the panel away (tvOS: swipe up).
@@ -1614,21 +1667,21 @@ public sealed partial class PlayerViewModel : IDisposable
     {
         switch (action)
         {
-            case NavAction.Up or NavAction.Down:
-                int step = action == NavAction.Down ? 1 : -1;
+            case NavAction.Up:
+                Sound?.Invoke(UiSound.Move);
+                FocusOnTabs = true;
+                break;
+            case NavAction.Left or NavAction.Right:
+                int step = action == NavAction.Right ? 1 : -1;
                 int to = FocusedItem + step;
                 while (to >= 0 && to < Items.Count && Items[to].IsHeading) to += step;
-                if (to < 0) { Sound?.Invoke(UiSound.Move); FocusOnTabs = true; break; }
-                if (to >= Items.Count) { Sound?.Invoke(UiSound.Bump); break; }
+                if (to < 0 || to >= Items.Count) { Sound?.Invoke(UiSound.Bump); break; }
                 Sound?.Invoke(UiSound.Move);
                 FocusedItem = to;
                 break;
-            case NavAction.Left or NavAction.Right when Items[FocusedItem].IsStepper:
-                Step(Items[FocusedItem].Kind, action == NavAction.Right ? 1 : -1);
-                break;
             case NavAction.Activate when Items[FocusedItem].IsStepper:
-                // Left and Right change it; A has nothing to choose.
-                Sound?.Invoke(UiSound.Bump);
+                Sound?.Invoke(UiSound.Select);
+                Adjusting = true;
                 break;
             case NavAction.Activate when Items[FocusedItem].Kind == PanelItemKind.FindSubtitles:
                 OpenSubtitleSearch();
@@ -1669,12 +1722,13 @@ public sealed partial class PlayerViewModel : IDisposable
         Items = BuildItems(Tab);
         FocusedItem = keepFocus && keep < Items.Count && !Items[keep].IsHeading ? keep : Math.Max(0, FirstFocusable());
         if (Items.Count == 0 || FirstFocusable() < 0) FocusOnTabs = true;
+        Adjusting &= !FocusOnTabs && Items[FocusedItem].IsStepper;
     }
 
     /// <summary>
-    /// The lines of a tab, in tvOS's words: the sound tracks, then Sync, Voice boost and Night mode;
-    /// subtitles
-    /// Off and the tracks, then Timing, then Size; the speeds.
+    /// The cards of a tab, in tvOS's words: the sound tracks, then Sync, Voice boost and Night mode;
+    /// subtitles Off and the tracks, then "What did they say?", Timing and Find subtitles, then Size;
+    /// the speeds.
     /// </summary>
     public List<PanelItem> BuildItems(PanelTab tab)
     {
@@ -1700,15 +1754,15 @@ public sealed partial class PlayerViewModel : IDisposable
             case PanelTab.Subtitles:
                 if (_player is null) break;
                 var subs = _player.SubtitleTracks;
-                list.Add(new(PanelItemKind.WhatDidTheySay, ReplayWords.Label, false, Value: ReplayWords.PanelValue));
-                list.Add(new(PanelItemKind.Subtitle, "Off", subs.All(t => !t.IsSelected)) { StartsGroup = true });
+                list.Add(new(PanelItemKind.Subtitle, "Off", subs.All(t => !t.IsSelected)));
                 foreach (var t in subs) list.Add(new(PanelItemKind.Subtitle, t.Label, t.IsSelected, t.Id));
+                list.Add(new(PanelItemKind.WhatDidTheySay, ReplayWords.Label, false, Value: ReplayWords.PanelValue) { StartsGroup = true });
                 if (subs.Count > 0)
                 {
                     int timing = Ms(_player.SubtitleDelay);
-                    list.Add(new(PanelItemKind.SubtitleTiming, "Timing", false, Value: OffsetName(timing)) { Milliseconds = timing, StartsGroup = true });
+                    list.Add(new(PanelItemKind.SubtitleTiming, "Timing", false, Value: OffsetName(timing)) { Milliseconds = timing });
                 }
-                if (FindSubtitlesItem(startsGroup: subs.Count == 0) is { } find) list.Add(find);
+                if (FindSubtitlesItem() is { } find) list.Add(find);
                 list.Add(new(PanelItemKind.Heading, "Size", false));
                 foreach (var size in new[] { "small", "medium", "large" })
                     list.Add(new(PanelItemKind.SubtitleSize, SizeName(size), string.Equals(SubtitleSize, size, StringComparison.OrdinalIgnoreCase), Value: size));
@@ -1940,12 +1994,13 @@ public sealed partial class PlayerViewModel : IDisposable
         RefreshItems(keepFocus: true);
     }
 
-    private bool _subtitlesLifted;
+    private Couch.Media.Playback.SubtitleLift _subtitlesLifted;
 
     private void Raise()
     {
-        // Subtitles stand above the bar while it shows (PlayerOptions.LiftSubtitlesOverBar).
-        bool lift = _options.LiftSubtitlesOverBar && Phase == PlayerPhase.Playing && Overlay != OverlayMode.Hidden;
+        // Subtitles stand above the bar, or the menu, while it shows (PlayerOptions.LiftSubtitlesOverBar).
+        var lift = !_options.LiftSubtitlesOverBar || Phase != PlayerPhase.Playing || Overlay == OverlayMode.Hidden ? Couch.Media.Playback.SubtitleLift.None
+            : Overlay == OverlayMode.Panel ? Couch.Media.Playback.SubtitleLift.OverMenu : Couch.Media.Playback.SubtitleLift.OverBar;
         if (lift != _subtitlesLifted && _player is { } p)
         {
             _subtitlesLifted = lift;

@@ -23,6 +23,6 @@ public sealed partial class CouchSettings
     /// The time of day in Home's and Games' top-right corner, beside the pads' batteries, as the
     /// Xbox, PS5 and Google TV homes show it. On by default.
     /// </summary>
-    [SettingInfo(SettingGroup.Look, "Show the clock", "The time in the top corner of Home and Games, and in the quick menu with how long the game has run.")]
+    [SettingInfo(SettingGroup.Look, "Show the clock", "The time in the top corner, and in the quick menu with how long the game has run.")]
     public bool HomeShowsClock { get; init; } = true;
 }

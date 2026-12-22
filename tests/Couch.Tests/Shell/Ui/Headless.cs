@@ -60,6 +60,10 @@ public static class Headless
                     // The setup worked, so the dispatcher is the session's; say so plainly if it ever is not.
                     if (!Dispatcher.UIThread.CheckAccess())
                         throw new InvalidOperationException("Dispatcher.UIThread belongs to another thread: something read it off the interface thread while this test's application was made.");
+                    // Whether a controller is connected is one value for the whole program. A test that ran
+                    // before this one may have left "none", which hides every button hint.
+                    Couch.Shell.Design.Controls.CouchHintBar.ShowWithoutPads = false;
+                    Couch.Shell.Design.Controls.CouchHintBar.PadConnected = true;
                     return func();
                 }, CancellationToken.None).GetAwaiter().GetResult();
             }

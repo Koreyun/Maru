@@ -29,7 +29,7 @@ numbers can be read straight off.
 ## 2. Aesthetic: "Floor, lamplight"
 
 The game's own art fills the screen, graded down into warm ink. The library stands on a floor:
-one hairline across the screen, covers standing on it, and a warm pool of lamplight on the floor
+one line of wood across the screen, covers standing on it, and a warm pool of lamplight on the floor
 under the cover that has focus. Words sit on the left over the art; the game's logo art is the
 title. Nothing is boxed that does not need to be.
 
@@ -42,6 +42,12 @@ the quieter D3.
 and focus is a pool of warm light on that floor plus the cover rising (larger, outlined in
 paper). The quick menu stands on the same floor along the bottom of the game. The small wood
 sill (24 x 4, radius 2) under a focused pill or tab is the same lamp in miniature.
+
+**The lamp lights the room.** A pool on the floor, a softer glow up the wall behind the cover, and
+the floor's line bright where they meet (`Floor.LampHeight`, `LampReach`, `LampWall`).
+
+**White means focus, and only focus.** Paper fill is the thing A acts on now. What is chosen but
+not focused (a filter, a season, a tab) is wood-tinted or simply the brighter word.
 
 ## 3. Typography
 
@@ -78,6 +84,8 @@ Accents offered: Wood (default), Blue, Celadon, Vermilion. Violet dropped. Theme
 Dark, default) and Midnight (true black base, same warm text). Graphite and Hanji stay in code
 for saved settings but are not promoted.
 
+A chosen filter without focus is `ChosenRest`, paper tinted with wood; never white.
+
 Unfocused buttons over art are paper at 12 % (`rgba(245,241,233,.12)`), not a solid grey slab.
 
 ## 5. Shape, space, shadow
@@ -106,10 +114,9 @@ All numbers are design pixels on 1920 x 1080; safe area 96 left and right.
   (paper pill, ink text, play glyph), Details (paper 12 % pill), a round "+" (76 x 76).
 - Shelf labels at y 490: "Continue" primary SemiBold 24, then the other shelves in tertiary,
   30 apart (LB/RB moves between them).
-- Floor at y 948: a 1 px line, paper at 22 %, full width. Covers stand on it, 2:3, 150 x 225
+- Floor at y 948: 2 px of wood at 60 %, fading out at both ends. Covers stand on it, 2:3, 150 x 225
   at rest (opacity 0.72 while another has focus), focused 232 x 348 with a 2 px paper outline,
-  the elevation shadow, the contact shadow and the lamplight pool (an ellipse 156 high, centred on the floor line, wider
-  than the cover by 120, wood at 30 % fading to 0 at its edge). The focused
+  the elevation shadow, the contact shadow and the lamp (section 2). The focused
   game's name sits 28 below the floor, under its cover.
 - When focus moves along the shelf, the cover grows/shrinks with the FocusMove spring and the
   pool slides with it (transform only).
@@ -141,10 +148,48 @@ All numbers are design pixels on 1920 x 1080; safe area 96 left and right.
 - Sub-pages (Sound, Power, surround sliders) open as a second row above the floor, same card
   look.
 
+### Watch
+Three places by name in one line under the tabs (`PlaceLine`, y 128, 60 high): Up next, Films and
+Shows, with how many there are. The one you are in has the wood fill, the one with focus is paper.
+Moving along the line changes the place at once; only what is under the line fades.
+- **Up next** is Home's own layout with posters: Continue watching, Your watchlist, Recently added
+  and New episodes, never more. The name and its buttons start at y 208 to leave the line its room.
+- **Films** and **Shows** are every one of them, on floors (below), with the sort and the filters
+  right under the line. A new way to find something is a filter here, not another shelf in Up next.
+- From the first shelf: Up, Up, Right is every film; Down from there is the sort. A on a place goes
+  to its first cover. B in Films or Shows comes back to Up next.
+
+### All games, films and shows
+Covers on floors one under another, nine to a floor (`Floor.Grid`), filling the safe width. The one
+with focus rises from the middle of its foot, so none steps aside, and its name stands under it.
+The tabs and the clock stay on every one of these pages. Each floor says which part of the list it
+holds, by the sort in use ("A to C", "2024 to 2019", "8.7 to 7.9").
+
+### Film and show pages
+- A film (`FilmDetailsPage`) is laid out as a game: picture, logo, year and genres, the story, Resume
+  and Play from start, and "+" for its options. On the floor at y 746: left to watch (or its length),
+  when it ends, IMDb, picture, sound; then its cast on one quiet line.
+- A show (`ShowPage`): logo at y 290, the next episode's button, the seasons by name, then the
+  season's episodes as 16:9 stills on the floor at y 892 (`Floor.Still`), each named under it. The
+  episode with focus says its own facts and story where the show says its own.
+
+### Search
+What is typed is the page's title, in the largest type. The keyboard at the left with its filters
+beside it, and what was found on Home's floor below.
+
+### Settings
+A quiet list: words and hairlines, no boxes. Groups at the left, rows in the middle, and the help
+for the row with focus on the floor. Paper appears only under focus.
+
+### Player menu
+Over a film, at the foot, so the picture stays clear: tab names, one line of cards 140 high, and the
+progress line under them as their floor. Subtitles stand above it while it is open. Left and Right go
+along the cards, Up to the names, LB and RB change tab. A takes hold of Sync or Timing; Left and
+Right then change it, between chevrons.
+
 ### Everything else
-Settings, Search, Watch, setup, dialogs and the player take the new tokens (font, ink, paper,
-wood, pill buttons, paper 12 % rest fill) without layout changes in this pass. Toggles: on =
-wood track with ink knob; off = control track with paper knob.
+Setup, dialogs and the rest take the same tokens. Toggles: on = wood track with ink knob; off =
+control track with paper knob.
 
 ## 7. Motion
 
@@ -184,3 +229,9 @@ focused cover is larger and outlined; a focused pill turns paper. Targets 64+ px
   shadow only, on what floats or has focus; the sill has room under every pill; leftover pure
   white and cold black are paper and ink; a very bright picture is calmer on Home's right side and
   behind the clock.
+- 2026-12-21: every screen on the floor. Watch, Settings, Search, all games, films and shows, the film
+  and show pages and the player's menu got layouts of their own; a stronger lamp that also lights the
+  wall; the floor is wood on every screen; white only on what has focus. Noah chose Watch 2a and
+  Settings 3a from the mockups.
+- 2026-12-21: Watch in three places, Up next, Films and Shows (Noah: too many shelves to go through,
+  and the sorting too far away). Up next has four shelves; length, decade and series are filters.

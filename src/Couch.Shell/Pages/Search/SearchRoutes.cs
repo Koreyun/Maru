@@ -34,9 +34,9 @@ public static class SearchRoutes
             // the token), every other from a file.
             LoadArt = (item, apply) =>
             {
-                if (SearchSources.IsPlexArt(item.Art))
-                    Couch.Shell.Pages.Media.MediaShell.Current?.Artwork.Now(item.Art, T.Size.TileWideWidth, img => { if (img is not null) apply(img); });
-                else games.Images.LoadInto(item.Art, T.Size.TileWideWidth, apply);
+                if (SearchSources.IsPlexArt(item.Picture))
+                    Couch.Shell.Pages.Media.MediaShell.Current?.Artwork.Now(item.Picture, T.Floor.Found.FocusWidth, img => { if (img is not null) apply(img); });
+                else games.Images.LoadInto(item.Picture, T.Floor.Found.FocusWidth, apply);
             },
             Open = item =>
             {

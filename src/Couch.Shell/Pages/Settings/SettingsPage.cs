@@ -13,8 +13,8 @@ using T = Couch.Core.Design.DesignTokens;
 namespace Couch.Shell.Pages.Settings;
 
 /// <summary>
-/// The settings screen: the groups on the left, the selected group's settings on the right,
-/// one row per setting, built from SettingsCatalog so every setting is here. Moving onto a
+/// The settings screen: the groups on the left as plain words, the selected group's settings on the
+/// right without boxes, and the floor under them with the focused row's help on it. One row per setting, built from SettingsCatalog so every setting is here. Moving onto a
 /// group shows it; Right goes into its rows; Back from a row returns to the groups. Changes
 /// are saved as they are made.
 /// </summary>
@@ -22,9 +22,11 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
 {
     private readonly SettingsContext _ctx;
     private readonly SettingsViewModel _vm;
-    private readonly StackPanel _rows = new() { Spacing = T.Space.S, Margin = new Thickness(T.Space.L) };
-    private readonly TextBlock _groupHelp = Ui.Text("", "body secondary");
-    private readonly TextBlock _help = Ui.Text("", "caption secondary");
+    private readonly QuietRows _rows = new();
+    private readonly TextBlock _title = Ui.Text("", "headline");
+    private readonly TextBlock _foundLine = Ui.Text("", "body secondary");
+    private readonly TextBlock _help = Ui.Text("", "body secondary");
+    private readonly FloorLight _lamp = new(T.Floor.SettingsLampWidth, T.Floor.SettingsLampHeight) { Opacity = T.Floor.SettingsLamp };
     private readonly ContentControl _groupStatus = new() { Focusable = false, IsVisible = false };
     private readonly Dictionary<SettingGroup, CouchListRow> _groupRows = new();
     private readonly Dictionary<string, Control> _settingRows = new();
@@ -49,16 +51,15 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
                 Design.ShellAppearance.Apply(_vm.Settings, _ctx.Log);
         };
 
-        var groups = new StackPanel { Spacing = T.Space.S };
+        var groups = new QuietRows { Side = true };
         // Find a setting: the keyboard, then every setting that matches, in place of a group's rows.
-        _findRow = new CouchListRow { Title = FindTitle, Icon = Ui.Icon("IconSearch"), ShowChevron = true };
+        _findRow = new CouchListRow { Title = FindTitle, Icon = Ui.Icon("IconSearch") };
         _findRow.GotFocus += (_, _) => { if (_found is null) ShowFindHint(); };
         _findRow.Click += (_, _) => AskFind();
         groups.Children.Add(_findRow);
         foreach (var g in _vm.Groups)
         {
-            var row = new CouchListRow { Title = SettingsCatalog.GroupLabel(g), Icon = Ui.Icon(GroupIcon(g)), ShowChevron = true };
-            ShowSummary(row, _vm.GroupSummary(g));
+            var row = new CouchListRow { Title = SettingsCatalog.GroupLabel(g), Icon = Ui.Icon(GroupIcon(g)) };
             row.GotFocus += (_, _) => ShowGroup(g);
             row.Click += (_, _) => FocusFirstRow();
             _groupRows[g] = row;
@@ -67,7 +68,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         // Tester builds only: engine tuning, timing and workarounds.
         if (_vm.HasTesterPage)
         {
-            var tester = TesterRow = new CouchListRow { Title = SettingsCatalog.TesterTitle, Icon = Ui.Icon("IconSettings"), ShowChevron = true, Tag = "tester" };
+            var tester = TesterRow = new CouchListRow { Title = SettingsCatalog.TesterTitle, Icon = Ui.Icon("IconSettings"), Tag = "tester" };
             Couch.Shell.Host.HintText.SetActivate(tester, "Open");
             tester.Click += (_, _) => _ctx.Push(TesterPage());
             groups.Children.Add(tester);
@@ -76,19 +77,19 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         // rows at the end of the same list, under a hairline, rather than a row of buttons in the
         // header. A says what it
         // does ("Open", "Send"), as on tiles, rather than "Select".
-        var pages = new List<(string Title, string Icon, string Word, bool Chevron, System.Action<CouchListRow> Run)>();
+        var pages = new List<(string Title, string Icon, string Word, System.Action<CouchListRow> Run)>();
         // Play stats: a page of its own, first among them.
-        if (_ctx.OpenStats is { } openStats) pages.Add((Stats.StatsPage.Title, "IconStar", "Open", true, _ => openStats()));
+        if (_ctx.OpenStats is { } openStats) pages.Add((Stats.StatsPage.Title, "IconStar", "Open", _ => openStats()));
         // Plex (Pages/Plex): the sign-in by code and the servers.
-        if (_ctx.OpenPlex is { } openPlex) pages.Add((Plex.PlexRoute.Name, "IconFilm", "Open", true, _ => openPlex()));
+        if (_ctx.OpenPlex is { } openPlex) pages.Add((Plex.PlexRoute.Name, "IconFilm", "Open", _ => openPlex()));
         // Spotify (Pages/Music): the sign-in the Music tab plays with.
-        if (_ctx.OpenSpotify is { } openSpotify) pages.Add((Music.MusicRoute.SignInName, "IconMusic", "Open", true, _ => openSpotify()));
-        pages.Add(("Online artwork", "IconDownload", "Open", true, _ => _ctx.OpenApiKeys())); // opens "Online artwork and details"
+        if (_ctx.OpenSpotify is { } openSpotify) pages.Add((Music.MusicRoute.SignInName, "IconMusic", "Open", _ => openSpotify()));
+        pages.Add(("Online artwork", "IconDownload", "Open", _ => _ctx.OpenApiKeys())); // opens "Online artwork and details"
         // Updates: where they come from, checking and installing. Only with an update source.
-        if (SettingDescriptor.HasRealValue(_vm.Settings.UpdateSource)) pages.Add((UpdatesTitle, "IconDownload", "Open", true, _ => OpenUpdates()));
-        pages.Add(("About", "IconInfo", "Open", true, _ => _ctx.OpenAbout()));
-        pages.Add(("Set up again", "IconRestart", "Open", true, _ => _ctx.OpenSetup()));
-        pages.Add(("Send logs", "IconSaves", "Send", false, async _ =>
+        if (SettingDescriptor.HasRealValue(_vm.Settings.UpdateSource)) pages.Add((UpdatesTitle, "IconDownload", "Open", _ => OpenUpdates()));
+        pages.Add(("About", "IconInfo", "Open", _ => _ctx.OpenAbout()));
+        pages.Add(("Set up again", "IconRestart", "Open", _ => _ctx.OpenSetup()));
+        pages.Add(("Send logs", "IconSaves", "Send", async _ =>
         {
             // Never switched off while it works: a press then threw the cursor to the top of the page.
             if (_sendingLogs) return;
@@ -98,11 +99,11 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
             _toast.Show(message, ok ? ToastKind.Success : ToastKind.Error);
             _sendingLogs = false;
         }));
-        pages.Add((Couch.Core.Support.ProblemReport.Title, "IconAlert", "Open", true, row => ReportProblemSheet.Open(row, _ctx.SendLogs)));
-        groups.Children.Add(new CouchDivider(T.Space.M) { Margin = new Thickness(T.Space.M, T.Space.S) });
+        pages.Add((Couch.Core.Support.ProblemReport.Title, "IconAlert", "Open", row => ReportProblemSheet.Open(row, _ctx.SendLogs)));
+        groups.Children.Add(new CouchDivider(T.Space.L) { Margin = new Thickness(T.Space.L, T.Space.S) });
         foreach (var page in pages)
         {
-            var pageRow = new CouchListRow { Title = page.Title, Icon = Ui.Icon(page.Icon), ShowChevron = page.Chevron };
+            var pageRow = new CouchListRow { Title = page.Title, Icon = Ui.Icon(page.Icon) };
             Couch.Shell.Host.HintText.SetActivate(pageRow, page.Word);
             var run = page.Run;
             pageRow.Click += (_, _) => run(pageRow);
@@ -110,90 +111,75 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
             PageRows.Add(pageRow);
         }
         // The groups scroll like the rows: nine groups are taller than the space under the header.
-        // Room inside the scroller for the lift; the negative margin keeps the rows on the safe edge.
-        groups.Margin = new Thickness(T.Space.L);
+        // The rows keep room inside the scroller for the lift, and their words stand on the safe edge.
+        const double room = 2 * T.Space.L;
         var side = _side = Ui.Scroller(groups, horizontal: false);
         Design.ScrollEdgeFade.Attach(side);
-        side.Margin = new Thickness(-T.Space.L, 0);
+        side.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+        side.Width = T.Floor.SettingsSideWidth + 2 * room;
+        side.Margin = new Thickness(T.SafeArea.Horizontal - room, T.Floor.SettingsSideY - T.Space.L, 0, T.ReferenceHeight - EditorLayout.FloorY);
         // The open group is always in view, however it was opened (release candidate check, 3).
         side.LayoutUpdated += (_, _) => RevealGroup();
 
-        // The group's description, its rows and the setting's help are stacked, never laid over
-        // each other: the rows scroll in their own viewport between the two, and fade at an end
-        // with more rows past it, so no row is ever sliced mid-text. The column runs to the safe
-        // area's right edge, so the values end where the header's buttons and the hint bar do.
-        // The negative right margin lets the room kept for the lift sit outside the safe edge.
-        var right = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), RowSpacing = T.Space.M, Margin = new Thickness(0, T.Space.L, -T.Space.L, 0) };
-        _groupHelp.Margin = new Thickness(T.Space.L, 0);
-        // Under the group's description: what the group shows of this PC now (the connected
-        // controllers), outside the scrolling rows so it is always in view and never cut.
-        _groupStatus.Margin = new Thickness(T.Space.L, 0);
-        right.Children.Add(new StackPanel { Spacing = T.Space.M, Children = { _groupHelp, _groupStatus } });
+        // The group's name, what it shows of this PC now (the connected controllers: outside the
+        // scrolling rows, so always in view and never cut), then its rows down to the floor, fading at
+        // an end with more rows past it. The values end on the safe edge; the focus fill goes past it.
+        var right = new Grid
+        {
+            RowDefinitions = new RowDefinitions("Auto,*"),
+            Margin = new Thickness(T.Floor.SettingsColumnX, T.Floor.SettingsTitleY, T.SafeArea.Horizontal, T.ReferenceHeight - EditorLayout.FloorY),
+        };
+        _title.TextWrapping = Avalonia.Media.TextWrapping.NoWrap;
+        right.Children.Add(new StackPanel
+        {
+            Spacing = T.Space.M,
+            Margin = new Thickness(0, 0, 0, T.Floor.SettingsRowsY - T.Space.L - T.Floor.SettingsTitleY - T.Type.Headline.LineHeight),
+            Children = { _title, _foundLine, _groupStatus },
+        });
         var scroll = _rowsScroll = Ui.Scroller(_rows, horizontal: false);
+        scroll.Margin = new Thickness(-room, 0);
         Design.ScrollEdgeFade.Attach(scroll);
         Couch.Shell.Host.FocusScroller.FollowResize(scroll);
         Grid.SetRow(scroll, 1);
         right.Children.Add(scroll);
-        _help.Margin = new Thickness(T.Space.L, T.Space.Xs, T.Space.L, T.Space.Xs);
-        _help.MinHeight = T.Type.Caption.LineHeight * 2 * Design.ShellAccessibility.Current.TextScale;
-        Grid.SetRow(_help, 2);
-        right.Children.Add(_help);
 
-        var body = new Grid { ColumnDefinitions = new ColumnDefinitions($"{T.Size.SideColumnWidth},{T.Space.Xxxl},*") };
-        body.Children.Add(side);
-        Grid.SetColumn(right, 2);
-        body.Children.Add(right);
+        // The floor, its lamp under the column that has focus, and on it what the focused row does.
+        _lamp.Margin = new Thickness(-T.Floor.LampReach / 2, EditorLayout.FloorY - _lamp.Wall, 0, 0);
+        var line = new FloorLine { Margin = new Thickness(0, EditorLayout.FloorY, 0, 0) };
+        _help.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+        _help.Margin = new Thickness(T.Floor.SettingsColumnX, EditorLayout.FloorY + T.Floor.SettingsHelpGap, T.SafeArea.Horizontal, 0);
+        GotFocus += (_, e) => { if (e.Source is Visual v) LightColumn(_side.IsVisualAncestorOf(v)); };
 
-        // The title shares its line with the buttons; the subtitle has the whole width under both,
-        // so it never runs into a button, however long it is.
-        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = T.Space.Xxl, RowSpacing = T.Space.Xs };
-        // The top tabs stand where the title was, Settings marked in them: LB and RB stay in
-        // sight on every tab, as on Home, and the marked tab names the page.
+        // The top tabs, Settings marked in them, with the pads and the time across from them, as on every tab.
         Tabs = PageParts.TopTabs(ShellRoutes.Settings);
-        Tabs.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
-        header.Children.Add(Tabs);
-        var subtitle = PageParts.Subtitle(Subtitle);
-        // Clear of the sill under the marked tab, which hangs below the tabs' own line.
-        subtitle.Margin = new Thickness(0, T.Space.M, 0, 0);
-        Grid.SetRow(subtitle, 1);
-        Grid.SetColumnSpan(subtitle, 2);
-        header.Children.Add(subtitle);
+        var top = new TabBarRow(Tabs, new StatusCorner(_ctx.Capture, _ctx.Log)) { Margin = new Thickness(T.SafeArea.Horizontal, T.SafeArea.Vertical, T.SafeArea.Horizontal, 0) };
+        var layout = new Panel { Children = { _lamp, line, side, right, _help, top } };
         if (_vm.Notice.Length > 0)
         {
             // A hand edit with values that are not allowed: said calmly, the details in the log.
-            header.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var notice = PageParts.Subtitle(_vm.Notice);
-            Grid.SetRow(notice, 2);
-            Grid.SetColumnSpan(notice, 2);
-            header.Children.Add(notice);
+            var notice = Ui.Text(_vm.Notice, "caption secondary");
+            notice.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+            notice.Margin = new Thickness(T.SafeArea.Horizontal, T.Floor.GamesTitleY, T.SafeArea.Horizontal, 0);
+            layout.Children.Add(notice);
             _ctx.Log.Information("{Line:l}", "settings: " + _vm.Notice);
             foreach (var w in _vm.NoticeDetails) _ctx.Log.Information("{Line:l}", "settings: " + w);
         }
-        // The help line under the rows ends above the hint bar's band (Size.HintBarReserve).
-        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), RowSpacing = T.Space.L, Margin = ScreenCanvas.Resource<Thickness>("SafeMarginAboveHints") };
-        layout.Children.Add(header);
-        Grid.SetRow(body, 1);
-        layout.Children.Add(body);
 
         Content = ScreenCanvas.Wrap(new Panel { Children = { layout, _toast.View } });
         Ui.KeepFocusInView(this);
         ShowGroup(_vm.SelectedGroup);
     }
 
-    /// <summary>
-    /// A group's "1 changed". At Larger text, and beside a long name at any size, it goes
-    /// under the group's name (the row's ValueBelow), as a caption: beside it in the side
-    /// column, "Controllers and remote" was cut to "Controllers…".
-    /// </summary>
-    public static void ShowSummary(CouchListRow row, string summary)
-    {
-        row.Value = summary;
-        row.ValueBelow = summary.Length > 0
-            && (Design.ShellAccessibility.Current.TextSize == Couch.Core.Design.TextSize.Larger || (row.Title?.Length ?? 0) > LongestNameBesideSummary);
-    }
+    private bool? _litSide;
 
-    /// <summary>The longest group name that still fits beside "12 changed" in the side column ("Picture and TV").</summary>
-    private const int LongestNameBesideSummary = 16;
+    /// <summary>The lamp under the groups or under the rows, wherever focus is; it slides from one to the other.</summary>
+    private void LightColumn(bool side)
+    {
+        if (_litSide == side) return;
+        Design.CouchMotion.TakeOver(_lamp, _litSide is null || Design.CouchMotion.Reduced || !IsLoaded ? null : FloorShelf.Slide());
+        _litSide = side;
+        _lamp.RenderTransform = Design.FloorMotion.Slide(side ? T.SafeArea.Horizontal : T.Floor.SettingsColumnX);
+    }
 
     /// <summary>The Tester row (tester builds only), else null.</summary>
     public CouchListRow? TesterRow { get; private set; }
@@ -265,8 +251,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
 
     private void ShowFindHint()
     {
-        _groupHelp.Text = "Type a word, such as HDR, subtitles or volume, to see every setting with it.";
-        _help.Text = "";
+        _help.Text = "Type a word, such as HDR, subtitles or volume, to see every setting with it.";
     }
 
     private void AskFind() => TextEntry.Ask(_ctx, FindTitle, _found ?? "", query =>
@@ -294,7 +279,9 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         if (SettingsCatalog.Finds(_found, $"{Couch.Core.Install.Autostart.Title} {Couch.Core.Install.Autostart.Help}"))
             AddStartupRow($"{SettingsCatalog.GroupLabel(SettingGroup.ControllersAndRemote)} · {Couch.Core.Install.Autostart.Help}");
         int count = found.Count + _rows.Children.Count;
-        _groupHelp.Text = count == 0 ? $"No setting has “{_found}”. Try another word."
+        _title.Text = FindTitle;
+        _foundLine.IsVisible = true;
+        _foundLine.Text = count == 0 ? $"No setting has “{_found}”. Try another word."
             : count == 1 ? $"1 setting has “{_found}”."
             : $"{count} settings have “{_found}”.";
         foreach (var d in found)
@@ -316,9 +303,6 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
             else _findRow.Focus(Avalonia.Input.NavigationMethod.Directional);
         }, Avalonia.Threading.DispatcherPriority.Loaded);
     }
-
-    /// <summary>Under the title: most settings apply at once; the few that need a restart say so in their help.</summary>
-    public const string Subtitle = "Changes are saved as you make them.";
 
     public SettingsViewModel ViewModel => _vm;
 
@@ -398,7 +382,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         _vm.SelectedGroup = group;
         if (group == _shown)
         {
-            _groupHelp.Text = SettingsCatalog.GroupHelp(group); // Find a setting's hint may stand there
+            _help.Text = SettingsCatalog.GroupHelp(group); // the last row's help may stand there
             return;
         }
         _shown = group;
@@ -406,7 +390,8 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         _findRow.Classes.Set("selected", false);
         _findRow.Value = null;
         foreach (var (g, r) in _groupRows) r.Classes.Set("selected", g == group);
-        _groupHelp.Text = SettingsCatalog.GroupHelp(group);
+        _title.Text = SettingsCatalog.GroupLabel(group);
+        _foundLine.IsVisible = false;
         FocusScroller.ToStart(_rowsScroll); // a group opens at its first row, wherever the last one was left
         _rows.Children.Clear();
         _settingRows.Clear();
@@ -433,7 +418,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         // The pads connected now, with their batteries and player numbers, under the controller settings.
         _groupStatus.Content = PadsView = group == SettingGroup.ControllersAndRemote ? PadsSection() : null;
         _groupStatus.IsVisible = PadsView is not null;
-        _help.Text = "";
+        _help.Text = SettingsCatalog.GroupHelp(group);
         _revealGroup = true;
         RevealGroup();
     }
@@ -484,7 +469,6 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         {
             SettingRows.Refresh(_settingRows, _vm);
         }
-        foreach (var (g, r) in _groupRows) ShowSummary(r, _vm.GroupSummary(g));
     }
 
     /// <summary>The shown group has other rows than the ones on screen: a switch brought some in or took them away.</summary>
@@ -521,7 +505,6 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
             // The person switched it: Windows is asked once for the port and the firewall rule (or to remove them).
             if (!_ctx.Capture) _ctx.PhoneRemote.Switched(_vm.Settings.PhoneRemote, _vm.Settings.PhoneRemotePort);
         }
-        foreach (var (g, r) in _groupRows) ShowSummary(r, _vm.GroupSummary(g));
         if (!_vm.LastSaveFailed) return;
         // Under a page it opened (a list, surround) its own toast is not on screen.
         if (_ctx.Toast is { } shell && TopLevel.GetTopLevel(this) is null) shell(_vm.Status, ToastKind.Error);

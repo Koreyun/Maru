@@ -24,7 +24,7 @@ public class MoreSettingsPage : UserControl, Couch.Shell.Input.INavActionHandler
     private readonly Func<IReadOnlyList<SettingPageRow>> _read;
     private readonly Func<IReadOnlyList<Control>>? _after;
     private readonly string? _start;
-    private readonly StackPanel _rows = new() { Spacing = T.Space.S, Margin = EditorLayout.RowsMargin };
+    private readonly QuietRows _rows = new();
     private readonly TextBlock _help = Ui.Text("", "body secondary");
     private readonly Dictionary<string, Control> _built = new(StringComparer.Ordinal);
 
