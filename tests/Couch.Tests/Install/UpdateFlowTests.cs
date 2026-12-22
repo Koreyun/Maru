@@ -311,11 +311,11 @@ public class UpdateFlowTests
         Assert.Equal(UpdateState.Failed, UpdateReport.Parse(output).State);
 
     [Theory]
-    // Bug hunt item K: an rc install asked GitHub for releases only, so rc builds were never offered.
-    [InlineData("1.0.0-rc.12", true)]
-    [InlineData("1.0.0", false)]
-    [InlineData("", false)]
-    [InlineData(null, false)]
-    public void A_prerelease_is_offered_prereleases_and_a_release_only_releases(string? running, bool expected) =>
-        Assert.Equal(expected, UpdateRules.OfferPrereleases(running));
+    [InlineData("1.0.5-beta.1", false, false)]
+    [InlineData("1.0.5-beta.1", true, true)]
+    [InlineData("1.0.5", false, true)]
+    [InlineData("1.0.5", true, true)]
+    [InlineData("1.0.5+build-7", false, true)] // a dash in the build's own label is not a test version
+    public void Test_versions_are_offered_only_to_those_who_asked(string version, bool testVersions, bool offered) =>
+        Assert.Equal(offered, UpdateRules.Offers(version, testVersions));
 }

@@ -25,7 +25,7 @@ namespace Couch.Shell.Pages.Games;
 /// me: a game at random (Library GameSurprise) opens its page, where A plays it. Moved by
 /// Host/FloorShelves.
 /// </summary>
-public sealed class GamesSpacePage : UserControl, IOptionsSource, IInitialFocus
+public sealed class GamesSpacePage : KeptPage, IOptionsSource, IInitialFocus
 {
     private readonly GamesContext _ctx;
     private readonly FloorShelves _layout = new();
@@ -102,6 +102,11 @@ public sealed class GamesSpacePage : UserControl, IOptionsSource, IInitialFocus
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _staged.ShowAfterFirstFrame(this);
+    }
+
+    protected override void Wake()
+    {
         _ctx.Library.Changed += OnLibraryChanged;
         if (_ctx.Steam is { } steam)
         {
@@ -111,33 +116,15 @@ public sealed class GamesSpacePage : UserControl, IOptionsSource, IInitialFocus
         }
         if (_builtVersion != _ctx.Library.Version || _builtSteam != (_ctx.Steam?.Version ?? 0)) Rebuild();
         else OnDownloadsMoved(); // the downloads went on while the page was away
-        _staged.ShowAfterFirstFrame(this);
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Sleep()
     {
         _ctx.Library.Changed -= OnLibraryChanged;
         if (_ctx.Steam is { } steam)
         {
             steam.Changed -= OnLibraryChanged;
             steam.ProgressChanged -= OnDownloadsMoved;
-        }
-        StageForReturn();
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    /// <summary>
-    /// Coming Back lays every cover out again, so the ones nobody sees wait a frame or more, as on
-    /// the first open. The shelf with focus, and any scrolled along, stay whole: they are as they were left.
-    /// </summary>
-    private void StageForReturn()
-    {
-        int first = _layout.FocusedRow;
-        for (int i = 0; i < _layout.RowBlocks.Count; i++)
-        {
-            var shelf = _layout.RowBlocks[i];
-            if (i == first || FocusScroller.TargetOffset(shelf.Scroller).X > 0) continue;
-            _staged.Hide(shelf.Row, T.Floor.Shelf.Width, i == first + 1 ? 1 : StagedTiles.RowsOnScreen);
         }
     }
 
@@ -189,6 +176,7 @@ public sealed class GamesSpacePage : UserControl, IOptionsSource, IInitialFocus
                 tile.GotFocus += (_, _) => _lastGameId = game.Id;
                 HintText.SetActivate(tile, "Details");
                 tile.Click += (_, _) => _ctx.Navigate(ShellRoutes.GameDetails, game.Id);
+                ReadyPage.SetOpens(tile, new OpenGame(game.Id));
                 tiles.Add(tile);
             }
             if (ReferenceEquals(row, Rows[0]) && SurpriseTile() is { } surprise) tiles.Add(surprise);

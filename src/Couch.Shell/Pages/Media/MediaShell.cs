@@ -526,13 +526,20 @@ public static class MediaNavigation
                 host.Navigate(plex.MachineId is null ? Plex.PlexRoute.SignInKey : Plex.PlexRoute.Key, plex.MachineId);
             return;
         }
-        Avalonia.Controls.Control page = target switch
-        {
-            OpenFilm f => new FilmDetailsPage(shell, f.FilmId),
-            OpenShow s => new ShowPage(shell, s.ShowId),
-            Play p => new PlayerPage(shell, p.Request),
-            _ => throw new ArgumentOutOfRangeException(nameof(target)),
-        };
-        shell.Navigate(page);
+        // Made ahead while the cursor rested on it (ReadyPage); those are the shell's own library's.
+        var ready = ReferenceEquals(shell, MediaShell.Current) ? Host.ShellHost.Current?.ReadyPage?.Take(target) : null;
+        shell.Navigate(ready ?? PageFor(shell, target) ?? throw new ArgumentOutOfRangeException(nameof(target)));
     }
+
+    /// <summary>The page a target opens, or null when it opens none.</summary>
+    public static Avalonia.Controls.Control? PageFor(MediaShell shell, MediaTarget target) => target switch
+    {
+        OpenFilm f => new FilmDetailsPage(shell, f.FilmId),
+        OpenShow s => new ShowPage(shell, s.ShowId),
+        Play p => new PlayerPage(shell, p.Request),
+        _ => null,
+    };
+
+    /// <summary>The target when it opens a page worth making ahead (a film's or show's), else null: never a player.</summary>
+    public static object? MadeAhead(object? target) => target is OpenFilm or OpenShow ? target : null;
 }

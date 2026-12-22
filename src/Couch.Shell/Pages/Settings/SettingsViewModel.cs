@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Couch.Core.IO;
@@ -26,16 +26,37 @@ public interface ISettingsStore
     bool LoadUnreadable => false;
 }
 
-/// <summary>The real settings.json (SettingsLoader and SettingsWriter over a file system).</summary>
+/// <summary>
+/// The real settings.json (SettingsLoader and SettingsWriter over a file system). Read and parsed
+/// again only when the file changed (its write time and size): the clock's corner, a game's page and
+/// the quick menu each ask as they open, on the interface thread.
+/// </summary>
 public sealed class FileSettingsStore(IFileSystem files, IAppPaths paths) : ISettingsStore
 {
+    private readonly object _gate = new();
+    private (DateTime, long)? _seen;
+    private SettingsLoadResult? _read;
+
+    /// <summary>How many times the file was read (tests).</summary>
+    public int Reads { get; private set; }
+
     public CouchSettings Load()
     {
-        var result = new SettingsLoader(files, paths).Load();
-        NotValid = result.NotValid;
-        LoadWarnings = result.Warnings;
-        LoadUnreadable = result.ReadFailed;
-        return result.Settings;
+        lock (_gate)
+        {
+            // Asked before the read: a save that lands during it makes the next Load read again.
+            var now = StampedSettings.FileStamp(paths.SettingsFile);
+            if (_read is null || now is null || _seen != now)
+            {
+                Reads++;
+                _read = new SettingsLoader(files, paths).Load();
+                _seen = _read.ReadFailed ? null : now;
+                NotValid = _read.NotValid;
+                LoadWarnings = _read.Warnings;
+                LoadUnreadable = _read.ReadFailed;
+            }
+            return SettingsCatalog.Clone(_read.Settings); // the caller's own: nobody else's change shows in it
+        }
     }
 
     public bool LoadUnreadable { get; private set; }
@@ -169,9 +190,9 @@ public sealed class SettingsViewModel
 
     /// <summary>
     /// Shown on its group's page now. Surround's settings are on surround's own page, and the
-    /// update source with Updates, not in a group's list.
+    /// updates settings with Updates, not in a group's list.
     /// </summary>
-    private bool OnGroupPage(SettingDescriptor d) => d.Shown(Settings, Env) && !d.OnSurroundPage && !d.Info.IsUpdateSource;
+    private bool OnGroupPage(SettingDescriptor d) => d.Shown(Settings, Env) && !d.OnSurroundPage && !d.OnUpdatesPage;
 
     /// <summary>The keys of the rows a page shows now, its More rows after its own.</summary>
     public IReadOnlyList<string> RowNames(SettingGroup group) => [.. PageRows(group).Select(r => r.Key), .. MoreRows(group).Select(r => r.Key)];
@@ -179,6 +200,10 @@ public sealed class SettingsViewModel
     /// <summary>Surround's own settings, for its page (SettingDescriptor.OnSurroundPage), in screen order. Tester ones are on the Tester page.</summary>
     public IReadOnlyList<SettingItem> SurroundItems() =>
         SettingsCatalog.All.Where(d => d.OnSurroundPage && d.Tier != SettingTier.Tester && d.Shown(Settings, Env with { SurroundPage = true })).Select(ItemOf).ToArray();
+
+    /// <summary>The Updates page's settings: where updates come from and, from GitHub, whether test versions count.</summary>
+    public IReadOnlyList<SettingItem> UpdateItems() =>
+        SettingsCatalog.All.Where(d => d.OnUpdatesPage && (d.Info.IsUpdateSource || d.Shown(Settings, Env))).Select(ItemOf).ToArray();
 
     private SettingItem ItemOf(SettingDescriptor d) => new(d, d.Shows(Settings), ScreenNames);
 

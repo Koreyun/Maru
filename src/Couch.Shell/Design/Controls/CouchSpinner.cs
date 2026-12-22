@@ -29,6 +29,7 @@ public class CouchSpinner : Control
     {
         Width = Height = T.Size.SpinnerSize;
         IsHitTestVisible = false;
+        Host.PageLayers.WhileSeen(this, seen => { _seen = seen; Tick(); });
     }
 
     public IBrush? Foreground { get => GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
@@ -41,13 +42,7 @@ public class CouchSpinner : Control
     public double Angle { get; private set; }
 
     private TimeSpan? _last;
-    private bool _ticking;
-
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        Tick();
-    }
+    private bool _ticking, _seen;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -57,7 +52,7 @@ public class CouchSpinner : Control
 
     private void Tick()
     {
-        if (_ticking || Still || !IsVisible || TopLevel.GetTopLevel(this) is not { } top) return;
+        if (_ticking || !_seen || Still || !IsVisible || TopLevel.GetTopLevel(this) is not { } top) return;
         _ticking = true;
         top.RequestAnimationFrame(OnFrame);
     }
@@ -65,7 +60,7 @@ public class CouchSpinner : Control
     private void OnFrame(TimeSpan now)
     {
         _ticking = false;
-        if (Still || !IsVisible || TopLevel.GetTopLevel(this) is null) { _last = null; return; }
+        if (!_seen || Still || !IsVisible || TopLevel.GetTopLevel(this) is null) { _last = null; return; }
         if (_last is { } last) Angle = (Angle + (now - last).TotalSeconds * ShellAccessibility.Current.SpinnerDegreesPerSecond) % 360;
         _last = now;
         InvalidateVisual();

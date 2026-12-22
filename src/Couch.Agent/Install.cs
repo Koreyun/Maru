@@ -202,7 +202,7 @@ public static class Install
     /// for the settings screen. A copy run from a build folder is never updated (exit code 4 for
     /// download and apply; 3 means it waits for the desk; 1 failed; 2 bad arguments or source).
     /// </summary>
-    public static int Update(string[] args, string updateSource, IAppPaths paths, ILogger log)
+    public static int Update(string[] args, string updateSource, bool testVersions, IAppPaths paths, ILogger log)
     {
         var rest = args.SkipWhile(a => !a.Equals("update", StringComparison.OrdinalIgnoreCase)).Skip(1).ToList();
         bool json = rest.RemoveAll(a => a.Equals("--json", StringComparison.OrdinalIgnoreCase)) > 0;
@@ -226,13 +226,14 @@ public static class Install
 
         var feed = UpdateFeed.From(updateSource);
         var state = new JsonStateStore(new PhysicalFileSystem(), new SessionFiles(paths.DataDirectory).State, log);
-        IUpdater updater = feed.CanCheck ? new VelopackUpdater(feed) : new NoUpdater();
+        IUpdater updater = feed.CanCheck ? new VelopackUpdater(feed, testVersions) : new NoUpdater();
         // Halfway into couch mode counts as a session too: an update then would end the agent
         // with the screens half switched (QuitRule treats it the same way).
         var report = new UpdateFlow(updater, feed, () => QuitRule.RestoreBeforeSessionEnds(state.Load()), paths.DataDirectory, log,
                 stopTray: () => StopTray(updater.InstallRoot),
                 startTray: tray => StartHidden(tray, "update: the updater did not start; the tray again", log))
             .Run(step.Value, () => AskRunningAgent(updater.InstallRoot, log), reopen);
+        if (feed.Kind == UpdateFeedKind.GitHub) log.Information("{Line:l}", $"update: test versions {(testVersions ? "on" : "off")}");
         log.Information("{Line:l}", $"update: {report.State}: {report.Message}");
         Console.WriteLine(json ? report.ToJson() : report.Message);
         return report.State switch
@@ -314,13 +315,6 @@ public static class Install
         return false;
     }
 
-    /// <summary>The installed version as Velopack knows it ("" in a build folder).</summary>
-    private static string RunningVersion()
-    {
-        try { return Velopack.Locators.VelopackLocator.IsCurrentSet ? Velopack.Locators.VelopackLocator.Current.CurrentlyInstalledVersion?.ToString() ?? "" : ""; }
-        catch { return ""; }
-    }
-
     /// <summary>UpdateSource is off or unusable: nothing to ask.</summary>
     private sealed class NoUpdater : IUpdater
     {
@@ -334,17 +328,22 @@ public static class Install
     }
 
     /// <summary>IUpdater over Velopack's UpdateManager (GitHub releases, an https folder, or a folder).</summary>
-    private sealed class VelopackUpdater(UpdateFeed feed) : IUpdater
+    /// <param name="testVersions">GetTestVersions: GitHub's pre-releases count too. A folder or web feed marks none, so it offers all it holds.</param>
+    private sealed class VelopackUpdater(UpdateFeed feed, bool testVersions) : IUpdater
     {
         private readonly UpdateManager _manager = feed.Kind == UpdateFeedKind.GitHub
-            ? new UpdateManager(new Velopack.Sources.GithubSource(feed.Location, accessToken: null, prerelease: UpdateRules.OfferPrereleases(RunningVersion())))
+            ? new UpdateManager(new Velopack.Sources.GithubSource(feed.Location, accessToken: null, prerelease: testVersions))
             : new UpdateManager(feed.Location);
         private UpdateInfo? _found;
 
         public bool IsInstalled => _manager.IsInstalled;
         public string CurrentVersion => _manager.CurrentVersion?.ToString() ?? "";
         public string InstallRoot => _manager.IsInstalled ? Install.InstallRoot() : "";
-        public string? PendingVersion => _manager.UpdatePendingRestart?.Version.ToString();
+        public string? PendingVersion => Pending?.Version.ToString();
+
+        /// <summary>The downloaded version, unless it is a test version and those are switched off since.</summary>
+        private VelopackAsset? Pending => _manager.UpdatePendingRestart is { } p
+            && (feed.Kind != UpdateFeedKind.GitHub || UpdateRules.Offers(p.Version.ToString(), testVersions)) ? p : null;
 
         public string? Check()
         {
@@ -374,7 +373,7 @@ public static class Install
             // Last before the swap: a loading screen waiting ready (maru-agent.exe from this install) is gone.
             if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
                 Serilog.Log.Logger.Line("update apply: " + Curtain.CurtainProcess.StopStandby());
-            _manager.WaitExitThenApplyUpdates(_manager.UpdatePendingRestart ?? _found?.TargetFullRelease, silent: true,
+            _manager.WaitExitThenApplyUpdates(Pending ?? _found?.TargetFullRelease, silent: true,
                 restart: restartArgs is not null, restartArgs: restartArgs);
         }
     }

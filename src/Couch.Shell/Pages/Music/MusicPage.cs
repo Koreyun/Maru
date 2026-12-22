@@ -57,7 +57,7 @@ public sealed class MusicContext
 /// songs. A plays a cover on this PC's own Spotify app; X has Shuffle and See songs; Y searches
 /// Spotify. Signed out, the page is the way to the sign-in.
 /// </summary>
-public sealed class MusicPage : UserControl, INavActionHandler, IOptionsSource, IInitialFocus, IWordsByHintBar, IInkFoot
+public sealed class MusicPage : KeptPage, INavActionHandler, IOptionsSource, IInitialFocus, IWordsByHintBar, IInkFoot
 {
     private readonly MusicContext _ctx;
     private readonly MusicSession _music;
@@ -166,9 +166,8 @@ public sealed class MusicPage : UserControl, INavActionHandler, IOptionsSource, 
     public (string Title, IReadOnlyList<MenuChoice> Choices)? OptionsFor(InputElement focused) =>
         focused is CouchTile { Tag: string uri } && Find(uri) is { } item ? _ctx.Options(item, () => Play(item)) : null;
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Wake()
     {
-        base.OnAttachedToVisualTree(e);
         _music.Changed += Show;
         _music.ShelvesChanged += ShowShelves;
         _music.Said += Say;
@@ -179,14 +178,13 @@ public sealed class MusicPage : UserControl, INavActionHandler, IOptionsSource, 
         _clock.Start();
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Sleep()
     {
         _music.Changed -= Show;
         _music.ShelvesChanged -= ShowShelves;
         _music.Said -= Say;
         _music.Stop();
         _clock.Stop();
-        base.OnDetachedFromVisualTree(e);
     }
 
     private void Say(string words) => Sheets.FrameOf(this)?.ShowToast(words, ToastKind.Error);

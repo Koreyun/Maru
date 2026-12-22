@@ -244,19 +244,68 @@ public sealed class ShellHost : IShellNavigator
         return true;
     }
 
-    /// <summary>The Games and Watch tabs built and drawn once, unseen, while Home is at rest (TabWarmUp).</summary>
-    private void WarmTabsWhenIdle()
+    /// <summary>The other tabs' pages, made while nothing happens so LB and RB only uncover them; null while the setting is off.</summary>
+    public ReadyTabs? ReadyTabs { get; private set; }
+
+    private void GetTabsReady()
+    {
+        ReadyTabs = new ReadyTabs(Frame, [.. ShellRoutes.Tabs.Where(t => t != ShellRoutes.Home)],
+            // Never opens the media library itself: Watch waits until Home has.
+            route => IsHidden(route) || (route == ShellRoutes.Media && global::Couch.Shell.Pages.Media.MediaShell.Current is null) ? null : Create(route, null),
+            StampOf, Still, PicturesLoading, Away, _log);
+        // The mouse and typing go to the page without a press of ours.
+        Window.AddHandler(InputElement.PointerPressedEvent, (_, _) => ReadyTabs.Pressed(Frame.CurrentPage, null), RoutingStrategies.Tunnel);
+        Window.AddHandler(InputElement.PointerWheelChangedEvent, (_, _) => ReadyTabs.Pressed(Frame.CurrentPage, null), RoutingStrategies.Tunnel);
+        Window.AddHandler(InputElement.TextInputEvent, (_, _) => ReadyTabs.Pressed(Frame.CurrentPage, null), RoutingStrategies.Tunnel);
+        if (Frame.CurrentPage is { } now && RouteOf(now) is { } here) ReadyTabs.Showing(here, now);
+        ReadyTabs.Start();
+    }
+
+    /// <summary>The page of the cover the cursor rests on, made before A is pressed; null while the setting is off.</summary>
+    public ReadyPage? ReadyPage { get; private set; }
+
+    private void GetPageReady()
+    {
+        ReadyPage = new ReadyPage(Frame,
+            opens => opens switch
+            {
+                OpenGame g => Create(ShellRoutes.GameDetails, g.GameId),
+                global::Couch.Shell.Pages.Media.MediaTarget t when global::Couch.Shell.Pages.Media.MediaShell.Current is { } media => global::Couch.Shell.Pages.Media.MediaNavigation.PageFor(media, t),
+                _ => null,
+            },
+            opens => StampOf(opens is OpenGame ? ShellRoutes.Games : ShellRoutes.Media), Still, PicturesLoading, Away, _log);
+        Window.AddHandler(InputElement.PointerPressedEvent, (_, _) => ReadyPage.Pressed(), RoutingStrategies.Tunnel);
+        Window.AddHandler(InputElement.PointerWheelChangedEvent, (_, _) => ReadyPage.Pressed(), RoutingStrategies.Tunnel);
+        Window.AddHandler(InputElement.TextInputEvent, (_, _) => ReadyPage.Pressed(), RoutingStrategies.Tunnel);
+        ReadyPage.Start();
+    }
+
+    // ---- when pages may be made ahead (ReadyTabs, ReadyPage) ----
+
+    private bool Still() => Window.IsActive && !Frame.HasOverlay && !QuickMenu.IsActive && !ArtMode.State.Showing
+        && Frame.CurrentPage is not global::Couch.Shell.Pages.Media.PlayerPage;
+
+    private bool PicturesLoading() => PictureSteps.Waiting > 0 || global::Couch.Shell.Pages.Home.HomeRoutes.For(this).Images.Loading > 0
+        || global::Couch.Shell.Pages.Media.MediaShell.Current?.Artwork.Pending > 0;
+
+    private bool Away() => !Window.IsVisible || global::Couch.Shell.Pages.Home.HomeRoutes.For(this).Play?.IsPlaying == true;
+
+    private readonly Couch.Core.IO.IAppPaths? _stampPaths = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) ? WindowsAppPaths.Create() : null;
+
+    /// <summary>What a page of this space is made from: the profile, settings.json, the day, and what it lists.</summary>
+    private object? StampOf(string route)
     {
         var games = global::Couch.Shell.Pages.Home.HomeRoutes.For(this);
-        var warm = new TabWarmUp(Frame, [ShellRoutes.Games, ShellRoutes.Media],
-            // Never opens the media library itself: Watch waits until Home has.
-            route => IsHidden(route) || (route == ShellRoutes.Media && global::Couch.Shell.Pages.Media.MediaShell.Current is null) ? null : Build(route, null),
-            still: () => Window.IsVisible && Window.IsActive && !Frame.HasOverlay && !QuickMenu.IsActive && games.Play?.IsPlaying != true
-                && Frame.CurrentPage is global::Couch.Shell.Pages.Home.HomePage,
-            loading: () => PictureSteps.Waiting > 0 || games.Images.Loading > 0 || global::Couch.Shell.Pages.Media.MediaShell.Current?.Artwork.Pending > 0,
-            _log);
-        ActionDispatched += (_, _) => warm.Pressed();
-        warm.Start();
+        var media = global::Couch.Shell.Pages.Media.MediaShell.Current;
+        object? lists = route switch
+        {
+            ShellRoutes.Games => (games.Library.Version, games.Steam?.Version),
+            ShellRoutes.Media => (media, media?.Changes.Version, media?.Scan.Status),
+            ShellRoutes.Search => (games.Library.Version, media, media?.Changes.Version, string.Join('\n', games.Views.RecentSearches())),
+            _ => null,
+        };
+        return (global::Couch.Shell.Pages.Profiles.ProfilesShell.For(this).Scope, Design.ShellAccessibility.Current,
+            _stampPaths is null ? default : System.IO.File.GetLastWriteTimeUtc(_stampPaths.SettingsFile), DateTime.Today, lists);
     }
 
     /// <summary>Puts a page in place of the one on top (switching top tabs with LB and RB).</summary>
@@ -267,6 +316,14 @@ public sealed class ShellHost : IShellNavigator
     }
 
     private Avalonia.Controls.Control Build(string route, object? argument)
+    {
+        var page = (argument is null ? ReadyTabs?.Take(route) : route == ShellRoutes.GameDetails && argument is string game ? ReadyPage?.Take(new OpenGame(game)) : null)
+            ?? Create(route, argument);
+        ReadyTabs?.Showing(route, page);
+        return page;
+    }
+
+    private Avalonia.Controls.Control Create(string route, object? argument)
     {
         Avalonia.Controls.Control page;
         if (Routes.TryGet(route, out var factory)) page = factory(this, argument);
@@ -418,8 +475,10 @@ public sealed class ShellHost : IShellNavigator
         if (host._gaming is not null && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) host._gaming.BluetoothBattery = startSettings.PadBluetoothBattery;
         log.Line($"pads: a Bluetooth Xbox pad's battery is {(startSettings.PadBluetoothBattery ? "Windows' Bluetooth figure" : "Windows.Gaming.Input's")} (setting PadBluetoothBattery)");
         // The watchdog (A-09): a named setting, logged.
-        log.Line($"shell: the Games and Watch tabs are made ready while Home is at rest: {(startSettings.ShellWarmTabs ? "on" : "off")} (setting ShellWarmTabs)");
-        if (startSettings.ShellWarmTabs) ShellStartup.AfterFirstFrame(host.WarmTabsWhenIdle);
+        log.Line($"shell: the other tabs' pages are made ready while nothing happens: {(startSettings.ShellWarmTabs ? "on" : "off")} (setting ShellWarmTabs)");
+        if (startSettings.ShellWarmTabs) ShellStartup.AfterFirstFrame(host.GetTabsReady);
+        log.Line($"shell: the page of the cover the cursor rests on is made ready: {(startSettings.ShellWarmPage ? "on" : "off")} (setting ShellWarmPage)");
+        if (startSettings.ShellWarmPage) ShellStartup.AfterFirstFrame(host.GetPageReady);
         host.Watchdog = new AgentWatchdog(TimeSpan.FromSeconds(startSettings.AgentLostNoticeSeconds));
         log.Line(startSettings.AgentLostNoticeSeconds > 0
             ? $"watchdog: if the agent stops answering during couch mode, Back to the desk is offered after {startSettings.AgentLostNoticeSeconds} s (setting AgentLostNoticeSeconds)"
@@ -766,7 +825,7 @@ public sealed class ShellHost : IShellNavigator
     /// Every press goes through the router, which gives the page on top the first say
     /// (NavigationFrame.OfferToPage) and then moves focus, presses or goes back.
     /// </summary>
-    private void Dispatch(NavAction action)
+    internal void Dispatch(NavAction action)
     {
         // The TV turned off from Power or the screensaver, then the screensaver: a press that wakes
         // either is swallowed, and what is held stays unread.
@@ -777,6 +836,8 @@ public sealed class ShellHost : IShellNavigator
             return;
         }
         long started = Stopwatch.GetTimestamp();
+        ReadyTabs?.Pressed(Frame.CurrentPage, action);
+        ReadyPage?.Pressed();
         Frame.Hints.Wake();
         bool handled = _router.Handle(action);
         if (handled && action == NavAction.Activate) Design.ControllerFeel.Select();

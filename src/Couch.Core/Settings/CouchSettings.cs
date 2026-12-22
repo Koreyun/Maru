@@ -621,13 +621,21 @@ public sealed partial class CouchSettings
     public bool ShellStageRowTiles { get; init; } = true;
 
     /// <summary>
-    /// Once Home has been still for a moment after the start, the Games and Watch pages are each built
-    /// and drawn once where nobody sees them (Shell Host/TabWarmUp), so the first visit to a tab is as
-    /// smooth as the second: the graphics card's first meeting with a page's covers and shadows took
-    /// one frame of 35 to 45 ms. Off: they are first made when opened. Read when the shell starts.
+    /// Whenever nobody has pressed anything for a moment, the other tabs' pages are made where nobody
+    /// sees them (Shell Host/ReadyTabs), so LB and RB only have to show them: making a page as it opened
+    /// held the interface thread 50 to 150 ms. Let go while a game runs. Off: each is made as it opens.
+    /// Read when the shell starts.
     /// </summary>
-    [SettingInfo(SettingGroup.Look, "Get tabs ready early", "Make the Games and Watch tabs ready while Home is at rest, so the first visit is as smooth as the next. Off: they are made when you open them.", RequiresRestart = true, Tier = SettingTier.Tester)]
+    [SettingInfo(SettingGroup.Look, "Get tabs ready early", "Make the other tabs ready while you are not pressing anything, so they open at once. Off: each is made when you open it.", RequiresRestart = true, Tier = SettingTier.Tester)]
     public bool ShellWarmTabs { get; init; } = true;
+
+    /// <summary>
+    /// When the cursor rests on a game, film or show for a moment, its page is made where nobody sees it
+    /// (Shell Host/ReadyPage), so A only has to show it. One at a time; nothing is made while moving along
+    /// the covers or while a game runs. Off: the page is made as it opens. Read when the shell starts.
+    /// </summary>
+    [SettingInfo(SettingGroup.Look, "Get the next page ready", "Make the page of the game, film or show you rest on ready before you press A, so it opens at once. Off: it is made when you open it.", RequiresRestart = true, Tier = SettingTier.Tester)]
+    public bool ShellWarmPage { get; init; } = true;
 
     /// <summary>
     /// The posters of Films and Shows that come from a server (Plex, TMDB) are fetched onto this PC
@@ -682,4 +690,12 @@ public sealed partial class CouchSettings
     /// </summary>
     [SettingInfo(SettingGroup.ControllersAndRemote, "Update source", $"Where {Couch.Core.Brand.AppName} looks for updates: a GitHub project, a web folder or a folder. Empty: never look.", HiddenUntilSet = true, IsUpdateSource = true, Tier = SettingTier.More)]
     public string UpdateSource { get; init; } = "https://github.com/Koreyun/Maru";
+
+    /// <summary>
+    /// Offer the versions GitHub marks Pre-release too (1.0.5-beta.1), not only the regular ones
+    /// (UpdateRules.Offers). Off again: a test version already installed stays until a regular one
+    /// is newer. Only a GitHub update source marks them, so the row shows only with one.
+    /// </summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Get test versions early", $"Try new versions of {Couch.Core.Brand.AppName} before everyone else. They are less tested, so something may not work. Off: you keep the version you have until the next regular one.")]
+    public bool GetTestVersions { get; init; }
 }

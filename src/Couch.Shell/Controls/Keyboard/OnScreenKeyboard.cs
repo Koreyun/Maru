@@ -70,6 +70,9 @@ public sealed class OnScreenKeyboard : UserControl
         _keys[_nav.Row][_nav.Index].Focus(NavigationMethod.Directional);
     }
 
+    /// <summary>The first letter, where the cursor starts.</summary>
+    public InputElement StartKey => _keys[0][0];
+
     /// <summary>For screenshots: shows the focus look on a key without taking focus.</summary>
     public void PreviewFocus(int row, int index) => _keys[row][index].Classes.Add("focus-preview");
 

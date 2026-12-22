@@ -269,6 +269,11 @@ shows "Update available" with **Install and restart**, or "Maru is up to date".
 From the TV, Settings, Updates has the same **Install and restart**: Maru goes back to the desk,
 installs the update and returns to the TV by itself, in about half a minute. Your settings, library and logs are not touched by an update.
 
+**Get test versions early**, on the same page, also offers new versions before everyone gets them. They
+are less tested, so something may not work. It is off unless you switch it on, and shows only while
+updates come from GitHub. Switch it off and you keep the version you have until the next regular one
+is out.
+
 ## Going back to the desk
 
 Any of these puts the desk back exactly as it was:

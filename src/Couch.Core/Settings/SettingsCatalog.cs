@@ -160,6 +160,9 @@ public sealed class SettingDescriptor
     /// </summary>
     public bool OnSurroundPage => Name.StartsWith("Surround", StringComparison.Ordinal) && Name != nameof(CouchSettings.SurroundAuto);
 
+    /// <summary>On the Updates page, with checking and installing, not on its group's page.</summary>
+    public bool OnUpdatesPage => Info.IsUpdateSource || Name == nameof(CouchSettings.GetTestVersions);
+
     /// <summary>A value someone set on purpose: not empty, and not an example address.</summary>
     public static bool HasRealValue(object? value) => value switch
     {
@@ -210,12 +213,16 @@ public static class SettingsCatalog
     /// <summary>The Tester page's title: every Tester setting, in tester builds only.</summary>
     public const string TesterTitle = "Tester";
 
+    /// <summary>The Updates page's title.</summary>
+    public const string UpdatesTitle = "Updates";
+
     public const string TesterHelp = "Engine tuning, timing and workarounds, for testing. Only in tester builds.";
 
     /// <summary>Where a setting is found, for Find a setting: "Sound", "Watching › Subtitles", "Sound › More options", "Tester".</summary>
     public static string Place(SettingDescriptor d)
     {
         if (d.Tier == SettingTier.Tester) return TesterTitle;
+        if (d.OnUpdatesPage) return UpdatesTitle;
         string page = GroupLabel(d.Group);
         if (SettingSections.Of(d) is { } section) return section.InMore ? $"{page} › {MoreTitle} › {section.Title}" : $"{page} › {section.Title}";
         return d.Tier == SettingTier.More ? $"{page} › {MoreTitle}" : page;

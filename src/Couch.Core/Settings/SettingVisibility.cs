@@ -81,6 +81,8 @@ public static class SettingVisibility
         [nameof(CouchSettings.OndolLinkPort)] = (s, _) => s.OndolLink,
         [nameof(CouchSettings.LudusaviPath)] = (s, _) => s.BackUpSavesAfterPlay,
         [nameof(CouchSettings.WebAppReturnSettleMs)] = (s, _) => s.WebAppsOnHome,
+        // Only GitHub marks a version as a test version.
+        [nameof(CouchSettings.GetTestVersions)] = (s, _) => Install.UpdateFeed.From(s.UpdateSource).Kind == Install.UpdateFeedKind.GitHub,
         // Network shares: only with a share among the media folders.
         [nameof(CouchSettings.ShareTimeoutSeconds)] = (s, _) => HasShares(s),
         [nameof(CouchSettings.ShareScanTimeoutMinutes)] = (s, _) => HasShares(s),

@@ -19,7 +19,7 @@ namespace Couch.Shell.Pages.Games;
 /// a sheet; a chip that switches something flips. The choice is remembered (views.json), so the
 /// grid opens the way it was left. Pressing a tile opens its details page.
 /// </summary>
-public sealed class GameGridPage : UserControl, IInitialFocus, IOptionsSource
+public sealed class GameGridPage : KeptPage, IInitialFocus, IOptionsSource
 {
     private readonly GamesContext _ctx;
     private readonly GameGridViewModel _vm;
@@ -55,9 +55,8 @@ public sealed class GameGridPage : UserControl, IInitialFocus, IOptionsSource
     /// <summary>X on a game: Play, Details, Favourite, Add to collection, Hide.</summary>
     public (string Title, IReadOnlyList<MenuChoice> Choices)? OptionsFor(InputElement focused) => GameOptions.For(_ctx, focused);
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Wake()
     {
-        base.OnAttachedToVisualTree(e);
         _ctx.Library.Changed += OnLibraryChanged;
         if (_ctx.Steam is { } steam) steam.Changed += OnSteamChanged;
         if (_builtVersion != _ctx.Library.Version || ShowsSteam && _builtSteam != _ctx.Steam!.Version || ChipChanged) Rebuild(keepFocus: true);
@@ -69,11 +68,10 @@ public sealed class GameGridPage : UserControl, IInitialFocus, IOptionsSource
         }
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Sleep()
     {
         _ctx.Library.Changed -= OnLibraryChanged;
         if (_ctx.Steam is { } steam) steam.Changed -= OnSteamChanged;
-        base.OnDetachedFromVisualTree(e);
     }
 
     private void OnLibraryChanged() => Rebuild(keepFocus: true);
@@ -212,6 +210,7 @@ public sealed class GameGridPage : UserControl, IInitialFocus, IOptionsSource
             }
             var tile = Ui.LazyCoverTile(game, _ctx, GameText.TileSubtitle(game) ?? (game.Installed ? null : "Not installed"));
             tile.Click += (_, _) => _ctx.Navigate(ShellRoutes.GameDetails, game.Id);
+            ReadyPage.SetOpens(tile, new OpenGame(game.Id));
             _grid.Children.Add(tile);
         }
     }

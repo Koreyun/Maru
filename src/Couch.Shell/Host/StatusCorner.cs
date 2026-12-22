@@ -17,6 +17,7 @@ public sealed class StatusCorner : StackPanel
 {
     private readonly bool _capture;
     private readonly ILogger _log;
+    private bool _asked;
 
     public StatusCorner(bool capture, ILogger log)
     {
@@ -27,6 +28,7 @@ public sealed class StatusCorner : StackPanel
         HorizontalAlignment = HorizontalAlignment.Right;
         Children.Add(Pads);
         Children.Add(Clock);
+        KeptPage.Follow(this, OnScreen);
     }
 
     /// <summary>The pads' batteries.</summary>
@@ -40,9 +42,16 @@ public sealed class StatusCorner : StackPanel
     /// </summary>
     public bool? ShowsClock { get; set; }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    private void OnScreen(bool on)
     {
-        base.OnAttachedToVisualTree(e);
+        ShellPads.Changed -= ShowPads;
+        if (!on)
+        {
+            Clock.Stop();
+            // On a page made ready before it is opened: the clock has its place in the layout already.
+            if (!_asked && TopLevel.GetTopLevel(this) is not null && (Clock.IsVisible = ClockWanted())) Clock.Show();
+            return;
+        }
         ShellPads.Changed += ShowPads;
         ShowPads();
         Clock.IsVisible = ClockWanted();
@@ -51,17 +60,12 @@ public sealed class StatusCorner : StackPanel
         else Clock.Start();
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        ShellPads.Changed -= ShowPads;
-        base.OnDetachedFromVisualTree(e);
-    }
-
     private void ShowPads() => PadStatusView.Fill(Pads, ShellPads.Current);
 
     /// <summary>The setting as it is now: the page's own, else the shell's settings (off when they cannot be read).</summary>
     private bool ClockWanted()
     {
+        _asked = true;
         if (ShowsClock is { } own) return own;
         if (ShellHost.Current is not { } host) return false;
         try { return global::Couch.Shell.Pages.Settings.SettingsRoutes.For(host).Store.Load().HomeShowsClock; }

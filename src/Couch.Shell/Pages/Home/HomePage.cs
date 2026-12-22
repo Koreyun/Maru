@@ -22,7 +22,7 @@ namespace Couch.Shell.Pages.Home;
 /// Host/FloorHome. Rebuilt when the games library changes
 /// (a scan finished, a game ended), when the films library changes and after Remove from Continue.
 /// </summary>
-public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IInkFoot
+public sealed class HomePage : KeptPage, IOptionsSource, IWordsByHintBar, IInkFoot
 {
     private readonly GamesContext _ctx;
     private readonly HomeViewModel _vm;
@@ -197,9 +197,8 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
         return list;
     }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Wake()
     {
-        base.OnAttachedToVisualTree(e);
         _ctx.Library.Changed += OnLibraryChanged;
         _ctx.FilmChanges.Updated += OnFilmsChanged;
         _ctx.Continue.Changed += OnLibraryChanged;
@@ -221,7 +220,7 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
         else ShowNote();
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Sleep()
     {
         _ctx.Library.Changed -= OnLibraryChanged;
         if (_ctx.Steam is { } steam) steam.Changed -= OnSteamChanged;
@@ -231,7 +230,6 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
         _status.Changed -= ShowNote;
         ShellPads.Changed -= ShowPads;
         Apps.WebAppsShell.IconsChanged -= OnAppIconsChanged;
-        base.OnDetachedFromVisualTree(e);
     }
 
     private void OnLibraryChanged() => Rebuild();
@@ -288,7 +286,7 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
         Dispatcher.UIThread.Post(() =>
         {
             _rebuildPosted = false;
-            if (TopLevel.GetTopLevel(this) is null) return; // away: the next attach compares the versions
+            if (!Awake) return; // away: waking compares the versions
             if (_builtFilmVersion == _ctx.FilmChanges.Version) return;
             // Built with the films read ahead, and the only change since is the library opening:
             // it holds what was read (one read, moments earlier), so nothing on screen changes.
@@ -482,6 +480,7 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
                 _shows.AddOrUpdate(tile, () => ShowGame(game));
                 HintText.SetActivate(tile, "Details");
                 tile.Click += (_, _) => _ctx.Navigate(ShellRoutes.GameDetails, game.Id);
+                ReadyPage.SetOpens(tile, new OpenGame(game.Id));
                 tiles.Add(tile);
             }
             // Every row ends with a way into its space, where the rest of the library is.
@@ -706,6 +705,7 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
             _filmSettle.Show(() => ShowFilm(film, films));
         });
         tile.Click += (_, _) => films.Open(film);
+        ReadyPage.SetOpens(tile, Media.MediaNavigation.MadeAhead(film.Target));
         return tile;
     }
 
@@ -722,6 +722,7 @@ public sealed class HomePage : UserControl, IOptionsSource, IWordsByHintBar, IIn
         _shelf.Logo = null;
         _gameShelf.Buttons.Set(film.Plays ? HeroButtons.Play : "Details", film.Plays ? "Play" : "Details", () => films.Open(film),
             film.Plays && film.DetailsTarget is not null ? () => films.OpenDetails(film) : null, more: film.About is not null);
+        ReadyPage.SetOpens(_gameShelf.Buttons.Details, Media.MediaNavigation.MadeAhead(film.DetailsTarget));
         _shelf.Content = _gameShelf.Buttons.View;
         // The film's logo in place of its typed name (visual upgrade 3): no words while it is on its way.
         if (film.Logo is not null) films.LoadShelfLogo(film, _shelf.AwaitLogo());

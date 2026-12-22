@@ -107,7 +107,11 @@ public sealed class ScriptedGamepad : IGamepad
 internal sealed record ProfileResult(string Name, FrameStats Frames, FrameStats Ticks, IReadOnlyList<(double At, double Ms)> Stalls,
     IReadOnlyDictionary<string, FrameStats> Meters, int Moves, FrameStats MoveTime, FrameStats PressWait, int Gen0, int Gen1, int Gen2,
     long AllocatedBytes, int Decodes, int Blurs, double Seconds, string TopAllocations,
-    double PrivateMb = 0, double ArtKeptMb = -1, int BackgroundLooks = 0, string Focus = "", string SlowDraws = "", double GcPauseMs = 0);
+    double PrivateMb = 0, double ArtKeptMb = -1, int BackgroundLooks = 0, string Focus = "", string SlowDraws = "", double GcPauseMs = 0)
+{
+    /// <summary>Frames drawn in each tenth of a second: a row that never falls to 0 is something moving nobody asked for.</summary>
+    public string DrawsPerTenth { get; init; } = "";
+}
 
 /// <summary>
 /// The runtime's allocation samples (one about every 100 KB allocated, with the type that crossed
@@ -272,7 +276,7 @@ internal sealed partial class NavProfiler
                 yield return ($"{when}-visit-{ShellRoutes.Tabs[i]}", async () =>
                 {
                     if (start) await GoHome(toFirstRow: false);
-                    if (start) await Task.Delay(5000); // a look at Home first (TabWarmUp has its turn)
+                    if (start) await Task.Delay(5000); // a look at Home first (ReadyTabs has its turn)
                     await Task.Delay(1500);
                 }, () => Button(GamepadButtons.RightShoulder, 1500));
             }
@@ -1045,7 +1049,11 @@ internal sealed partial class NavProfiler
             GC.GetTotalAllocatedBytes(precise: false) - bytes, DecodeCount() - decodes, BlurCount() - blurs, seconds, _allocations.TakeTop(6),
             privateMb, ArtKeptMb(), Volatile.Read(ref _looks) + Volatile.Read(ref _standIns) - looks, $"{focusBefore} -> {FocusNow()}",
             string.Join(", ", measured.Where(m => m.Name == "avalonia.comp.render.time" && m.Ms > 8).Select(m => Inv($"{Stopwatch.GetElapsedTime(_sequenceStart, m.At).TotalMilliseconds:0}: {m.Ms:0.0}"))),
-            (GC.GetTotalPauseDuration() - paused).TotalMilliseconds);
+            (GC.GetTotalPauseDuration() - paused).TotalMilliseconds)
+        {
+            DrawsPerTenth = string.Join(' ', draws.GroupBy(at => (int)(Stopwatch.GetElapsedTime(_sequenceStart, at).TotalMilliseconds / 100)).ToDictionary(g => g.Key, g => g.Count()) is var per && per.Count > 0
+                ? Enumerable.Range(0, per.Keys.Max() + 1).Select(i => per.GetValueOrDefault(i)) : []),
+        };
     }
 
     /// <summary>Where the focus is (the page, the control and its tag), so a report shows a sequence that moved nothing.</summary>
@@ -1218,6 +1226,7 @@ internal sealed partial class NavProfiler
                 sb.AppendLine("stalls (at ms: length ms): " + string.Join(", ", r.Stalls.Select(s => Inv($"{s.At:0}: {s.Ms:0.0}"))));
             sb.AppendLine(Inv($"collections paused everything for {r.GcPauseMs:0.0} ms in all"));
             if (r.SlowDraws.Length > 0) sb.AppendLine("slow draws (ended at ms: length ms): " + r.SlowDraws);
+            if (r.DrawsPerTenth.Length > 0) sb.AppendLine("frames drawn in each tenth of a second: " + r.DrawsPerTenth);
             sb.AppendLine();
         }
         return sb.ToString();

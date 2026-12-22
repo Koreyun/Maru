@@ -125,28 +125,8 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
 
     public PageStack<Control> Pages { get; } = new();
 
-    /// <summary>
-    /// Draws a page under everything, behind a sheet of the window's own colour: the graphics card
-    /// gets its pictures and effects, nobody sees it and nothing in it takes focus or presses
-    /// (TabWarmUp). Disposing takes both away.
-    /// </summary>
-    public IDisposable DrawUnder(Control page)
-    {
-        var root = (Panel)Content!;
-        // Not enabled: a page that builds itself again (Steam answered) puts focus back in itself, and the pad looks for the nearest control.
-        var slot = new Panel { Children = { page }, IsHitTestVisible = false, IsEnabled = false };
-        var sheet = new Border { IsHitTestVisible = false };
-        sheet[!Border.BackgroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("BgBase");
-        root.Children.Insert(0, slot);
-        root.Children.Insert(1, sheet);
-        return new Under(() => { root.Children.Remove(sheet); root.Children.Remove(slot); slot.Children.Clear(); });
-    }
-
-    private sealed class Under(Action away) : IDisposable
-    {
-        private Action? _away = away;
-        public void Dispose() { _away?.Invoke(); _away = null; }
-    }
+    /// <summary>The pages in the window, the ones made ready among them (ReadyTabs).</summary>
+    public PageLayers Layers => _pages;
 
     /// <summary>
     /// Puts a layer over everything the frame draws (pages, menus, the hint bar, toasts): the
@@ -196,7 +176,7 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
         CloseAllOverlays();
         // A page not on screen (left under others by a tab switch) cannot say what is focused:
         // it keeps what it remembered when it was left.
-        if (CurrentPage is { } current && TopLevel.GetTopLevel(current) is not null) Pages.RememberFocus(FocusController.Focused(current));
+        if (CurrentPage is { } current && ReferenceEquals(current, _pages.Shown) && TopLevel.GetTopLevel(current) is not null) Pages.RememberFocus(FocusController.Focused(current));
         Pages.Push(page);
     }
 
@@ -233,6 +213,8 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
     {
         if (e.Source is InputElement el && CurrentPage is { } page && page.IsVisualAncestorOf(el))
             _lastFocus.AddOrUpdate(page, new LastFocus(new WeakReference<InputElement>(el), (el as Control)?.Tag));
+        // A page being made ready under this one takes no focus, however hard it tries.
+        else if (e.Source is Visual v && _pages.IsAside(v)) Dispatcher.UIThread.Post(EnsureFocus, DispatcherPriority.Input);
     }
 
     /// <summary>

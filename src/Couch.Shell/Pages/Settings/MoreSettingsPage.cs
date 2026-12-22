@@ -18,12 +18,13 @@ namespace Couch.Shell.Pages.Settings;
 /// under its shortcut) redraws the list, the cursor kept where it was. Back returns to the row it
 /// was opened from (NavigationFrame).
 /// </summary>
-public class MoreSettingsPage : UserControl, Couch.Shell.Input.INavActionHandler, IInitialFocus, Couch.Shell.Host.IInkFoot
+public class MoreSettingsPage : KeptPage, Couch.Shell.Input.INavActionHandler, IInitialFocus, Couch.Shell.Host.IInkFoot
 {
     private readonly SettingsViewModel _vm;
     private readonly Func<IReadOnlyList<SettingPageRow>> _read;
     private readonly Func<IReadOnlyList<Control>>? _after;
     private readonly string? _start;
+    private readonly Action<string>? _changed;
     private readonly QuietRows _rows = new();
     private readonly TextBlock _help = Ui.Text("", "body secondary");
     private readonly Dictionary<string, Control> _built = new(StringComparer.Ordinal);
@@ -31,14 +32,16 @@ public class MoreSettingsPage : UserControl, Couch.Shell.Input.INavActionHandler
     /// <param name="rows">The rows to show, read again whenever a setting changes.</param>
     /// <param name="after">Controls under the rows (Updates' check and install), made again with them.</param>
     /// <param name="start">The setting the cursor starts on (Find a setting); null: the first row.</param>
+    /// <param name="changed">Told the name of each setting that changed while the page is open.</param>
     public MoreSettingsPage(SettingsContext ctx, SettingsViewModel vm, string title, string help, Func<IReadOnlyList<SettingPageRow>> rows,
-        Func<IReadOnlyList<Control>>? after = null, string? start = null)
+        Func<IReadOnlyList<Control>>? after = null, string? start = null, Action<string>? changed = null)
     {
         Context = ctx;
         _vm = vm;
         _read = rows;
         _after = after;
         _start = start;
+        _changed = changed;
         Title = title;
         _help.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
         _help.MinHeight = T.Type.Body.LineHeight * 2 * Design.ShellAccessibility.Current.TextScale;
@@ -105,26 +108,22 @@ public class MoreSettingsPage : UserControl, Couch.Shell.Input.INavActionHandler
 
     private void OnChanged(string name)
     {
+        _changed?.Invoke(name);
         if (RowsChanged) Rebuild(name);
         else SettingRows.Refresh(_built, _vm, name);
         // The settings page under this one says it in the shell's toast when there is one.
         if (_vm.LastSaveFailed && Context.Toast is null) Toast.Show(_vm.Status, ToastKind.Error);
     }
 
-    protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    protected override void Wake()
     {
-        base.OnAttachedToVisualTree(e);
         _vm.Changed += OnChanged;
         // Back from an editor (a choice, a list) or a section: what it saved, and any rows it brought in.
         if (RowsChanged) Build();
         else SettingRows.Refresh(_built, _vm);
     }
 
-    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
-    {
-        _vm.Changed -= OnChanged;
-        base.OnDetachedFromVisualTree(e);
-    }
+    protected override void Sleep() => _vm.Changed -= OnChanged;
 
     /// <summary>A focused stepper owns Left and Right.</summary>
     public bool HandleAction(Couch.Shell.Input.NavAction action) =>

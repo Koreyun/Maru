@@ -162,11 +162,15 @@ public static class UpdateRules
         _ => ReopenAfterUpdate.None,
     };
 
+    /// <summary>A test version: one with a label after a dash ("1.0.5-beta.1"), which GitHub marks Pre-release.</summary>
+    public static bool IsTestVersion(string? version) => (version ?? "").Split('+')[0].Contains('-');
+
     /// <summary>
-    /// GitHub releases marked pre-release are offered to a pre-release; a release version is offered
-    /// releases only.
+    /// Whether a version may be offered from GitHub: a regular one always, a test version only with
+    /// GetTestVersions on, whatever runs now. This also covers one downloaded before the switch
+    /// went off.
     /// </summary>
-    public static bool OfferPrereleases(string? runningVersion) => (runningVersion ?? "").Contains('-');
+    public static bool Offers(string? version, bool testVersions) => testVersions || !IsTestVersion(version);
 
     /// <summary>True when one folder is the other or inside it (case-insensitive, either slash).</summary>
     public static bool Overlaps(string a, string b)

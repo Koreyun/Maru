@@ -115,6 +115,7 @@ public sealed class GameShelf
         Buttons.Set(install ? HeroButtons.Install : HeroButtons.Play, install ? SteamTiles.InstallHint : "Play", () => Play(game),
             _ctx.Library.Find(game.Id) is null ? null : () => _ctx.Navigate(ShellRoutes.GameDetails, game.Id),
             enabled: install || (_ctx.Play?.IsPlaying != true && game.Installed && !game.Launch.IsEmpty));
+        ReadyPage.SetOpens(Buttons.Details, new OpenGame(game.Id));
         if (!ReferenceEquals(_shelf.Content, Buttons.View)) _shelf.Content = Buttons.View;
     }
 

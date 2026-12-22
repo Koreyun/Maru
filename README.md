@@ -72,6 +72,20 @@ Updates come from this page. You can install one from the TV too: Maru steps bac
 updates and comes back on its own. To have Maru ready after a restart, switch on **Start with
 Windows** in setup.
 
+### Try new versions early
+
+New versions come out as test versions first, marked **Pre-release** on the
+[releases page](https://github.com/Koreyun/Maru/releases). Once one has proved itself, it goes out to
+everyone as a regular version. To help test:
+
+1. Open the newest **Pre-release** there, download its `MaruApp-win-Setup.exe` and run it. If you
+   already have Maru, it updates it and keeps your settings.
+2. In Maru, open **Settings**, then **Updates**, and switch on **Get test versions early**. The next
+   ones are then offered like any update.
+3. If something is wrong, choose **Report a problem** in Settings and say which version you have.
+
+To stop, switch it off. You keep the version you have until the next regular one is out.
+
 ## What you need
 
 - A Windows 10 (1809 or later) or Windows 11 PC, 64-bit.

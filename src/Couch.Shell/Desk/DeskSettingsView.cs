@@ -305,7 +305,8 @@ public sealed partial class DeskSettingsView : UserControl
 
     private void OnChanged(string name)
     {
-        if (_shown is { } shown && shown.Group is not null || _shown?.Key is DeskSection.TesterKey)
+        if (Couch.Core.Settings.SettingsCatalog.Get(name).OnUpdatesPage) Updates.Forget();
+        if (_shown is { } shown && shown.Group is not null || _shown?.Key is DeskSection.TesterKey or DeskSection.UpdatesKey)
         {
             if (!_model.RowNames(_shown!).SequenceEqual(_builtRows))
             {

@@ -23,7 +23,7 @@ namespace Couch.Shell.Pages.Games;
 /// full screen), the other facts and where it is installed. It is one sheet: it moves when focus
 /// goes down to a row, or with the right stick, and Up to the buttons brings the banner back whole.
 /// </summary>
-public sealed class GameDetailsPage : UserControl, IOptionsSource, IWordsByHintBar
+public sealed class GameDetailsPage : KeptPage, IOptionsSource, IWordsByHintBar
 {
     private readonly GamesContext _ctx;
     private readonly GameDetailsViewModel _vm;
@@ -114,13 +114,25 @@ public sealed class GameDetailsPage : UserControl, IOptionsSource, IWordsByHintB
         // The game's logo art in place of its name, as on Home.
         if (_vm.Game is { } lg && GameArt.Logo(lg) is { } logo) ctx.Images.LoadLogoInto(logo, T.Floor.BannerLogoWidth, _shelf.AwaitLogo());
         Build();
-        // The store details setting, read from settings.json once for both (it was read twice per open).
-        bool online = !ctx.Capture && Couch.Shell.Host.ShellHost.Current is { } host
-            && global::Couch.Shell.Pages.Settings.SettingsRoutes.For(host).Store.Load().UseSteamStoreMetadata;
-        LoadNews(online);
         LoadCaptures();
-        LoadAchievements(online);
+        LoadAchievements();
         LoadSize();
+    }
+
+    private bool _askedOnline;
+
+    /// <summary>
+    /// Steam's news and the rarest achievement, asked for as the page is first shown: one made ahead
+    /// (ReadyPage) and never opened asks for nothing (GamePrefetch reads ahead, within its limits).
+    /// </summary>
+    private void LoadOnline()
+    {
+        if (_askedOnline) return;
+        _askedOnline = true;
+        if (_ctx.Capture || Couch.Shell.Host.ShellHost.Current is not { } host
+            || !global::Couch.Shell.Pages.Settings.SettingsRoutes.For(host).Store.Load().UseSteamStoreMetadata) return;
+        LoadNews(true);
+        LoadRarest();
     }
 
     /// <summary>The synopsis on the floor is this many lines; a longer one is whole under "About".</summary>
@@ -179,21 +191,38 @@ public sealed class GameDetailsPage : UserControl, IOptionsSource, IWordsByHintB
     }
 
     /// <summary>Your achievements for a Steam game, read from Steam's files on a worker (SteamAchievements; offline, no key).</summary>
-    private void LoadAchievements(bool online)
+    private void LoadAchievements()
     {
         if (_ctx.Capture || Couch.Shell.Host.ShellHost.Current is null || _vm.Game is not { Store: Couch.Library.Games.GameStore.Steam } game) return;
         if (GameCaptureFolders.Current.SteamPath is not { } steam) return;
-        // The rarest one needs the store details setting on (read on the interface thread, as the page opens).
+        _achievementsRead = Task.Run(() =>
+        {
+            try
+            {
+                var summary = Couch.Library.Games.SteamAchievements.Read(steam, game.StoreId);
+                if (summary is not null) Dispatcher.UIThread.Post(() => ShowAchievements(summary), DispatcherPriority.Background);
+                return summary;
+            }
+            catch (Exception ex)
+            {
+                _ctx.Log.Warning("{Line:l}", $"game page: reading {game.Name}'s achievements failed ({ex.GetType().Name}: {ex.Message})");
+                return null;
+            }
+        });
+    }
+
+    private Task<Couch.Library.Games.AchievementSummary?>? _achievementsRead;
+
+    /// <summary>The rarest one you have, from Steam's public percentages (no key).</summary>
+    private void LoadRarest()
+    {
+        if (_achievementsRead is not { } read || _vm.Game is not { } game) return;
         var ct = _newsCancel.Token;
         _ = Task.Run(async () =>
         {
             try
             {
-                var summary = Couch.Library.Games.SteamAchievements.Read(steam, game.StoreId);
-                if (summary is null) return;
-                Dispatcher.UIThread.Post(() => ShowAchievements(summary), DispatcherPriority.Background);
-                // The rarest one you have, from Steam's public percentages (no key).
-                if (!online || summary.Unlocked == 0) return;
+                if (await read.ConfigureAwait(false) is not { Unlocked: > 0 } summary) return;
                 var percent = await GameNews.RarityAsync(game.StoreId, ct).ConfigureAwait(false);
                 if (Couch.Library.Games.SteamAchievementRarity.Rarest(summary, percent) is { } rare)
                     Dispatcher.UIThread.Post(() => ShowRarest(rare.Achievement, rare.Percent), DispatcherPriority.Background);
@@ -360,19 +389,18 @@ public sealed class GameDetailsPage : UserControl, IOptionsSource, IWordsByHintB
         _news.IsVisible = true;
     }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Wake()
     {
-        base.OnAttachedToVisualTree(e);
         _ctx.Library.Changed += OnLibraryChanged;
         if (_ctx.Play is { } play) play.Finished += OnGameFinished;
         if (_builtVersion != _ctx.Library.Version) Rebuild();
+        LoadOnline();
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void Sleep()
     {
         _ctx.Library.Changed -= OnLibraryChanged;
         if (_ctx.Play is { } play) play.Finished -= OnGameFinished;
-        base.OnDetachedFromVisualTree(e);
     }
 
     private void OnLibraryChanged() => Rebuild();

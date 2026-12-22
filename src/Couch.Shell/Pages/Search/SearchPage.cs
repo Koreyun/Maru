@@ -57,7 +57,7 @@ public sealed class SearchContext
 /// covers found on the floor. Down from the keyboard reaches the covers, Right from its edge the
 /// filters; Done jumps straight to the first cover.
 /// </summary>
-public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarget, IButtonHints, IWordsByHintBar
+public sealed class SearchPage : KeptPage, IInitialFocus, INavActionHandler, ITextInputTarget, IButtonHints, IWordsByHintBar
 {
     private readonly SearchContext _ctx;
     private readonly SearchIndex _index;
@@ -113,11 +113,22 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
         // Whatever gets focus glides to a comfortable place (Host/FocusScroller).
         FocusScroller.Attach(this);
         Refresh();
-        if (!ctx.Capture) Dispatcher.UIThread.Post(() => Keyboard.FocusKey(), DispatcherPriority.Loaded);
         ctx.Log.Information("{Line:l}", $"search: opened with {_index.Count} items, {_chipViews.Count} filters in {System.Diagnostics.Stopwatch.GetElapsedTime(opening).TotalMilliseconds:0.0} ms");
     }
 
     public OnScreenKeyboard Keyboard { get; }
+
+    /// <summary>The cursor starts on the keyboard's first letter.</summary>
+    public InputElement? InitialFocus => Keyboard.StartKey;
+
+    private bool _started;
+
+    protected override void Wake()
+    {
+        if (_started) return;
+        _started = true;
+        if (!_ctx.Capture) Dispatcher.UIThread.Post(() => Keyboard.FocusKey(), DispatcherPriority.Loaded);
+    }
 
     /// <summary>The top tabs, beside the keyboard (tests).</summary>
     public CouchTabBar Tabs => _frame.Tabs;
@@ -242,6 +253,7 @@ public sealed class SearchPage : UserControl, INavActionHandler, ITextInputTarge
                 if (Keyboard.Text.Trim().Length > 0) Remember(Keyboard.Text);
                 _ctx.Open(item);
             };
+            ReadyPage.SetOpens(tile, item.Kind == SearchKind.Game ? new OpenGame(item.Id) : SearchSources.MediaTargetFor(item));
             _tileFor[item.Id] = tile;
             row.Add(tile);
             bool counts = i < TilesOnScreen && !string.IsNullOrEmpty(item.Picture) && !_ctx.Capture;

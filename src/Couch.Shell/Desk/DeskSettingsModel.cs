@@ -117,11 +117,11 @@ public sealed class DeskSettingsModel
     public DeskSection Section(string key) => Sections.First(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The update source sits with Updates (checking and installing right under it), Tester settings
+    /// The updates settings sit with Updates (checking and installing right under it), Tester settings
     /// on the Tester page, Profiles' settings with the profiles; every other setting with its group.
     /// </summary>
     public string SectionKeyFor(SettingDescriptor d) =>
-        d.Info.IsUpdateSource ? DeskSection.UpdatesKey
+        d.OnUpdatesPage ? DeskSection.UpdatesKey
         : d.Tier == SettingTier.Tester ? DeskSection.TesterKey
         : d.Group == SettingGroup.Profiles && Sections.Any(s => s.Key == DeskProfilesModel.SectionKey) ? DeskProfilesModel.SectionKey
         : d.Group.ToString();

@@ -1,5 +1,37 @@
 # Changes
 
+## 1.0.5-beta.1: test version, quicker menus
+
+This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
+steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
+
+**New**
+
+- **Get test versions early.** A new switch in Settings, Updates. On: Maru offers versions like this
+  one as soon as they are out. Off, as it comes: only the regular ones.
+- **Tabs open at once.** Maru gets the other tabs ready while nobody is pressing anything, so there
+  is no short wait on LB and RB, even when you press them quickly.
+- **B is quicker too.** The page you came from is still there, as you left it.
+- **A game, film or show you rest on is ready before you press A.** Nothing is prepared while you
+  move along the covers, or while a game runs.
+- Preparing pages takes some memory while Maru is open. It is freed while a game runs.
+- **A smaller log.** After YouTube, Maru could write the same line about Edge's sound every five
+  seconds. It now says it once.
+
+**Worth trying**
+
+- LB and RB between the tabs, slowly and quickly, and B back from a page.
+- Rest on a cover for a moment, then press A.
+- Play a game or a film and come back: everything should be where you left it.
+
+Something off? Choose **Report a problem** in Maru's Settings.
+
+**To get it**, download `MaruApp-win-Setup.exe` below and run it over the Maru you have. Your settings
+stay as they are. Then switch on **Get test versions early** to be offered the next ones.
+
+The installer is not signed yet, so Windows may say "Windows protected your PC": choose
+**More info**, then **Run anyway**.
+
 ## 1.0.4: faster Films and Shows
 
 - **Films and Shows are much quicker with a large library.** They open without freezing, and posters

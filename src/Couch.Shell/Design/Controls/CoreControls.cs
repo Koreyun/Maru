@@ -156,7 +156,7 @@ public class CouchTile : CouchPressable
     private void FadeArtIn()
     {
         if (_art is not { } art || _attachedAt == 0 || !this.IsAttachedToVisualTree()
-            || Environment.TickCount64 - _attachedAt < ArtInGraceMs) return;
+            || Environment.TickCount64 - _attachedAt < ArtInGraceMs || Host.PageLayers.Unseen(this)) return;
         art.ClearValue(OpacityProperty);
         double target = art.Opacity;
         art.Transitions = null;
@@ -176,7 +176,12 @@ public class CouchTile : CouchPressable
     /// <summary>Art set this soon after the tile joined the screen counts as there from the start (two 60 Hz frames).</summary>
     private const int ArtInGraceMs = 34;
 
-    /// <summary>The class on the window while a tile shows focus: every other tile dims (Theme.axaml, T.Focus.UnfocusedTileDim).</summary>
+    /// <summary>
+    /// The class on the page (its slot in PageLayers; the window for a tile on no page) while a tile on
+    /// it shows focus: every other tile there dims (Theme.axaml, T.Focus.UnfocusedTileDim). On the page
+    /// and not the window: the tiles of the pages kept hidden were restyled and faded on every move
+    /// between a tile and a button, hundreds of them.
+    /// </summary>
     public const string TileFocusClass = "tile-focus";
 
     /// <summary>
@@ -189,21 +194,24 @@ public class CouchTile : CouchPressable
     {
         base.OnGotFocus(e);
         if (TopLevel.GetTopLevel(this) is not { } top) return;
-        _dims = top;
+        _dims = DimScope(this) ?? top;
         Classes.Set(HadFocusClass, true);
-        top.Classes.Set(TileFocusClass, ShowsFocus);
+        _dims.Classes.Set(TileFocusClass, ShowsFocus);
     }
 
-    // The window this tile dimmed the others on: a page that leaves takes the focus off its tile
-    // once the tile is out of the window, and the next page stayed dim with nothing on it focused.
-    private TopLevel? _dims;
+    // What this tile dimmed the others on: a page that leaves takes the focus off its tile once the
+    // tile is out of the window, and what it was on stayed dim with nothing on it focused.
+    private Control? _dims;
+
+    /// <summary>Where <see cref="TileFocusClass"/> goes for this tile: its page's slot, else the window.</summary>
+    public static Control? DimScope(Visual tile) => (Control?)Host.PageLayers.SlotOf(tile) ?? TopLevel.GetTopLevel(tile);
 
     protected override void OnLostFocus(Avalonia.Input.FocusChangedEventArgs e)
     {
         base.OnLostFocus(e);
         // Focus moving tile to tile takes the class off and on again in one go, which would start
         // every other tile's dim fading; so it comes off only once focus has landed somewhere that is not a tile.
-        if ((TopLevel.GetTopLevel(this) ?? _dims) is not { } top)
+        if ((_dims ?? DimScope(this)) is not { } scope)
         {
             Classes.Set(HadFocusClass, false);
             return;
@@ -211,7 +219,8 @@ public class CouchTile : CouchPressable
         _dims = null;
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (top.FocusManager?.GetFocusedElement() is not CouchTile { ShowsFocus: true }) top.Classes.Set(TileFocusClass, false);
+            if (TopLevel.GetTopLevel(scope)?.FocusManager?.GetFocusedElement() is not CouchTile { ShowsFocus: true } tile || !ReferenceEquals(DimScope(tile), scope))
+                scope.Classes.Set(TileFocusClass, false);
             if (!IsFocused) Classes.Set(HadFocusClass, false);
         }, Avalonia.Threading.DispatcherPriority.Input);
     }
@@ -219,7 +228,7 @@ public class CouchTile : CouchPressable
     protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
     {
         // A page closing with a tile focused leaves no dim behind on the next page.
-        if (IsFocused && e.Root is Control root) root.Classes.Set(TileFocusClass, false);
+        if (IsFocused) _dims?.Classes.Set(TileFocusClass, false);
         base.OnDetachedFromVisualTree(e);
     }
 }
@@ -616,7 +625,11 @@ public class TopShelf : ContentControl
     /// <summary>The blurred art is showing (for screenshots, which wait for it).</summary>
     public bool AmbientReady { get; private set; }
 
-    public TopShelf() => PseudoClasses.Set(":ambient", Ambient);
+    public TopShelf()
+    {
+        PseudoClasses.Set(":ambient", Ambient);
+        Host.PageLayers.WhileSeen(this, OnSeen);
+    }
 
     protected override void OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs e)
     {
@@ -937,7 +950,8 @@ public class TopShelf : ContentControl
     {
         _pushTimer?.Stop();
         Pushing = false;
-        if (layer is null || !FullBleed || Instant || CouchMotion.Reduced) return;
+        _pushed = layer;
+        if (layer is null || !_seen || !FullBleed || Instant || CouchMotion.Reduced) return;
         layer.RenderTransformOrigin = new RelativePoint(0.7, 0.4, RelativeUnit.Relative);
         layer.RenderTransform = CouchMotion.Rest;
         _pushTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(DesignTokens.Material.HeroPushAfterMs) };
@@ -956,6 +970,25 @@ public class TopShelf : ContentControl
             Pushing = true;
         };
         _pushTimer.Start();
+    }
+
+    // The art the push is for, and whether the shelf's page can be seen: one hidden under another page
+    // stops at once and starts over when it shows again. It went on for its eight seconds there, and
+    // the window drew every frame of it with nothing moving on screen.
+    private Control? _pushed;
+    private bool _seen;
+
+    private void OnSeen(bool seen)
+    {
+        if (_seen == seen) return;
+        _seen = seen;
+        if (_pushed is not { } layer) return;
+        if (Pushing)
+        {
+            if (layer.Transitions is { } running) layer.Transitions = [.. running.Where(t => t is not TransformOperationsTransition)];
+            layer.RenderTransform = CouchMotion.Rest;
+        }
+        SchedulePush(layer);
     }
 
     // ---- the ambient preview ----
@@ -1022,7 +1055,7 @@ public class TopShelf : ContentControl
     /// <summary>Puts a layer on top that fades in (ArtworkChange); the layers under it go once it is in.</summary>
     private static void Cross(Panel host, Control layer, bool animate)
     {
-        if (!animate)
+        if (!animate || Host.PageLayers.Unseen(host))
         {
             host.Children.Clear();
             host.Children.Add(layer);

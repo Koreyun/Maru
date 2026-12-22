@@ -150,7 +150,7 @@
   </Style>
   <!-- A tile's focus ring fades in with the fill (its transition is set in CouchTile, reduced
        motion's cross-fade included); while a tile has focus every other tile dims a little (the
-       window carries class tile-focus: CouchTile). -->
+       page's slot carries class tile-focus: CouchTile). -->
   <Style Selector=":is(c|CouchTile):focus-visible /template/ Border#PART_Ring, :is(c|CouchTile).focus-preview /template/ Border#PART_Ring">
     <Setter Property="Opacity" Value="1" />
   </Style>

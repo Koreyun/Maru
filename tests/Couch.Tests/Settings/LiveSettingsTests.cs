@@ -146,7 +146,7 @@ public class LiveSettingsTests
         Assert.Equal(
             ["AgentLostNoticeSeconds", "AutoRefreshLibrary", "CountCreditsAsWatched", "CrashReportsKept", "DoNotDisturbApplyLive", "EndLingeringAfterSeconds", "EndLingeringGames", "FastControllerReading", "Frontend", "GameEndSettleSeconds", "GameFolders", "KeepPostersReady",
              "LibraryRefreshGapMinutes", "LibraryRefreshMinutes", "MediaFolders", "OnlineRequestsPerHour", "OnlineRequestsPerLook", "PadBluetoothBattery", "PlexInWatch",
-             "QuickMenuChord", "QuickMenuChordHoldMs", "QuickMenuTapAltForFocus", "ShareLookMinutes", "ShellArtworkMemoryMb", "ShellExe", "ShellGpuPictureMemoryMb", "ShellStageRowTiles", "ShellStepsAsideForGames", "ShellWarmGpuAtStart", "ShellWarmTabs", "ShowAppsInLibrary", "TvAdbClient", "TvAdbUseSdkKey",
+             "QuickMenuChord", "QuickMenuChordHoldMs", "QuickMenuTapAltForFocus", "ShareLookMinutes", "ShellArtworkMemoryMb", "ShellExe", "ShellGpuPictureMemoryMb", "ShellStageRowTiles", "ShellStepsAsideForGames", "ShellWarmGpuAtStart", "ShellWarmPage", "ShellWarmTabs", "ShowAppsInLibrary", "TvAdbClient", "TvAdbUseSdkKey",
              "UseOnlineGameArtwork", "UseSteamStoreMetadata", "WatchLibraryFolders", "WatchSharesByTimer"],
             LiveSettings.RestartOnes.Select(d => d.Name).Order());
         Assert.Equal(SettingsCatalog.All.Count, LiveSettings.RestartOnes.Count + LiveSettings.LiveOnes.Count);

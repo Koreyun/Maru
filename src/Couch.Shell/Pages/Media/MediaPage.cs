@@ -372,6 +372,7 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
             if (shelf) tile.Classes.Set("words", img is null); // it could not be read
         });
         tile.Click += (_, _) => Go(item.Target);
+        SetOpens(tile, item);
         _items.AddOrUpdate(tile, item);
         return tile;
     }
@@ -396,9 +397,14 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
         tile.Tag = item is null ? null : (item.Kind, item.Id);
         tile.Classes.Set("progress", item?.Progress is not null); // how far it got stays on the poster
         Host.HintText.SetActivate(tile, item is null ? null : HintFor(item.Target));
+        SetOpens(tile, item);
         if (item is null) _items.Remove(tile);
         else _items.AddOrUpdate(tile, item);
     }
+
+    /// <summary>The cover's page may be made while the cursor rests on it (not a Plex server's own pages: another library).</summary>
+    private void SetOpens(CouchMediaTile tile, MediaTileItem? item) =>
+        Host.ReadyPage.SetOpens(tile, Shell.Remote ? null : MediaNavigation.MadeAhead(item?.Target));
 
     /// <summary>
     /// One word per kind of target everywhere, on tiles and buttons alike: a film or show opens its

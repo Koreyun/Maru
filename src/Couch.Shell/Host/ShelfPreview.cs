@@ -71,8 +71,7 @@ public sealed class ShelfPreview
         // and a timer armed for a page that is gone kept it, its tiles and its pictures alive for good:
         // the soak's managed heap grew 430 MB a round.
         _attached = Avalonia.Controls.TopLevel.GetTopLevel(shelf) is not null;
-        shelf.AttachedToVisualTree += (_, _) => _attached = true;
-        shelf.DetachedFromVisualTree += (_, _) => OnScreen(false);
+        KeptPage.Follow(shelf, OnScreen);
     }
 
     /// <summary>The shelf left the screen or came back, also when its page only hides under another (IStaysUnder).</summary>

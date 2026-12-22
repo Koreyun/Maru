@@ -330,7 +330,7 @@ public static class Program
                     if (Tray.Autostart(Log.Logger).Switch(false) is { } refusedOff) { Console.WriteLine(refusedOff); return 1; }
                     Console.WriteLine("Maru no longer starts with Windows.");
                     return 0;
-                case ["update", ..]: return Install.Update(args, s.UpdateSource, paths, Log.Logger);
+                case ["update", ..]: return Install.Update(args, s.UpdateSource, s.GetTestVersions, paths, Log.Logger);
                 // After an update (UpdateRules.RestartArgs): the raw arguments, so "-- tray --live" keeps its --live.
                 case [Couch.Core.Install.UpdateRules.RelaunchCommand, ..]: return Install.Relaunch(args, s.ShellExe, Log.Logger);
                 case [] when Couch.Core.Install.LaunchRules.NoCommand(Install.IsInstalled()) == Couch.Core.Install.NoCommandAction.Tray:

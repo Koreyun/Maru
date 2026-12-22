@@ -18,7 +18,7 @@ namespace Couch.Shell.Pages.Settings;
 /// group shows it; Right goes into its rows; Back from a row returns to the groups. Changes
 /// are saved as they are made.
 /// </summary>
-public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus, Couch.Shell.Host.IInkFoot
+public sealed class SettingsPage : KeptPage, INavActionHandler, IInitialFocus, Couch.Shell.Host.IInkFoot
 {
     private readonly SettingsContext _ctx;
     private readonly SettingsViewModel _vm;
@@ -184,17 +184,18 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
     /// <summary>The Tester row (tester builds only), else null.</summary>
     public CouchListRow? TesterRow { get; private set; }
 
-    public const string UpdatesTitle = "Updates";
+    public const string UpdatesTitle = SettingsCatalog.UpdatesTitle;
 
     /// <summary>Opens the Updates page.</summary>
     public void OpenUpdates() => _ctx.Push(UpdatesPage());
 
-    /// <summary>The Updates page: the update source, then checking and installing.</summary>
+    /// <summary>The Updates page: the update source and test versions, then checking and installing.</summary>
     public MoreSettingsPage UpdatesPage(string? start = null)
     {
         return new MoreSettingsPage(_ctx, _vm, UpdatesTitle, $"Which version of {Couch.Core.Brand.AppName} this is, and where newer ones come from.",
-            () => MoreSettingsPage.AsRows([_vm.Item(nameof(CouchSettings.UpdateSource))]),
-            () => [UpdatesView = UpdatesSection.Build(Updates = new UpdatesModel(_ctx.Updates, AboutInfo.Version()), _ctx.CloseForUpdate)], start);
+            () => MoreSettingsPage.AsRows(_vm.UpdateItems()),
+            () => [UpdatesView = UpdatesSection.Build(Updates = new UpdatesModel(_ctx.Updates, AboutInfo.Version()), _ctx.CloseForUpdate)], start,
+            changed: name => { if (SettingsCatalog.Get(name).OnUpdatesPage) Updates?.Forget(); });
     }
 
     private MoreSettingsPage TesterPage(string? start = null) =>
@@ -222,7 +223,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         var d = SettingsCatalog.Get(name);
         if (IsOwnRow(d)) return null;
         if (d.Tier == SettingTier.Tester) return TesterPage(d.Name);
-        if (d.Info.IsUpdateSource) return UpdatesPage(d.Name);
+        if (d.OnUpdatesPage) return UpdatesPage(d.Name);
         if (d.OnSurroundPage) return SurroundSetupPage.PageOf(_ctx, _vm, d.Name);
         if (SettingSections.Of(d) is { } section) return MoreSettingsPage.ForSection(_ctx, _vm, section, d.Name);
         return MorePage(d.Group, d.Name);
@@ -230,7 +231,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
 
     /// <summary>A row of the settings screen itself, not on a page that opens from it.</summary>
     private static bool IsOwnRow(SettingDescriptor d) =>
-        d.Tier == SettingTier.Everyday && !d.Info.IsUpdateSource && !d.OnSurroundPage && SettingSections.Of(d) is null;
+        d.Tier == SettingTier.Everyday && !d.OnUpdatesPage && !d.OnSurroundPage && SettingSections.Of(d) is null;
 
     private readonly CouchListRow _findRow;
     private string? _found;
@@ -355,22 +356,24 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
 
     protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
     {
-        // Back from a page on top (Set up again, a picker), or the desk window saved meanwhile: what the file has now.
-        if (_shownBefore && !_ctx.Capture) ShowSavedValues();
-        _shownBefore = true;
         base.OnAttachedToVisualTree(e);
-        ShellPads.Changed += RefreshPads;
+        _shownBefore = true;
     }
 
-    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    protected override void Wake()
     {
-        ShellPads.Changed -= RefreshPads;
-        base.OnDetachedFromVisualTree(e);
+        // Back from a page on top (Set up again, a picker), or the desk window saved meanwhile: what the file has now.
+        if (_shownBefore && !_ctx.Capture) ShowSavedValues();
+        ShellPads.Changed += RefreshPads;
+        if (!ReferenceEquals(_padsShown, ShellPads.Current)) RefreshPads(); // pads that came or went meanwhile
     }
+
+    protected override void Sleep() => ShellPads.Changed -= RefreshPads;
 
     /// <summary>A pad came, went or changed battery step while the controller group is open.</summary>
     private void RefreshPads()
     {
+        _padsShown = ShellPads.Current;
         if (PadsView is null) return;
         var kept = KeptFocus.Of(PadsView);
         _groupStatus.Content = PadsView = PadsSection();
@@ -453,6 +456,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
     }
 
     private bool _shownBefore;
+    private object? _padsShown = ShellPads.Current;
 
     private void ShowSavedValues()
     {
@@ -507,7 +511,7 @@ public sealed class SettingsPage : UserControl, INavActionHandler, IInitialFocus
         }
         if (!_vm.LastSaveFailed) return;
         // Under a page it opened (a list, surround) its own toast is not on screen.
-        if (_ctx.Toast is { } shell && TopLevel.GetTopLevel(this) is null) shell(_vm.Status, ToastKind.Error);
+        if (_ctx.Toast is { } shell && !Awake) shell(_vm.Status, ToastKind.Error);
         else _toast.Show(_vm.Status, ToastKind.Error);
     }
 

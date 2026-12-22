@@ -42,7 +42,7 @@ public sealed class UpdatesModel(Func<UpdateStep, Task<UpdateReport>> run, strin
     /// "Version 0.1.0" (or nothing when unknown, or when the headline already names this version:
     /// "Update available: 0.1.0 → 0.1.1" said it once; a second line with it was noise).
     /// </summary>
-    public string CurrentLine => Current.Length == 0 || HeadlineNamesVersions ? "" : "Version " + Current;
+    public string CurrentLine => Current.Length == 0 || HeadlineNamesVersions ? "" : "Version " + Current + (UpdateRules.IsTestVersion(Current) ? ", a test version" : "");
 
     private bool HeadlineNamesVersions => !Busy && Last?.State is UpdateState.Available or UpdateState.Downloaded;
 
@@ -77,6 +77,21 @@ public sealed class UpdatesModel(Func<UpdateStep, Task<UpdateReport>> run, strin
 
     public event Action? Changed;
 
+    /// <summary>
+    /// The update source or Get test versions early changed: the last answer was for the old choice,
+    /// so it goes, and so does a check still on its way. An install already started carries on.
+    /// </summary>
+    public void Forget()
+    {
+        if (Busy && _running == UpdateStep.Apply) return;
+        if (Busy) _stale = true;
+        if (Last is null) return;
+        Last = null;
+        Changed?.Invoke();
+    }
+
+    private bool _stale;
+
     public Task Check() => Do(UpdateStep.Check);
 
     public Task Apply() => Do(UpdateStep.Apply);
@@ -95,6 +110,8 @@ public sealed class UpdatesModel(Func<UpdateStep, Task<UpdateReport>> run, strin
         }
         finally
         {
+            if (_stale) Last = null;
+            _stale = false;
             Busy = false;
             Changed?.Invoke();
         }
@@ -184,7 +201,7 @@ public static class UpdatesSection
         return new StackPanel
         {
             Spacing = T.Space.S,
-            Margin = new Thickness(0, T.Space.L, 0, 0),
+            Margin = new Thickness(T.Space.L, T.Space.L, 0, 0), // in line with the rows' words
             Children =
             {
                 Couch.Shell.Host.PageParts.RowTitle("Updates"),

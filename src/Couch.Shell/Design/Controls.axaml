@@ -230,7 +230,7 @@
                                IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </Grid>
                 </Border>
-                <!-- While another tile has focus this one dims a little (T.Focus.UnfocusedTileDim; class tile-focus on the window). -->
+                <!-- While another tile has focus this one dims a little (T.Focus.UnfocusedTileDim; class tile-focus on the page's slot). -->
                 <Border Name="PART_Dim" Background="{DynamicResource UnfocusedTileDim}" Opacity="0" IsHitTestVisible="False" />
               </Panel>
           </Border>

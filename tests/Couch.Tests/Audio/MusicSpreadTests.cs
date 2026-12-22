@@ -320,6 +320,24 @@ public class MusicSpreadTests
     }
 
     [Fact]
+    public void An_app_that_refuses_is_tried_again_and_again_but_said_once()
+    {
+        // Edge's helpers refused for days, every 5 s: 17,000 lines a day in the log (2026-12-20).
+        var d = new Devices { Device = "headphones" };
+        var f = new Files();
+        On(d, f).MoveTo("cable", out _);
+        d.Live.Clear();
+        d.Refuses = true;
+        var lines = new List<string>();
+        var tray = new AppSoundRoute("Spotify", d, f, "app-sound.json", new Serilog.LoggerConfiguration().WriteTo.Sink(new Couch.Tests.Fakes.ListSink(lines)).CreateLogger());
+        for (int i = 0; i < 20; i++) Assert.False(tray.PutBackLeftover());
+        Assert.Single(lines, l => l.Contains("could not be put back"));
+        d.Refuses = false;
+        Assert.True(tray.PutBackLeftover());
+        Assert.Equal("headphones", d.Device);
+    }
+
+    [Fact]
     public void A_second_shell_after_a_crash_still_knows_where_it_was_first()
     {
         var d = new Devices { Device = "headphones" };

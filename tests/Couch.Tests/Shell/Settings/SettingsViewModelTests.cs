@@ -142,6 +142,41 @@ public class SettingsViewModelTests
         Assert.Equal(SettingsViewModel.SavedAfterRestartText, vm.Status); // Frontend needs a restart
     }
 
+    [Fact]
+    public void The_file_is_read_again_only_when_it_changed_and_nobody_shares_what_was_read()
+    {
+        var folder = Directory.CreateTempSubdirectory("maru-settings").FullName;
+        try
+        {
+            var files = new PhysicalFileSystem();
+            var paths = new AppPaths(folder);
+            Directory.CreateDirectory(Path.GetDirectoryName(paths.SettingsFile)!);
+            File.WriteAllText(paths.SettingsFile, """{ "TvHdmiPort": 2, "MediaFolders": ["D:\\films"] }""");
+            var store = new FileSettingsStore(files, paths);
+            var first = store.Load();
+            Assert.Equal(2, first.TvHdmiPort);
+            first.MediaFolders[0] = "changed by one page";
+            Assert.Equal(@"D:\films", store.Load().MediaFolders[0]);
+            Assert.Equal(1, store.Reads);
+
+            // Another program (the agent, a hand edit), and its own save: read again.
+            File.WriteAllText(paths.SettingsFile, """{ "TvHdmiPort": 3, "HomeShowsClock": true }""");
+            Assert.Equal(3, store.Load().TvHdmiPort);
+            Assert.True(store.Save(SettingsCatalog.With(store.Load(), nameof(CouchSettings.TvHdmiPort), 4)).Saved);
+            Assert.Equal(4, store.Load().TvHdmiPort);
+            // Held for a moment: said so, and not remembered.
+            File.WriteAllText(paths.SettingsFile, """{ "TvHdmiPort": 1, "HomeShowsClock": false }""");
+            using (new FileStream(paths.SettingsFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                store.Load();
+                Assert.True(store.LoadUnreadable);
+            }
+            Assert.Equal(1, store.Load().TvHdmiPort);
+            Assert.False(store.LoadUnreadable);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
 
     [Fact]
     public void Only_the_setup_switch_opens_the_setup_window()

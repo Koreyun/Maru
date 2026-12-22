@@ -41,6 +41,29 @@ public class UpdatesModelTests
     }
 
     [Fact]
+    public async Task An_answer_for_the_old_choice_is_forgotten()
+    {
+        var gate = new TaskCompletionSource<UpdateReport>();
+        var model = new UpdatesModel(_ => gate.Task, "1.0.4");
+        var check = model.Check();
+        model.Forget(); // test versions switched off while the check was on its way
+        gate.SetResult(new UpdateReport(UpdateState.Available, "1.0.4", "1.0.5-beta.1", ""));
+        await check;
+        Assert.False(model.CanApply);
+        Assert.Equal(UpdatesModel.NotCheckedText, model.Headline);
+
+        await model.Check(); // the next answer counts again
+        Assert.True(model.CanApply);
+        model.Forget();
+        Assert.False(model.CanApply);
+        Assert.Equal("Version 1.0.4", model.CurrentLine);
+    }
+
+    [Fact]
+    public void A_test_version_says_so() =>
+        Assert.Equal("Version 1.0.5-beta.1, a test version", new UpdatesModel(_ => throw new InvalidOperationException(), "1.0.5-beta.1").CurrentLine);
+
+    [Fact]
     public async Task Nothing_runs_twice_at_once()
     {
         var gate = new TaskCompletionSource<UpdateReport>();

@@ -46,6 +46,8 @@ public sealed class AppSoundRoute(string app, IAppSoundDevices devices, IFileSys
     /// <summary>Edge's process name: Windows keeps an app's device by its program, so the YouTube tile's Edge is moved with it.</summary>
     public const string EdgeApp = "msedge";
 
+    private SavedAppSound? _refused; // said already that Windows refuses this one
+
     public bool Playing => devices.Playing(app);
 
     public bool MoveTo(string deviceId, out string why)
@@ -83,10 +85,14 @@ public sealed class AppSoundRoute(string app, IAppSoundDevices devices, IFileSys
             log.Line($"sound: {saved.App} was moved to {Name(now)} by someone else; left there");
         else if (!SetAll(running, saved.Before))
         {
-            log.Warn($"sound: {saved.App} could not be put back on {Name(saved.Before)}; tried again soon");
+            // Once: Edge's helpers left after the YouTube tile refuse for as long as they are all that runs
+            // of it, and every try said so, 17,000 lines a day (2026-12-20).
+            if (saved != _refused) log.Warn($"sound: {saved.App} could not be put back on {Name(saved.Before)}; tried again until it takes it (said once)");
+            _refused = saved;
             return false;
         }
         else log.Line($"sound: {saved.App}: before: {Name(now)}; put back; after: {Name(Where(running))}");
+        _refused = null;
         try { files.Delete(path); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Warn($"sound: {path} could not be removed ({ex.Message})"); }
         return true;

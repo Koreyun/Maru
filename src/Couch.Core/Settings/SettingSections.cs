@@ -135,7 +135,7 @@ public static class SettingSections
 
     /// <summary>
     /// The rows of a page, or of its More options: its own settings of that tier, and its sections
-    /// with a setting to show. Surround has a page of its own and the update source sits with Updates.
+    /// with a setting to show. Surround has a page of its own and the updates settings sit on Updates.
     /// </summary>
     public static IReadOnlyList<SettingPageRow> Rows(SettingGroup group, bool more, Func<SettingDescriptor, bool> shown)
     {
@@ -145,7 +145,7 @@ public static class SettingSections
         {
             var d = all[i];
             if (d.Group == group && d.Tier == (more ? SettingTier.More : SettingTier.Everyday) && Of(d) is null
-                && !d.OnSurroundPage && !d.Info.IsUpdateSource && shown(d)) rows.Add((i, new(d, null)));
+                && !d.OnSurroundPage && !d.OnUpdatesPage && shown(d)) rows.Add((i, new(d, null)));
             // A section stands where its first setting is declared.
             if (Of(d) is { } section && section.Group == group && section.InMore == more && section.Names[0] == d.Name
                 && section.Shown(shown).Count > 0) rows.Add((i, new(null, section)));

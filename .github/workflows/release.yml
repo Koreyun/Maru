@@ -20,6 +20,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Installed copies see only the 10 newest releases. With more test versions than that on top, the
+      # newest regular one would be out of their sight.
+      - name: Keep the newest regular release in sight of installed copies
+        if: contains(github.ref_name, '-')
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $newest = gh api "repos/${{ github.repository }}/releases?per_page=8" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'The releases could not be read.' }
+          if (-not ($newest | Where-Object { -not $_.prerelease -and -not $_.draft })) {
+            throw 'The 8 newest releases are all test versions. Publish a regular one, or delete old test versions.'
+          }
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
