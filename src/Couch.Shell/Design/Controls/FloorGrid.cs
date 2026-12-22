@@ -16,8 +16,11 @@ namespace Couch.Shell.Design.Controls;
 /// shows"): nine to a floor, a floor every Floor.ShelfPitch as on the Games page. The one with focus
 /// rises from the middle of its foot, so none has to step aside, with the lamp under it and its name
 /// below; what the row holds ("A to C") is said over it (<see cref="RangeOf"/>).
+///
+/// A long list is given to it with <see cref="Fill"/> (FloorGrid.Rows.cs): only the rows near the
+/// screen have covers then, and a row left behind is used again for one coming up.
 /// </summary>
-public sealed class FloorGrid : WrapPanel
+public sealed partial class FloorGrid : WrapPanel
 {
     private readonly Canvas _behind = new() { IsHitTestVisible = false, ZIndex = -1 }, _over = new() { IsHitTestVisible = false, ZIndex = 1 };
     private readonly FloorLight _lamp = new(T.Floor.Grid.FocusWidth, T.Floor.Grid.FocusHeight) { Opacity = 0 };
@@ -41,11 +44,12 @@ public sealed class FloorGrid : WrapPanel
         LogicalChildren.AddRange([_behind, _over]); // the theme reaches them
         Children.CollectionChanged += (_, e) =>
         {
+            if (_source is not null) return; // told row by row (FloorGrid.Rows.cs)
             // Whole rows put after the last one (a long list filled in as it is shown) leave the rest as laid.
             if (e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Add || e.NewStartingIndex < _laid || _laid % T.Floor.GridColumns != 0) _labelsStale = true;
             foreach (var cover in e.NewItems?.OfType<Control>() ?? []) Stand(cover);
         };
-        AddHandler(GotFocusEvent, (_, e) => { if (e.Source is CouchTile t && ReferenceEquals(t.Parent, this)) Light(t); }, RoutingStrategies.Bubble);
+        AddHandler(GotFocusEvent, (_, e) => { if (e.Source is CouchTile t && ReferenceEquals(t.Parent, this)) { Light(t); NearFocus(); } }, RoutingStrategies.Bubble);
         // Once focus has landed: from cover to cover the lamp slides, and goes out only when focus leaves.
         AddHandler(LostFocusEvent, (_, _) => Dispatcher.UIThread.Post(() => { if (IsLoaded && !IsKeyboardFocusWithin) Light(null); }, DispatcherPriority.Input), RoutingStrategies.Bubble);
     }
@@ -57,7 +61,7 @@ public sealed class FloorGrid : WrapPanel
     public string ShownName => _named?.Title ?? "";
 
     /// <summary>The words over the rows, top to bottom (tests).</summary>
-    public System.Collections.Generic.IReadOnlyList<string> Ranges => [.. _over.Children.OfType<TextBlock>().Where(t => t != _name).Select(t => t.Text ?? "")];
+    public System.Collections.Generic.IReadOnlyList<string> Ranges => [.. _over.Children.OfType<TextBlock>().Where(t => t != _name && t.IsVisible).OrderBy(Canvas.GetTop).Select(t => t.Text ?? "")];
 
     /// <summary>From the top of the grid's first cover up to the top of its row's words: the room a page leaves over it.</summary>
     public static double RoomOver => FloorShelf.FloorUnderLabel(T.Floor.Grid) - T.Floor.Grid.Height;
@@ -111,7 +115,7 @@ public sealed class FloorGrid : WrapPanel
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        var size = base.MeasureOverride(availableSize);
+        var size = _source is null ? base.MeasureOverride(availableSize) : MeasureRows();
         _behind.Measure(size);
         _over.Measure(size);
         return size;
@@ -119,8 +123,8 @@ public sealed class FloorGrid : WrapPanel
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var size = base.ArrangeOverride(finalSize);
-        LayFloors();
+        var size = _source is null ? base.ArrangeOverride(finalSize) : ArrangeRows(finalSize);
+        if (_source is null) LayFloors();
         _behind.Arrange(new Rect(size));
         _over.Arrange(new Rect(size));
         Place();
@@ -144,20 +148,35 @@ public sealed class FloorGrid : WrapPanel
             _behind.Children.AddRange([_lamp, _contact]); // over every floor line
             _over.Children.Add(_name);
         }
-        double label = T.Type.Caption.LineHeight * ShellAccessibility.Current.TextScale;
         for (int r = from; r < rows; r++)
         {
-            double floor = r * T.Floor.ShelfPitch + T.Floor.Grid.Height;
-            var line = new FloorLine { Width = T.ReferenceWidth };
-            Canvas.SetLeft(line, -T.SafeArea.Horizontal);
-            Canvas.SetTop(line, floor);
+            var line = NewLine();
+            Canvas.SetTop(line, FloorOf(r));
             _behind.Children.Insert(_behind.Children.Count - 2, line);
             if (RangeOf?.Invoke(r * columns, Math.Min(Children.Count, (r + 1) * columns) - 1) is not { } range) continue;
-            var words = new TextBlock { Text = range, TextWrapping = TextWrapping.NoWrap };
-            words.Classes.Add("shelf-name");
-            words.Classes.Add("tertiary");
-            Canvas.SetTop(words, floor - T.Floor.Grid.FocusHeight - T.Floor.ShelfNameOver - label);
+            var words = NewWords();
+            words.Text = range;
+            Canvas.SetTop(words, WordsOver(r));
             _over.Children.Insert(_over.Children.Count - 1, words);
         }
+    }
+
+    private static double FloorOf(int row) => row * T.Floor.ShelfPitch + T.Floor.Grid.Height;
+
+    private static double WordsOver(int row) =>
+        FloorOf(row) - T.Floor.Grid.FocusHeight - T.Floor.ShelfNameOver - T.Type.Caption.LineHeight * ShellAccessibility.Current.TextScale;
+
+    private static FloorLine NewLine()
+    {
+        var line = new FloorLine { Width = T.ReferenceWidth };
+        Canvas.SetLeft(line, -T.SafeArea.Horizontal);
+        return line;
+    }
+
+    private static TextBlock NewWords()
+    {
+        var words = new TextBlock { TextWrapping = TextWrapping.NoWrap };
+        words.Classes.AddRange(["shelf-name", "tertiary"]);
+        return words;
     }
 }

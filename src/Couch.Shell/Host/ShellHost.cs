@@ -303,8 +303,8 @@ public sealed class ShellHost : IShellNavigator
     private readonly bool _artOnDesk;
     private TimeSpan _swallowTextUntil;
 
-    /// <summary>Where the shell is, for the screensaver's rules: couch mode, in front, a film on screen, a game running, the quick menu.</summary>
-    private Couch.Core.Idle.ArtModeWhere ArtWhere() => new(
+    /// <summary>Where the shell is, for the screensaver's rules and Plex's reads: couch mode, in front, a film on screen, a game running, the quick menu.</summary>
+    internal Couch.Core.Idle.ArtModeWhere ArtWhere() => new(
         InCouch: _inCouch || _artOnDesk,
         ShellInFront: Window.IsVisible && Window.IsActive,
         VideoOnScreen: Frame.CurrentPage is global::Couch.Shell.Pages.Media.PlayerPage,

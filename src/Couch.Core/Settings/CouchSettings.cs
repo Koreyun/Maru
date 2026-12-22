@@ -630,6 +630,15 @@ public sealed partial class CouchSettings
     public bool ShellWarmTabs { get; init; } = true;
 
     /// <summary>
+    /// The posters of Films and Shows that come from a server (Plex, TMDB) are fetched onto this PC
+    /// before anyone scrolls to them, a few at a time while Maru is in front and still, never during a
+    /// film or a game (Shell Pages/Media/CoverKeeper). Off: each is fetched when it comes near the
+    /// screen. Read when the shell starts.
+    /// </summary>
+    [SettingInfo(SettingGroup.Watching, "Keep posters ready", "Fetch the posters of your films and shows while nothing else happens, so they are there when you scroll. Off: each is fetched as you come to it.", RequiresRestart = true, Tier = SettingTier.Tester)]
+    public bool KeepPostersReady { get; init; } = true;
+
+    /// <summary>
     /// The shell reads the controller on a thread of its own, every 4 ms, while it is in front
     /// (Shell Input/PadReader), and acts on a press at once. On the interface thread's timer a
     /// press waited for Windows' clock, up to two frames, and a held direction repeated unevenly.

@@ -1,5 +1,25 @@
 # Changes
 
+## 1.0.4: faster Films and Shows
+
+- **Films and Shows are much quicker with a large library.** They open without freezing, and posters
+  already on your PC are there while you scroll.
+- **Posters are fetched ahead of time**, while Maru is open and nobody is pressing anything. It never
+  does this during a film or a game. The first time, give it a few minutes.
+- **Changing the sort or a filter keeps you in the list**, at its start, instead of jumping back to
+  Up next.
+- **Back from a film returns to that film in the list**, even when your library changed meanwhile.
+- **Send logs** no longer opens a Windows folder over Maru on the TV. At your desk it opens the
+  folder with the file selected.
+- **Plex no longer updates its list during a film or a game.** It waits for a quiet moment, at most
+  once an hour, so changes made in another Plex app can take an hour or more to show in Maru.
+- Maru now writes down when a film loses frames, which helps when you report a film that stutters.
+
+Already have Maru? Choose Check for updates. Your settings stay as they are.
+
+The installer is not signed yet, so Windows may say "Windows protected your PC": choose
+**More info**, then **Run anyway**.
+
 ## 1.0.3: a new look, and films and shows a few presses away
 
 - **Every screen is redesigned.** Covers stand on a lit floor, white marks only what you have

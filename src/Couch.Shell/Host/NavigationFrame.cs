@@ -222,10 +222,12 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
         Dispatcher.UIThread.Post(() =>
         {
             // The press that changed the page has sounded: its first focus lands silently.
-            Quietly(() => FocusController.FocusInitial(page, focus));
+            Quietly(() => { if (!TakeBack(page)) FocusController.FocusInitial(page, focus); });
             Changed?.Invoke();
         }, DispatcherPriority.Loaded);
     }
+
+    private static bool TakeBack(Visual scope) => (scope as IKeepsPlace)?.TakeFocusBack() == true;
 
     private void OnGotFocus(object? sender, FocusChangedEventArgs e)
     {
@@ -240,6 +242,9 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
     public void EnsureFocus()
     {
         if (FocusScope is not Visual scope || FocusController.Focused(scope) is not null) return;
+        bool back = false;
+        Quietly(() => back = TakeBack(scope)); // the press has sounded
+        if (back) return;
         var last = scope is Control c && _lastFocus.TryGetValue(c, out var l) ? l : null;
         FocusController.FocusInitial(scope, last is not null && last.Control.TryGetTarget(out var el) ? el : null, last?.Tag);
     }

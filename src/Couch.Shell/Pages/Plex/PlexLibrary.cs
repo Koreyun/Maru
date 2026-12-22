@@ -59,6 +59,15 @@ public sealed class PlexLibrary : IMediaLibrary
     /// <summary>When the library was last read from the server.</summary>
     public DateTime? LoadedUtc { get; private set; }
 
+    /// <summary>When the shell last began to read the server in the background; null: not yet, or the read was stopped for a video (PlexRoute).</summary>
+    internal DateTime? AskedUtc { get; set; }
+
+    /// <summary>The last read begun in the background did not get to its end.</summary>
+    internal bool LastReadFailed => AskedUtc is { } asked && (LoadedUtc is not { } read || read < asked);
+
+    /// <summary>Last time's list has been looked for (<see cref="Restore"/>), found or not.</summary>
+    internal bool RestoreTried { get; set; }
+
     /// <summary>There are films or shows to show: read from the server, or kept from last time (<see cref="Restore"/>).</summary>
     public bool HasData { get { lock (_gate) return LoadedUtc is not null || _films.Count + _shows.Count > 0; } }
 
@@ -116,7 +125,7 @@ public sealed class PlexLibrary : IMediaLibrary
                 }
                 _built = null;
             }
-            _log.Line($"plex: {Server.Name}: {_films.Count} films and {_shows.Count} shows from last time, in {(DateTime.UtcNow - started).TotalMilliseconds:0} ms; reading the server again");
+            _log.Line($"plex: {Server.Name}: {_films.Count} films and {_shows.Count} shows from last time, in {(DateTime.UtcNow - started).TotalMilliseconds:0} ms; the server is read again at a quiet moment");
             return true;
         }
         catch (Exception ex) when (ex is System.IO.IOException or JsonException or UnauthorizedAccessException or NotSupportedException)
@@ -281,10 +290,10 @@ public sealed class PlexLibrary : IMediaLibrary
         {
             Problem = $"{Server.Name} no longer lets this account in. Its owner may have stopped sharing it.";
             _log.Warn($"plex: {Server.Name}: {ex.Message}");
-            // The account is looked at once, then no sooner than the servers are read again: a server
+            // The account is looked at once, then no sooner than a failed read is tried again: a server
             // that keeps refusing while plex.tv still lists it was otherwise asked without a pause
             // (the look ends with a read of the servers).
-            if (_accountAsked is not { } asked || _now() - asked >= PlexRoute.RefreshEvery - TimeSpan.FromSeconds(30))
+            if (_accountAsked is not { } asked || _now() - asked >= PlexRoute.RetryAfter - TimeSpan.FromSeconds(30))
             {
                 _accountAsked = _now();
                 _ = _account.RefreshAsync();

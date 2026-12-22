@@ -34,9 +34,9 @@ public sealed class DiskLogSource : ILogBundleSource
 
 /// <summary>
 /// "Send logs": runs the agent's read-only checks, gathers the bundle (Core's LogBundle),
-/// writes it as a zip on the Desktop and shows it in Explorer. Never uploads anything.
+/// writes it as a zip on the Desktop and, at the desk only, shows it in Explorer. Never uploads anything.
 /// </summary>
-public sealed class SendLogsService(IAppPaths paths, ILogger log, Func<string> tvAddress, Action<string> showInFolder, Func<(string Address, string Mac)?>? pairedTv = null)
+public sealed class SendLogsService(IAppPaths paths, ILogger log, Func<string> tvAddress, Action<string> showInFolder, Func<(string Address, string Mac)?>? pairedTv = null, Func<bool>? onTv = null)
 {
     /// <summary>How long one check may take (check tv pings the TV for up to 1.5 s).</summary>
     public static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(20);
@@ -64,7 +64,7 @@ public sealed class SendLogsService(IAppPaths paths, ILogger log, Func<string> t
                 LogBundle.WriteZip(file, bundle.Entries);
             });
             log.Line($"send logs: wrote {zip} ({bundle.Entries.Count} files, {bundle.Skipped.Count} left out); nothing was uploaded");
-            try { showInFolder(zip); } catch (Exception ex) { log.Warn("send logs: could not open the folder: " + ex.Message); }
+            ShowZip(zip, onTv?.Invoke() == true, showInFolder, log);
             return (true, $"Saved \"{Path.GetFileName(zip)}\" on the Desktop. Nothing was uploaded.");
         }
         catch (Exception ex)
@@ -74,6 +74,20 @@ public sealed class SendLogsService(IAppPaths paths, ILogger log, Func<string> t
             log.Warn($"send logs: failed: {ex.GetType().Name}: {ex.Message}");
             return (false, "The logs could not be saved. " + Couch.Core.Support.PlainWords.Why(ex));
         }
+    }
+
+    /// <summary>
+    /// The zip in its folder, at the desk. On the TV nothing opens: an Explorer window over Maru
+    /// cannot be left with a controller, and the message on screen already says where the zip is.
+    /// </summary>
+    internal static void ShowZip(string zip, bool onTv, Action<string> showInFolder, ILogger log)
+    {
+        if (onTv)
+        {
+            log.Line("send logs: on the TV, so its folder is not opened");
+            return;
+        }
+        try { showInFolder(zip); } catch (Exception ex) { log.Warn("send logs: could not open the folder: " + ex.Message); }
     }
 
     private static string Unique(string path)

@@ -108,6 +108,21 @@ public class CouchTile : CouchPressable
                     Easing = CouchMotion.Reduced ? CouchMotion.ReducedFadeEasing : CouchMotion.FocusFillEasing }];
     }
 
+    /// <summary>
+    /// The same tile stands for something else from now on (a row of a long grid used again): its art
+    /// counts as there from the start if it comes at once, as on a tile just made.
+    /// </summary>
+    public void StandsAnew()
+    {
+        _attachedAt = Environment.TickCount64;
+        if (_fades == _fadesEnded) return;
+        _fadesEnded = _fades;
+        _art!.Transitions = null;
+        _art.ClearValue(OpacityProperty);
+    }
+
+    private int _fades, _fadesEnded;
+
     private void UpdateLogo() => PseudoClasses.Set(":logo", Logo is not null && Source is not null);
 
     protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
@@ -148,8 +163,11 @@ public class CouchTile : CouchPressable
         art.Opacity = 0;
         art.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = CouchMotion.ArtInTime, Easing = CouchMotion.ArtInEasing }];
         art.Opacity = target;
+        int fade = ++_fades;
         Avalonia.Threading.DispatcherTimer.RunOnce(() =>
         {
+            if (fade != _fades || fade == _fadesEnded) return; // the tile stands for something else by now
+            _fadesEnded = fade;
             art.Transitions = null;
             art.ClearValue(OpacityProperty);
         }, CouchMotion.ArtInTime + TimeSpan.FromMilliseconds(ArtInGraceMs));

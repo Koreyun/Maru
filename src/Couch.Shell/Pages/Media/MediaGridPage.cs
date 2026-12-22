@@ -15,9 +15,8 @@ namespace Couch.Shell.Pages.Media;
 /// every one, its posters on floors one under another, under the same chips as the games grid: the sort
 /// (A to Z, Recently added, Year, Highest rated), the genre, Unwatched, and for films Under 2 hours, the
 /// decade and Film series, all of which may be on together. The choice is remembered per grid
-/// (views.json). Artwork loads as rows come near the screen; the rows themselves are made as the page is
-/// shown, the first ones at once and then one a frame (setting ShellStageRowTiles), so a long list comes
-/// up as quickly as a short one.
+/// (views.json). Only the rows near the screen have covers, used again as the list goes by
+/// (<see cref="Design.Controls.FloorGrid.Fill"/>), so a long list is as quick as a short one.
 /// </summary>
 public sealed class MediaGridPage : MediaPage, IInitialFocus, IStaysUnder
 {
@@ -25,15 +24,13 @@ public sealed class MediaGridPage : MediaPage, IInitialFocus, IStaysUnder
     private readonly StackPanel _chips = new() { Orientation = Orientation.Horizontal, Spacing = T.Floor.GamesChipGap };
     private readonly FloorGridFrame _frame;
     private Design.Controls.FloorGrid? _grid;
+    private Covers? _covers;
+    private int _openedAt;
 
-    /// <summary>The rows there before the first frame: those on screen, and the one under them.</summary>
-    private const int FirstRows = 3;
+    protected override Control? InsteadOfGone => _grid?.CoverAt(_openedAt);
 
-    private bool _filling;
-    private TimeSpan _lastFrame = TimeSpan.MinValue;
-
-    /// <summary>Covers still to be made (tests).</summary>
-    public int ToFill => _grid is null ? 0 : _vm.Tiles.Count - _grid.Children.Count;
+    /// <summary>Rows near the screen still to be made (tests).</summary>
+    public int ToFill => _grid?.ToMake ?? 0;
 
     public MediaGridPage(MediaShell shell, MediaGridKind kind) : base(shell)
     {
@@ -61,12 +58,22 @@ public sealed class MediaGridPage : MediaPage, IInitialFocus, IStaysUnder
         Shell.Views.Set(_vm.MemoryKey, view.Encode());
         Shell.Log.Information("{Line:l}", $"media: {_vm.MemoryKey} grid view {view.Encode()}");
         int chip = Host.FocusController.Focused(this) is Control focused ? _chips.Children.IndexOf(focused) : -1;
+        // Chosen from the chips, a new order is read from its start. Without this the list opened wherever
+        // the last cover now stands (Shortest first, on a film of 2 h 22, seen 2026-12-22).
+        if (chip >= 0) ForgetPlace();
         Rebuild();
-        if (chip >= 0)
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                if (chip < _chips.Children.Count) _chips.Children[chip].Focus(Avalonia.Input.NavigationMethod.Directional);
-            }, Avalonia.Threading.DispatcherPriority.Background);
+        if (chip < 0) return;
+        // At once, the new chips laid out for it: left for later, the frame's own rule after a press
+        // (something always has the focus) put it on Watch's line, on Up next, and Watch went there.
+        UpdateLayout();
+        FocusChip(chip);
+        // And after Rebuild's own, which goes to the last cover.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => FocusChip(chip), Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    private void FocusChip(int chip)
+    {
+        if (chip < _chips.Children.Count) _chips.Children[chip].Focus(Avalonia.Input.NavigationMethod.Directional);
     }
 
     /// <summary>
@@ -80,63 +87,62 @@ public sealed class MediaGridPage : MediaPage, IInitialFocus, IStaysUnder
     void IStaysUnder.ShownAgain()
     {
         RebuildIfChanged();
-        Fill();
+        _grid?.Resume(); // rows still to come waited while the page was hidden
     }
 
-    /// <summary>
-    /// Makes the rest of the covers, a row each frame, once a frame has drawn the first ones: 785 at once
-    /// held the interface for over a second. Waits while the page is hidden (a hidden cover is only
-    /// measured when it is shown again, all of them in one go).
-    /// </summary>
-    public void Fill()
+    /// <summary>The covers of <see cref="_vm"/>'s list, as the grid needs them.</summary>
+    private sealed class Covers(MediaGridPage page, System.Collections.Generic.IReadOnlyList<MediaTileItem> items) : Design.Controls.IFloorCovers
     {
-        if (_filling || ToFill <= 0) return;
-        _filling = true;
-        NextRow(add: false);
-    }
+        private static readonly int Pixels = ArtworkLoader.PixelsFor(T.Floor.Grid.FocusWidth);
+        private readonly System.Collections.Generic.Dictionary<Design.Controls.CouchTile, ArtworkLoader.PictureAsk> _asked = [];
 
-    private void NextRow(bool add)
-    {
-        if (ToFill <= 0 || TopLevel.GetTopLevel(this) is not { } top || !IsEffectivelyVisible) { _filling = false; return; }
-        top.RequestAnimationFrame(frame =>
+        public int Count => items.Count;
+
+        /// <summary>The list is made again: nobody waits for this one's pictures.</summary>
+        public void LetGo()
         {
-            if (add && frame != _lastFrame && IsEffectivelyVisible) AddCovers(_grid?.Children.Count + T.Floor.GridColumns ?? 0);
-            _lastFrame = frame;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => NextRow(add: true), Avalonia.Threading.DispatcherPriority.Background);
-        });
-    }
-
-    private void AddCovers(int until)
-    {
-        if (_grid is null) return;
-        _grid.Children.AddRange(_vm.Tiles.Skip(_grid.Children.Count).Take(until - _grid.Children.Count).Select(FloorTile).ToList());
-    }
-
-    /// <summary>How many covers to make at once: the first rows, or down to the cover the cursor goes back to.</summary>
-    private int AtOnce(int was)
-    {
-        if (!StagedTiles.Enabled) return _vm.Tiles.Count;
-        int last = 0;
-        if (LastFocused is { } key && !_chips.IsKeyboardFocusWithin)
-        {
-            int now = _vm.Tiles.ToList().FindIndex(t => key.Equals((t.Kind, t.Id)));
-            last = Math.Max(now, now < 0 ? was : 0); // gone (watched, with Unwatched on): its neighbours'
+            foreach (var asked in _asked.Values) asked.Dispose();
         }
-        return (last / T.Floor.GridColumns + FirstRows) * T.Floor.GridColumns;
+
+        public Design.Controls.CouchTile Make()
+        {
+            var tile = new Design.Controls.CouchMediaTile();
+            tile.Click += (_, _) => { if (page.ItemOf(tile) is { } item) page.Go(item.Target); };
+            return tile;
+        }
+
+        public void Show(Design.Controls.CouchTile cover, int index)
+        {
+            var item = items[index];
+            cover.StandsAnew();
+            page.StandFor((Design.Controls.CouchMediaTile)cover, item);
+            _asked[cover] = page.Shell.Artwork.Ask(item.Poster ?? item.Art, Pixels, PictureNeed.Near, img => cover.Source = img);
+        }
+
+        public void OnScreen(Design.Controls.CouchTile cover, bool on)
+        {
+            if (_asked.TryGetValue(cover, out var asked)) asked.Need = on ? PictureNeed.Now : PictureNeed.Near;
+        }
+
+        public void Clear(Design.Controls.CouchTile cover)
+        {
+            if (_asked.Remove(cover, out var asked)) asked.Dispose();
+            cover.Source = null;
+            page.StandFor((Design.Controls.CouchMediaTile)cover, null);
+        }
     }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        Fill();
-    }
+    /// <summary>The place of the cover the cursor was on last, in a list; -1 when it is not there.</summary>
+    private int PlaceOfLast() => LastFocused is { } key ? _vm.Tiles.ToList().FindIndex(t => key.Equals((t.Kind, t.Id))) : -1;
 
     protected override void Build()
     {
-        int was = LastFocused is { } key && _grid is { } old ? old.Children.ToList().FindIndex(c => key.Equals(c.Tag)) : 0;
+        int was = PlaceOfLast();
         _vm.Load();
         Canvas.Children.Clear();
         _grid = null;
+        _covers?.LetGo();
+        _covers = null;
         if (!_vm.HasAny)
         {
             Canvas.Children.Add(EmptyNotice(_vm.Empty));
@@ -181,8 +187,10 @@ public sealed class MediaGridPage : MediaPage, IInitialFocus, IStaysUnder
         }
 
         _grid = new Design.Controls.FloorGrid { RangeOf = _vm.RangeOf };
-        AddCovers(AtOnce(was));
+        // Open where the cursor goes back to; a film that is gone (watched, with Unwatched on): at its neighbours.
+        int at = _chips.IsKeyboardFocusWithin ? 0 : PlaceOfLast() is >= 0 and var now ? now : Math.Max(0, was);
+        _openedAt = Math.Min(at, _vm.Tiles.Count - 1);
+        _grid.Fill(_covers = new Covers(this, _vm.Tiles), at);
         _frame.Show(Host.FloorGridFrame.Scroller(_grid));
-        if (IsLoaded) Fill();
     }
 }

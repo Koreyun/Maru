@@ -46,7 +46,7 @@ public class SettingsLoaderTests
         string[] namedWorkarounds = ["WindowRecheckSeconds", "TvResendInputFromStandby", "QuickMenuChord", "QuickMenuTapAltForFocus"];
         // New settings Couch needs that the prototype did not have.
         string[] added = ["CurtainOverlapsEnter", "ShellStartsDuringSwitch", "KeepLoadingScreenReady", "DeskAudioDevice", "DeskAudioWaitSeconds", "CouchAudioSettleSeconds", "TvBrand", "TvAdbClient", "TvAdbUseSdkKey", "ShellExe", "MediaFolders", "UpdateSource", "GameFolders", "QuickMenuChordHoldMs", "Hotkey", "UseSteamStoreMetadata", "SubtitleSize", "RatingCountry", "TvAudioPassthrough",
-            "UiSoundVolume", "Theme", "AccentColor", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox", "ShellGpuPictureMemoryMb", "ShellArtworkMemoryMb", "CrashReportsKept", "ShellWarmGpuAtStart", "ShellStageRowTiles", "ShellWarmTabs", "FastControllerReading", "PadBluetoothBattery",
+            "UiSoundVolume", "Theme", "AccentColor", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox", "ShellGpuPictureMemoryMb", "ShellArtworkMemoryMb", "CrashReportsKept", "ShellWarmGpuAtStart", "ShellStageRowTiles", "ShellWarmTabs", "KeepPostersReady", "FastControllerReading", "PadBluetoothBattery",
             "TextSize", "ReduceMotion", "HighContrast", // CouchSettings.Accessibility.cs
             "TvWebOsInputId", "TvWebOsHomeAppId", "TvWebOsWakeSeconds"]; // the LG webOS driver
         // Desk safety (CouchSettings.Recovery.cs).

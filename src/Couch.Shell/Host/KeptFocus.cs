@@ -11,6 +11,18 @@ using Couch.Shell.Design.Controls;
 namespace Couch.Shell.Host;
 
 /// <summary>
+/// A page that made its controls again while it was covered knows better than the frame where the
+/// cursor goes. Without this, B from a film's page whose list had changed meanwhile (the film
+/// watched, a Plex server read again) found none of the new covers laid out yet and put the cursor on
+/// the page's first control: on Watch's line that is Up next, and Watch went there.
+/// </summary>
+public interface IKeepsPlace
+{
+    /// <summary>The cursor back where it was, or beside it when that is gone. False: nothing was made again.</summary>
+    bool TakeFocusBack();
+}
+
+/// <summary>
 /// Where the cursor is on a page about to make (some of) its controls again. A control taken off
 /// the page loses the focus and nothing gets it, so the next press started at the top of the page.
 /// Taken before (<see cref="Of"/>), given back after (<see cref="Back"/>): the control with the same

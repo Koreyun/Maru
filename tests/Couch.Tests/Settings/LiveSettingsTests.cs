@@ -144,7 +144,7 @@ public class LiveSettingsTests
     {
         // Read once when the agent or the shell starts. Every other setting is read when it is used.
         Assert.Equal(
-            ["AgentLostNoticeSeconds", "AutoRefreshLibrary", "CountCreditsAsWatched", "CrashReportsKept", "DoNotDisturbApplyLive", "EndLingeringAfterSeconds", "EndLingeringGames", "FastControllerReading", "Frontend", "GameEndSettleSeconds", "GameFolders",
+            ["AgentLostNoticeSeconds", "AutoRefreshLibrary", "CountCreditsAsWatched", "CrashReportsKept", "DoNotDisturbApplyLive", "EndLingeringAfterSeconds", "EndLingeringGames", "FastControllerReading", "Frontend", "GameEndSettleSeconds", "GameFolders", "KeepPostersReady",
              "LibraryRefreshGapMinutes", "LibraryRefreshMinutes", "MediaFolders", "OnlineRequestsPerHour", "OnlineRequestsPerLook", "PadBluetoothBattery", "PlexInWatch",
              "QuickMenuChord", "QuickMenuChordHoldMs", "QuickMenuTapAltForFocus", "ShareLookMinutes", "ShellArtworkMemoryMb", "ShellExe", "ShellGpuPictureMemoryMb", "ShellStageRowTiles", "ShellStepsAsideForGames", "ShellWarmGpuAtStart", "ShellWarmTabs", "ShowAppsInLibrary", "TvAdbClient", "TvAdbUseSdkKey",
              "UseOnlineGameArtwork", "UseSteamStoreMetadata", "WatchLibraryFolders", "WatchSharesByTimer"],

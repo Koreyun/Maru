@@ -874,6 +874,32 @@ public sealed class MpvPlayer : IPlayer
         if (waiting || was) BufferingChanged?.Invoke(this, waiting ? fill : null);
     }
 
+    /// <summary>How often a film's lost frames are looked at (and at most one log line this often).</summary>
+    internal static readonly TimeSpan LostFramesEvery = TimeSpan.FromSeconds(10);
+
+    internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
+    private DateTime _lostLookedUtc;
+    private (long Dropped, long Decoder, long Late) _lost;
+
+    // A stutter leaves no other trace: the position keeps time with the sound. mpv's counts start
+    // again with each file, so a lower one is a new file's. Nothing is written while none are lost.
+    private void NoteLostFrames(TimeSpan at)
+    {
+        var now = UtcNow();
+        if (now - _lostLookedUtc < LostFramesEvery) return;
+        double seconds = (now - _lostLookedUtc).TotalSeconds;
+        _lostLookedUtc = now;
+        var was = _lost;
+        _lost = (Count("frame-drop-count"), Count("decoder-frame-drop-count"), Count("vo-delayed-frame-count"));
+        if (_lost.Dropped < was.Dropped || _lost.Decoder < was.Decoder || _lost.Late < was.Late) was = default;
+        var (dropped, decoder, late) = (_lost.Dropped - was.Dropped, _lost.Decoder - was.Decoder, _lost.Late - was.Late);
+        if (dropped + decoder + late == 0) return;
+        string span = seconds < 3600 ? $" in the last {seconds:0} s" : "";
+        _log.Line($"player: frames lost by {Clock(at)}{span}: {dropped} dropped, {decoder} dropped by the decoder, {late} shown late");
+    }
+
+    private long Count(string name) => long.TryParse(Property(name), NumberStyles.Integer, CultureInfo.InvariantCulture, out long n) ? n : 0;
+
     private void OnProperty(ulong id, object? value)
     {
         switch (id)
@@ -891,6 +917,7 @@ public sealed class MpvPlayer : IPlayer
                     dur = _duration;
                 }
                 PositionChanged?.Invoke(this, (pos, dur));
+                NoteLostFrames(pos);
                 break;
             }
             case DurationId:

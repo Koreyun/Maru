@@ -65,6 +65,31 @@ public class MpvPlayerTests
         Assert.Contains(_log, l => l.StartsWith("player: SDR picture (gamma bt.1886"));
     }
 
+    [Fact]
+    public void Lost_frames_are_logged_at_most_every_ten_seconds_and_only_when_there_are_some()
+    {
+        using var p = Player();
+        var now = new DateTime(2026, 12, 21, 23, 0, 0, DateTimeKind.Utc);
+        p.UtcNow = () => now;
+        void At(double seconds, int dropped)
+        {
+            now = now.AddSeconds(seconds);
+            _mpv.Properties["frame-drop-count"] = dropped.ToString();
+            p.Handle(Prop(1, 60.0));
+        }
+        At(0, 0);
+        At(10, 0);
+        Assert.DoesNotContain(_log, l => l.Contains("frames lost"));
+        At(5, 7);
+        Assert.DoesNotContain(_log, l => l.Contains("frames lost"));
+        At(5, 9);
+        Assert.Single(_log, l => l.Contains("in the last 10 s: 9 dropped, 0 dropped by the decoder, 0 shown late"));
+        At(10, 9);
+        Assert.Single(_log, l => l.Contains("frames lost"));
+        At(10, 2); // another file: its count starts again
+        Assert.Contains(_log, l => l.Contains("in the last 10 s: 2 dropped"));
+    }
+
     internal static MpvEvent Prop(ulong id, object? value) => new(MpvEventId.PropertyChange, ReplyUserdata: id) { PropertyValue = value };
 
     private void SampleTracks()

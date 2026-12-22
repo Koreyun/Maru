@@ -344,6 +344,11 @@ internal sealed partial class NavProfiler
             await Hold(NavAction.Up, 2000);
             await Task.Delay(600);
         });
+        // The whole films list, held down from its top: the frames, then (on its own, since looking costs
+        // time) how many of the covers on screen are still bare, and how soon after stopping none is.
+        yield return ("films-long-hold", OpenFilms, async () => { await Hold(NavAction.Down, 5000); await Task.Delay(600); });
+        yield return ("films-covers", OpenFilms, () => WatchCovers(NavAction.Down, 5000));
+        yield return ("films-covers-back", () => Task.Delay(300), () => WatchCovers(NavAction.Up, 5000));
         yield return ("tab-switches", () => GoHome(toFirstRow: false), async () =>
         {
             for (int i = 0; i < 4; i++) await Button(GamepadButtons.RightShoulder, 700);
@@ -636,6 +641,54 @@ internal sealed partial class NavProfiler
                 ShellPads.Set(PadSnapshot.Empty);
             }
         });
+    }
+
+    private async Task OpenFilms()
+    {
+        await GoHome(tabsRight: 2, toFirstRow: false);
+        _host.Navigate(ShellRoutes.Films);
+        await Task.Delay(2500);
+    }
+
+    private readonly List<string> _notes = [];
+
+    /// <summary>Holds a direction in a grid of covers and says how the covers kept up.</summary>
+    private async Task WatchCovers(NavAction direction, int ms)
+    {
+        var grid = _host.Frame.CurrentPage!.GetVisualDescendants().OfType<Design.Controls.FloorGrid>().FirstOrDefault(g => g.IsEffectivelyVisible);
+        if (grid?.FindAncestorOfType<ScrollViewer>() is not { } scroller) { _notes.Add("covers: no grid on this page"); return; }
+        const double pitch = DesignTokens.Floor.ShelfPitch;
+        (int Slots, int Bare) Look()
+        {
+            double top = scroller.Offset.Y - grid.Margin.Top, foot = top + scroller.Viewport.Height;
+            int first = Math.Max(0, (int)Math.Floor(top / pitch)), last = (int)Math.Floor(foot / pitch);
+            int slots = 0, with = 0;
+            for (int r = first; r <= last; r++) if (r * pitch < grid.Bounds.Height) slots += DesignTokens.Floor.GridColumns;
+            foreach (var c in grid.Children)
+                if (c is Design.Controls.CouchTile { Source: not null } t && t.Bounds.Width > 0 && (int)Math.Round(t.Bounds.Y / pitch) is var r && r >= first && r <= last) with++;
+            return (slots, Math.Max(0, slots - with));
+        }
+        int looks = 0, slots = 0, bare = 0, worst = 0;
+        void Count() { var (s, b) = Look(); looks++; slots += s; bare += b; worst = Math.Max(worst, b); }
+        _pad.State = Stick(direction);
+        var clock = Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < ms) { await Task.Delay(50); Count(); }
+        _pad.State = ScriptedGamepad.Idle;
+        clock.Restart();
+        // The last row of the list may be a short one: at most a row's worth less one stays bare there.
+        double still = -1;
+        int before = int.MaxValue;
+        while (clock.ElapsedMilliseconds < 6000)
+        {
+            int now = Look().Bare;
+            if (now < before) { before = now; still = clock.Elapsed.TotalMilliseconds; }
+            if (now == 0) break;
+            await Task.Delay(10);
+        }
+        string note = Inv($"covers, held {direction}: {100.0 * bare / Math.Max(1, slots):0.0} % bare on screen on average ({looks} looks, at worst {worst}); after stopping, {before} bare, the last one filled at {still:0} ms; at offset {scroller.Offset.Y:0}");
+        _notes.Add(note);
+        _host.Log.Line("profile: " + note);
+        await Task.Delay(300);
     }
 
     /// <summary>The sample pads with the DualSense's battery at another step each time, so every call is a change.</summary>
@@ -938,6 +991,7 @@ internal sealed partial class NavProfiler
             _allocations.Dispose();
             _pad.State = ScriptedGamepad.Idle;
         }
+        foreach (var note in _notes) header.AppendLine(note);
         string text = header + Report(results) + SoakReport();
         Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
         File.WriteAllText(_file, text);

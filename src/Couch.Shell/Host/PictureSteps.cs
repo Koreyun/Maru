@@ -23,7 +23,7 @@ public static class PictureSteps
     /// <summary>With no frames drawn for this long (the window hidden), the pictures go to their places anyway.</summary>
     public static readonly TimeSpan NoFrames = TimeSpan.FromMilliseconds(500);
 
-    private static readonly Queue<(long Bytes, Action Set)> _waiting = new();
+    private static readonly Queue<(long Bytes, Action Set, Func<bool>? Wanted)> _waiting = new();
     private static TopLevel? _top;
     private static int _turn; // counts frames and flushes, so a late fallback does nothing
 
@@ -38,10 +38,11 @@ public static class PictureSteps
     public static int Waiting => _waiting.Count;
 
     /// <summary>Runs <paramref name="set"/> with the picture in this frame's share, or a later one's.</summary>
-    public static void Give(IImage? picture, Action set)
+    /// <param name="wanted">False once the picture has nowhere to go (its cover scrolled away): it then takes nobody's share.</param>
+    public static void Give(IImage? picture, Action set, Func<bool>? wanted = null)
     {
         if (_top is null || !StagedTiles.Enabled || picture is not Bitmap bmp) { set(); return; }
-        _waiting.Enqueue((bmp.PixelSize.Width * 4L * bmp.PixelSize.Height, set));
+        _waiting.Enqueue((bmp.PixelSize.Width * 4L * bmp.PixelSize.Height, set, wanted));
         if (_waiting.Count == 1) AskForFrame();
     }
 
@@ -56,9 +57,11 @@ public static class PictureSteps
     internal static void OneFrame()
     {
         long sent = 0;
-        while (_waiting.Count > 0 && (sent == 0 || sent + _waiting.Peek().Bytes <= BytesPerFrame))
+        while (_waiting.Count > 0)
         {
-            var (bytes, set) = _waiting.Dequeue();
+            if (_waiting.Peek().Wanted?.Invoke() == false) { _waiting.Dequeue(); continue; }
+            if (sent > 0 && sent + _waiting.Peek().Bytes > BytesPerFrame) break;
+            var (bytes, set, _) = _waiting.Dequeue();
             sent += Math.Max(1, bytes);
             set();
         }

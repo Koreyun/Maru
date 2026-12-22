@@ -30,7 +30,7 @@ public enum WatchView { UpNext, Films, Shows }
 /// not in the line, and with no films and no shows there is no line. A Plex server's own page is the
 /// same page over that server's library.
 /// </summary>
-public sealed class WatchPage : UserControl, IOptionsSource, IInkFoot, IWordsByHintBar, IStaysUnder, IInitialFocus, INavActionHandler
+public sealed class WatchPage : UserControl, IKeepsPlace, IOptionsSource, IInkFoot, IWordsByHintBar, IStaysUnder, IInitialFocus, INavActionHandler
 {
     public const string UpNextName = "Up next", FilmsName = "Films", ShowsName = "Shows";
 
@@ -138,11 +138,12 @@ public sealed class WatchPage : UserControl, IOptionsSource, IInkFoot, IWordsByH
             old.IsVisible = false;
         }
         View = view;
+        page.IsVisible = true; // first: rows still to come wait while the page is hidden
         if (known) (page as IStaysUnder)?.ShownAgain();
-        page.IsVisible = true;
-        (page as MediaGridPage)?.Fill();
         if (IsLoaded && !_shell.Capture) page.Arrive();
     }
+
+    bool IKeepsPlace.TakeFocusBack() => Current.TakeFocusBack();
 
     void IStaysUnder.Covered() => (Current as IStaysUnder)?.Covered();
 

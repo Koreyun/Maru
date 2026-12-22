@@ -290,6 +290,20 @@ public static class MediaRoute
             shell.Changes.Updated += () => { if (shell.Changes.Last != "play state saved") Seasons(); };
             Seasons();
         }
+        // The posters, fetched before anyone scrolls to them (a named setting, logged).
+        bool keepPosters = Settings().KeepPostersReady;
+        log.Line($"media: posters are fetched ahead while nothing else happens: {(keepPosters ? "on" : "off")} (setting KeepPostersReady)");
+        if (keepPosters)
+        {
+            var keeper = new CoverKeeper(artwork, () => [.. shell.Library.Films().Select(f => f.Poster), .. shell.Library.Shows().Select(s => s.Poster)], () =>
+            {
+                var at = host.ArtWhere();
+                return !at.ShellInFront ? "Maru is not in front" : at.VideoOnScreen ? "a film is on" : at.GameRunning ? "a game is on"
+                    : Environment.TickCount64 - Input.InputRouter.LastInputTick < CoverKeeper.Still.TotalMilliseconds ? "someone is moving about" : null;
+            }, log);
+            shell.Changes.Updated += () => { if (shell.Changes.Last != "play state saved") _ = keeper.Look(); };
+            _ = keeper.Look();
+        }
         scan.Start();
         return shell;
     }

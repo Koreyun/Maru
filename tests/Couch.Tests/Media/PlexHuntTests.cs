@@ -137,6 +137,31 @@ public class PlexHuntTests
         Assert.Equal(1, http.Count("time=1800000"));
     }
 
+    // ---- a read stopped because a video opened ----
+
+    [Fact]
+    public async Task A_read_stopped_for_a_video_keeps_the_list_and_is_no_failure()
+    {
+        var http = new Server();
+        var library = Make(http);
+        await Load(library);
+        var (reached, go) = (new TaskCompletionSource(), new TaskCompletionSource());
+        http.Held = ("type=4", reached, go);
+        using var stop = new CancellationTokenSource();
+        var read = library.LoadAsync(stop.Token);
+        await reached.Task;
+        stop.Cancel();
+        go.SetResult();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => read);
+        Assert.NotEmpty(library.Films());
+        Assert.False(library.Unreachable);
+        Assert.Null(library.Problem);
+        http.Held = null;
+        await Load(library);
+        Assert.NotEmpty(library.Shows());
+    }
+
     // ---- a server that does not answer for a moment ----
 
     [Fact]

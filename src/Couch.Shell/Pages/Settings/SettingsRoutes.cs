@@ -115,7 +115,8 @@ public static class SettingsRoutes
         bool setupWindow = IsSetupWindow(Args);
         var logs = new SendLogsService(paths, host.Log, () => addresses.Read().Address,
             file => { if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)) Couch.Platform.Windows.Desktop.WindowsExplorer.ShowInFolder(file); },
-            () => new Couch.Tv.WebOs.WebOsPairingStore(new PhysicalFileSystem(), System.IO.Path.Combine(paths.DataDirectory, "lg-tv.json")).Read() is { } lg ? (lg.Address, lg.Mac) : null);
+            () => new Couch.Tv.WebOs.WebOsPairingStore(new PhysicalFileSystem(), System.IO.Path.Combine(paths.DataDirectory, "lg-tv.json")).Read() is { } lg ? (lg.Address, lg.Mac) : null,
+            onTv: () => host.ArtWhere().InCouch);
         return new SettingsContext
         {
             Store = new FileSettingsStore(new PhysicalFileSystem(), paths),

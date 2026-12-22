@@ -22,12 +22,15 @@ namespace Couch.Shell.Pages.Media;
 /// focused controls scrolled into view (with room for the lift), the page rebuilt when it is
 /// shown again (progress changes after playback) with focus put back on the same item.
 /// </summary>
-public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoot
+public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoot, Host.IKeepsPlace
 {
     private object? _focusKey;
 
     /// <summary>The Tag of the last control here that had the cursor.</summary>
     protected object? LastFocused => _focusKey;
+
+    /// <summary>The next build starts at the top, not where the cursor was.</summary>
+    protected void ForgetPlace() => _focusKey = null;
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, MediaTileItem> _items = new();
     private bool _shownOnce;
@@ -92,16 +95,31 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
     protected void Rebuild()
     {
         var kept = Host.KeptFocus.At(this, _focusKey);
+        _toGiveBack = kept;
         BuildStamped();
         if (Shell.Capture && kept is null) return;
         // After the frame's own focus restore (Loaded), which cannot find the old control any more.
         Dispatcher.UIThread.Post(() => Host.KeptFocus.WhenInFront(this, () =>
         {
+            if (ReferenceEquals(_toGiveBack, kept)) _toGiveBack = null;
             if (TopLevel.GetTopLevel(this) is null || ElsewhereInFront() || kept?.Back(this) == true) return;
             // Nothing had the cursor yet (the first look through the folders): the page's start.
             if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null) Host.FocusController.FocusInitial(this, null);
         }), DispatcherPriority.Background);
     }
+
+    private Host.KeptFocus? _toGiveBack;
+
+    /// <summary>Asked by the frame as it shows the page: the new controls are laid out for it at once.</summary>
+    public bool TakeFocusBack()
+    {
+        if (_toGiveBack is not { } kept || ElsewhereInFront()) return false;
+        UpdateLayout();
+        return kept.Back(this) || InsteadOfGone?.Focus(NavigationMethod.Directional) == true;
+    }
+
+    /// <summary>Where the cursor goes when what it was on is gone from a list made again under another page (its old order was not on show to read).</summary>
+    protected virtual Control? InsteadOfGone => null;
 
     /// <summary>The cursor is on what stands around this page (Watch's line of places): it stays there.</summary>
     private bool ElsewhereInFront() =>
@@ -361,13 +379,25 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
     /// <summary>A cover on Watch's floor: the 2:3 poster, no words over it, the same as a film's on Home.</summary>
     protected CouchMediaTile FloorTile(MediaTileItem item)
     {
-        var tile = new CouchMediaTile { Title = item.Title, Subtitle = item.Subtitle, Progress = item.Progress, IsWatched = item.IsWatched, Tag = (item.Kind, item.Id) };
-        if (item.Progress is not null) tile.Classes.Add("progress"); // how far it got stays on the poster
-        Host.HintText.SetActivate(tile, HintFor(item.Target));
+        var tile = new CouchMediaTile();
+        StandFor(tile, item);
         Shell.Artwork.Lazy(tile, item.Poster ?? item.Art, T.Floor.Home.FocusWidth, img => tile.Source = img);
         tile.Click += (_, _) => Go(item.Target);
-        _items.AddOrUpdate(tile, item);
         return tile;
+    }
+
+    /// <summary>All a floor's cover says about its item but the picture, whatever it stood for before; null: nothing.</summary>
+    protected void StandFor(CouchMediaTile tile, MediaTileItem? item)
+    {
+        tile.Title = item?.Title;
+        tile.Subtitle = item?.Subtitle;
+        tile.Progress = item?.Progress;
+        tile.IsWatched = item?.IsWatched == true;
+        tile.Tag = item is null ? null : (item.Kind, item.Id);
+        tile.Classes.Set("progress", item?.Progress is not null); // how far it got stays on the poster
+        Host.HintText.SetActivate(tile, item is null ? null : HintFor(item.Target));
+        if (item is null) _items.Remove(tile);
+        else _items.AddOrUpdate(tile, item);
     }
 
     /// <summary>

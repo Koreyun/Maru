@@ -11,14 +11,32 @@ namespace Couch.Media.Metadata;
 /// kept; local artwork next to the films is never copied here (with no TMDB key there are no
 /// TMDB addresses, so nothing is ever downloaded). The folder is capped at
 /// <see cref="MaxBytes"/>: when a new image takes it over, the images used longest ago go
-/// first. "Used" is the file's last-write time, refreshed on every read.
+/// first, a tenth of the folder at a time, full-page pictures before posters (one is worth eight
+/// posters, and is seen one at a time). "Used" is the file's last-write time, refreshed on
+/// every read. Reads do not wait for each other or for a write: a screen of posters is read by
+/// several threads at once.
 /// </summary>
 public sealed class TmdbArtworkCache(string directory, ILogger log, long maxBytes = TmdbArtworkCache.DefaultMaxBytes, Func<DateTime>? utcNow = null)
 {
-    public const long DefaultMaxBytes = 300L * 1024 * 1024;
+    /// <summary>
+    /// Room for every poster of a large library (1,270 films and shows: about 150 MB) and a few hundred
+    /// full-page pictures. At 300 MB a Plex library's did not fit: scrolling through Films removed
+    /// posters and downloaded them again, one for one (the owner's log, 2026-12-22).
+    /// </summary>
+    public const long DefaultMaxBytes = 600L * 1024 * 1024;
+
+    /// <summary>An image from this size up is a full-page picture.</summary>
+    private const long PageBytes = 300L * 1024;
 
     private readonly Func<DateTime> _now = utcNow ?? (() => DateTime.UtcNow);
     private readonly object _gate = new();
+
+    // What the folder holds, counted once and kept up with each new image: listing a thousand files
+    // for every poster that arrived was most of the work of keeping it. Under _gate; -1: not counted.
+    private long _total = -1;
+
+    /// <summary>How full the folder is left once it went over the cap, so the next images do not each remove one.</summary>
+    private const double KeptWhenOver = 0.9;
 
     public string Directory { get; } = directory;
     public long MaxBytes { get; } = maxBytes;
@@ -41,18 +59,20 @@ public sealed class TmdbArtworkCache(string directory, ILogger log, long maxByte
     {
         if (!IsCacheable(url)) return null;
         string p = PathFor(url);
-        lock (_gate)
+        byte[] bytes;
+        try
         {
-            try
-            {
-                if (!File.Exists(p)) return null;
-                byte[] bytes = File.ReadAllBytes(p);
-                File.SetLastWriteTimeUtc(p, _now());
-                return bytes;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+            if (!File.Exists(p)) return null;
+            bytes = File.ReadAllBytes(p);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        try { File.SetLastWriteTimeUtc(p, _now()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // read by another thread too: it counts as used
+        return bytes;
     }
+
+    /// <summary>The image is kept (its bytes are not read, and it does not count as used).</summary>
+    public bool Has(string url) => IsCacheable(url) && File.Exists(PathFor(url));
 
     /// <summary>Keeps an image, then trims the folder to the cap. Never throws: a full disk only means no caching.</summary>
     public void Put(string url, byte[] bytes)
@@ -64,37 +84,41 @@ public sealed class TmdbArtworkCache(string directory, ILogger log, long maxByte
             try
             {
                 System.IO.Directory.CreateDirectory(Directory);
+                long before = _total >= 0 && new FileInfo(p) is { Exists: true } old ? old.Length : 0;
                 string temp = p + ".part";
                 File.WriteAllBytes(temp, bytes);
                 File.Move(temp, p, overwrite: true);
                 File.SetLastWriteTimeUtc(p, _now());
+                if (_total >= 0) _total += bytes.Length - before;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 log.Warn($"media: artwork cache could not keep an image: {ex.Message}");
                 return;
             }
-            Evict(keep: p);
+            if (_total < 0 || _total > MaxBytes) Evict(keep: p);
         }
     }
 
-    /// <summary>Removes the least recently used images until the folder is within the cap. Returns how many went.</summary>
+    /// <summary>Over the cap: removes the least recently used images until a tenth of it is free. Returns how many went.</summary>
     public int Evict(string? keep = null)
     {
         lock (_gate)
         {
             if (!System.IO.Directory.Exists(Directory)) return 0;
             var files = new DirectoryInfo(Directory).GetFiles().Where(f => !f.Name.EndsWith(".part", StringComparison.Ordinal))
-                .OrderBy(f => f.LastWriteTimeUtc).ToList();
+                .OrderBy(f => f.Length < PageBytes).ThenBy(f => f.LastWriteTimeUtc).ToList();
             long total = files.Sum(f => f.Length);
             int removed = 0;
+            long until = total > MaxBytes ? (long)(MaxBytes * KeptWhenOver) : MaxBytes;
             foreach (var f in files)
             {
-                if (total <= MaxBytes) break;
+                if (total <= until) break;
                 if (keep is not null && string.Equals(f.FullName, Path.GetFullPath(keep), StringComparison.OrdinalIgnoreCase)) continue;
                 try { long len = f.Length; f.Delete(); total -= len; removed++; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
+            _total = total;
             if (removed > 0) log.Line($"media: artwork cache over {MaxBytes / (1024 * 1024)} MB; removed {removed} image(s) used longest ago");
             return removed;
         }

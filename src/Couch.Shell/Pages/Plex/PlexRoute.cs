@@ -58,16 +58,11 @@ public static class PlexRoute
             if (ShellHost.Current is not { } host) return;
             var account = Account(host);
             if (account.SignedIn) _ = account.RefreshAsync();
-            // Read again now and then, so a film watched in another Plex app moves in Continue watching:
-            // for a sign-in made later too, and the account itself while plex.tv has not answered yet.
-            var again = new DispatcherTimer { Interval = RefreshEvery };
-            again.Tick += (_, _) =>
-            {
-                // A server at none of its addresses may have a new one, which only plex.tv knows.
-                if (account.NeedsLook || account.SignedIn && Kept.All.Any(l => l.Unreachable)) _ = account.RefreshAsync();
-                else LoadAll(account, host.Log);
-            };
-            again.Start();
+            // Read again now and then, so a film watched in another Plex app moves in Continue watching,
+            // but only at a moment that disturbs nothing (PlexReadSchedule).
+            var look = new DispatcherTimer { Interval = LookEvery };
+            look.Tick += (_, _) => Look(account, host);
+            look.Start();
         }, DispatcherPriority.Background);
     }
 
@@ -93,7 +88,11 @@ public static class PlexRoute
             }
             else if (!account.Refreshing && account.Problem is null) Kept.KeepOnly(account.Servers, host.Log);
             MediaChanges.Shared.Changed("plex servers");
-            if (!account.Refreshing) LoadAll(account, host.Log);
+            if (account.Refreshing) return;
+            // The servers' addresses are new: one that did not answer is asked again without the wait.
+            foreach (var library in Kept.All)
+                if (!library.IsLoading && library.LastReadFailed) library.AskedUtc = null;
+            LoadAll(account, host);
         };
         return account;
     }
@@ -150,30 +149,126 @@ public static class PlexRoute
         return loaded;
     }
 
-    /// <summary>Reads every server's films and shows in the background; Watch builds again after each.</summary>
-    private static void LoadAll(PlexAccount account, ILogger log)
+    /// <summary>How often the shell looks whether a read is due and nothing is disturbed by it.</summary>
+    private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(1);
+
+    private static readonly PlexReadRules Rules = PlexReadRules.Default;
+
+    /// <summary>How long a server that did not answer, or refused, is left alone.</summary>
+    public static TimeSpan RetryAfter => Rules.RetryAfter;
+
+    // On the interface thread only: the reads running, what each waits for (logged once per reason),
+    // and when plex.tv was last asked for a server that cannot be reached.
+    private static readonly Dictionary<PlexLibrary, System.Threading.CancellationTokenSource> Reading = [];
+    private static readonly Dictionary<PlexLibrary, string> Waiting = [];
+    private static DateTime _accountLooked = DateTime.UtcNow;
+
+    private static PlexReadConditions Conditions(ShellHost host, PlexLibrary? library)
+    {
+        var at = host.ArtWhere();
+        return new PlexReadConditions
+        {
+            HasList = library?.HasData == true,
+            LoadedUtc = library?.LoadedUtc,
+            AskedUtc = library?.AskedUtc,
+            VideoOnScreen = at.VideoOnScreen,
+            GameRunning = at.GameRunning,
+            SinceLastInput = TimeSpan.FromMilliseconds(Math.Max(0, Environment.TickCount64 - Input.InputRouter.LastInputTick)),
+        };
+    }
+
+    private static void Look(PlexAccount account, ShellHost host)
+    {
+        // A video or a game opened during a read: the read gives way, and is made again later.
+        if (Reading.Count > 0 && PlexReadSchedule.Disturbs(Conditions(host, null)) is { } why)
+            foreach (var (library, stop) in Reading)
+                if (library.HasData && !stop.IsCancellationRequested)
+                {
+                    host.Log.Line($"plex: {library.Server.Name}: reading its list stopped ({why}); read again later");
+                    stop.Cancel();
+                }
+        // A server at none of its addresses may have a new one, which only plex.tv knows.
+        if ((account.NeedsLook || account.SignedIn && !account.Refreshing && Kept.All.Any(l => l.Unreachable))
+            && DateTime.UtcNow - _accountLooked >= RetryAfter)
+        {
+            var now = Conditions(host, null);
+            if (PlexReadSchedule.Disturbs(now) is null && now.SinceLastInput >= Rules.IdleAfter)
+            {
+                _accountLooked = DateTime.UtcNow;
+                _ = account.RefreshAsync();
+                return;
+            }
+        }
+        if (!account.Refreshing) LoadAll(account, host);
+    }
+
+    /// <summary>
+    /// Every server's films and shows: last time's list at once, and the server's own when it is
+    /// due and disturbs nothing (<see cref="PlexReadSchedule"/>). Watch builds again after each.
+    /// </summary>
+    private static void LoadAll(PlexAccount account, ShellHost host)
     {
         if (!account.SignedIn) return;
+        var log = host.Log;
         foreach (var server in account.Servers)
         {
             var library = Library(account, server, log);
-            if (library.IsLoading || library.LoadedUtc is { } read && DateTime.UtcNow - read < RefreshEvery - TimeSpan.FromSeconds(30)) continue;
+            if (library.IsLoading || Reading.ContainsKey(library)) continue;
+            if (!library.RestoreTried)
+            {
+                // Last time's list first, so Continue watching has Plex's films at once.
+                library.RestoreTried = true;
+                var restoring = new System.Threading.CancellationTokenSource();
+                Reading[library] = restoring;
+                _ = System.Threading.Tasks.Task.Run(() =>
+                {
+                    bool restored = library.Restore();
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        Reading.Remove(library);
+                        restoring.Dispose();
+                        if (restored) MediaChanges.Shared.Changed("plex library restored");
+                        LoadAll(account, host);
+                    });
+                });
+                continue;
+            }
+            var verdict = PlexReadSchedule.Decide(Conditions(host, library), DateTime.UtcNow, Rules);
+            if (!verdict.Read)
+            {
+                if (verdict.Due && Waiting.GetValueOrDefault(library) != verdict.Why)
+                {
+                    Waiting[library] = verdict.Why;
+                    log.Line($"plex: {server.Name}: its list is due to be read again; waiting ({verdict.Why})");
+                }
+                continue;
+            }
+            Waiting.Remove(library);
+            log.Line($"plex: {server.Name}: reading its list ({verdict.Why})");
+            library.AskedUtc = DateTime.UtcNow;
+            var stop = new System.Threading.CancellationTokenSource();
+            Reading[library] = stop;
             _ = System.Threading.Tasks.Task.Run(async () =>
             {
+                bool read = false;
                 try
                 {
-                    // Last time's list first, so Continue watching has Plex's films at once.
-                    if (library.Restore()) Dispatcher.UIThread.Post(() => MediaChanges.Shared.Changed("plex library restored"));
-                    await library.LoadAsync(System.Threading.CancellationToken.None).ConfigureAwait(false);
-                    Dispatcher.UIThread.Post(() => MediaChanges.Shared.Changed("plex library read"));
+                    await library.LoadAsync(stop.Token).ConfigureAwait(false);
+                    read = true;
                 }
+                catch (Exception) when (stop.IsCancellationRequested) { } // said in Look
                 catch (Exception ex) { log.Warn($"plex: {server.Name} is left out of Watch for now ({ex.GetType().Name})"); }
+                Dispatcher.UIThread.Post(() =>
+                {
+                    Reading.Remove(library);
+                    // Stopped, not failed: the next quiet moment reads it, with no wait.
+                    if (!read && stop.IsCancellationRequested) library.AskedUtc = null;
+                    stop.Dispose();
+                    if (read) MediaChanges.Shared.Changed("plex library read");
+                });
             });
         }
     }
-
-    /// <summary>How often the servers are read again while the shell runs.</summary>
-    public static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(10);
 
     /// <summary>The player's Quality tab and stream addresses for every server's files.</summary>
     public static PlexStreams Streams { get; } = new(

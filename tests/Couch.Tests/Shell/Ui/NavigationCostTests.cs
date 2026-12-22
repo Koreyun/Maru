@@ -149,7 +149,7 @@ public sealed class NavigationCostTests(ITestOutputHelper output)
         using var ui = new ShellUi();
         var page = ui.Show(new MediaGridPage(shell, MediaGridKind.Films));
         var tiles = page.GetVisualDescendants().OfType<CouchMediaTile>().ToList();
-        Assert.Equal(200, tiles.Count);
+        Assert.Equal(45, tiles.Count); // two rows on screen, three under them
         int decodesAtStart = artwork.Decodes;
 
         var clock = Couch.Tests.Performance.ThreadCpu.Start(); // the interface thread's CPU time: other load does not count
@@ -159,7 +159,8 @@ public sealed class NavigationCostTests(ITestOutputHelper output)
 
         var after = page.GetVisualDescendants().OfType<CouchMediaTile>().ToList();
         output.WriteLine($"grid: {tiles.Count} tiles before, {after.Count} after; {decodesAtStart} decodes at open, {artwork.Decodes} after 50 moves; {perMove:0.0} ms of UI-thread CPU per move (headless, with layout)");
-        Assert.Equal(tiles, after); // the same controls: nothing rebuilt
+        Assert.Subset(after.ToHashSet(), tiles.ToHashSet()); // the same controls, used again ...
+        Assert.InRange(after.Count, 45, 13 * 9); // ... and a few rows more, however long the list
         Assert.True(artwork.Decodes <= 200, $"{artwork.Decodes} decodes for 200 posters");
         Assert.True(decodesAtStart < 200, "posters far from the screen are not decoded at open");
         Assert.True(perMove < 250, $"{perMove:0} ms per move");

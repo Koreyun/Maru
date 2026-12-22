@@ -196,7 +196,9 @@ public sealed class PlexServerClient(HttpClient http, PlexIdentity identity, Ple
     /// </summary>
     public async Task<byte[]?> PictureAsync(string path, int width, CancellationToken ct = default)
     {
-        var uri = At($"/photo/:/transcode?width={width}&height={width * 2}&minSize=1&upscale=0&url={Q(path)}");
+        // The picture fits inside the box: exactly as wide as asked for. With minSize=1 it covered the
+        // box instead: a 960-wide still came 3413 x 1920, twelve times the pixels (the owner's cache, 2026-12-22).
+        var uri = At($"/photo/:/transcode?width={width}&height={width * 2}&upscale=0&url={Q(path)}");
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         foreach (var (k, v) in Identity.Headers(Server.AccessToken)) request.Headers.TryAddWithoutValidation(k, v);
         request.Headers.Remove("Accept");
