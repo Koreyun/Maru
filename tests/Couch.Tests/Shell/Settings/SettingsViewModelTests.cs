@@ -14,10 +14,11 @@ public class SettingsViewModelTests
     public void Every_setting_appears_in_exactly_one_group()
     {
         var vm = Vm();
-        // A page's own rows, its sub pages (SettingSections), its More options, the Tester page (tester builds) and surround's own page
+        // A page's own rows, its sub pages (SettingSections), its More options, the Tester page (tester builds), the Updates page and surround's own page
         // (SurroundSetupPage), behind its one row.
         var shown = vm.Groups.SelectMany(g => vm.PageRows(g).Concat(vm.MoreRows(g)))
-            .SelectMany(r => r.Section is { } section ? vm.SectionItems(section) : [vm.Item(r.Setting!.Name)]).Concat(vm.TesterItems()).Concat(vm.SurroundItems()).Select(i => i.Name).ToList();
+            .SelectMany(r => r.Section is { } section ? vm.SectionItems(section) : [vm.Item(r.Setting!.Name)]).Concat(vm.TesterItems()).Concat(vm.SurroundItems())
+            .Concat(vm.UpdateItems().Where(i => !i.Setting.Info.HiddenUntilSet)).Select(i => i.Name).ToList();
         // Every setting, but those that wait for a real value (the update source) until they have one,
         // those that do nothing any more (kept so old files still load), the Tester tier outside a
         // tester build, and rows that do not apply to these settings (SettingVisibility).
