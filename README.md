@@ -12,7 +12,7 @@ controller and the TV wakes, changes to your PC and opens your games, films and 
 
 Free and open source · Windows 10 and 11 · [All releases](https://github.com/Koreyun/Maru/releases)
 
-[![Watch the Maru trailer](docs/images/trailer.webp)](https://youtu.be/cMOWz3ScYYc)
+[![See Maru in action](docs/images/trailer.webp)](https://youtu.be/cMOWz3ScYYc)
 
 ![Maru's home screen](docs/images/home.jpg)
 
