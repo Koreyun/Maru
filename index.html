@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maru: your PC, from the couch</title>
+<meta name="description" content="Maru is a free, open-source Windows app that puts your games, films, shows and music on the TV, all from a controller. When you're done, your desk comes back exactly as you left it.">
+<meta name="theme-color" content="#0D0B09">
+<meta property="og:title" content="Maru: your PC, from the couch">
+<meta property="og:description" content="Games, films, shows and music from your Windows PC on the TV, all from a controller. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://koreyun.github.io/Maru/">
+<meta property="og:image" content="https://koreyun.github.io/Maru/media/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A living room at night with Maru on the TV">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://koreyun.github.io/Maru/">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/WantedSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>{const c=document.documentElement.classList;c.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)c.add('move')}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Maru, top of page"><img src="icon.png" alt="" width="32" height="32">Maru</a>
+  <nav aria-label="Page">
+    <a href="#features">Features</a>
+    <a href="#works-with">Works with</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/Koreyun/Maru">GitHub</a>
+  </nav>
+  <a class="btn small" href="https://github.com/Koreyun/Maru/releases/latest/download/MaruApp-win-Setup.exe">Download</a>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <span class="stop" id="features"></span>
+  <span class="run" id="zoomrun"></span>
+  <div class="pin">
+    <div class="view">
+      <div class="words">
+        <h1>Your PC, from the couch.</h1>
+        <div class="lead">
+          <p>Maru is a free Windows app that puts your games, films, shows and music on the TV, all from a controller. When you’re done, your desk comes back exactly as you left it.</p>
+          <div class="actions">
+            <a class="btn" href="https://github.com/Koreyun/Maru/releases/latest/download/MaruApp-win-Setup.exe">Download<span class="wide">for Windows</span></a>
+            <a class="btn quiet" href="https://youtu.be/cMOWz3ScYYc"><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M0 0v14l12-7z" fill="currentColor"/></svg>Watch the demo</a>
+          </div>
+          <p class="note">Free and open source. Windows 10 and 11.</p>
+        </div>
+      </div>
+      <div class="room">
+        <div class="stage" id="stage">
+          <video id="back" muted playsinline preload="auto" src="media/back.mp4" poster="media/go.jpg" aria-hidden="true" tabindex="-1"></video>
+          <video id="go" class="on" muted playsinline preload="auto" src="media/go.mp4" poster="media/go.jpg" aria-hidden="true" tabindex="-1"></video>
+          <img id="still" src="media/room.webp" alt="" width="2560" height="1440">
+          <span class="edge"></span>
+          <span class="veil" id="veil"></span>
+          <video id="tv" poster="media/home.jpg" muted loop playsinline preload="auto" src="media/home.mp4" width="1600" height="900" aria-hidden="true" tabindex="-1"></video>
+          <span class="shade" id="shade"></span>
+          <button id="pad" type="button"><span class="ring" aria-hidden="true"></span><span class="label" id="padlabel" aria-live="polite">Turn on the controller</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="dock" id="dock">
+      <div class="head">
+        <h2>One Home for the whole living room.</h2>
+        <p>The game you were playing, the film you were halfway through and the apps you stream with, all in one place.</p>
+      </div>
+      <figure class="screen floor in" id="dockscreen">
+        <div class="clip"><video id="homeclip" muted loop playsinline preload="none" src="media/home.mp4" poster="media/home.jpg" aria-label="Clip: moving along Maru’s Home, from a game to two films and a show"></video></div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="covers" id="covers" aria-labelledby="covers-h">
+  <div class="arts" id="arts" aria-hidden="true"></div>
+  <div class="head rise">
+    <h2 id="covers-h">Every game you own.</h2>
+    <p>Steam, Epic, GOG, Xbox and any folder of games, found for you and put on one shelf. Go on, move along it.</p>
+  </div>
+  <div class="floorline"><span class="lamp" id="lamp"></span></div>
+  <div class="row" id="row" role="group" aria-label="A shelf of invented games"></div>
+  <p class="now" id="now" aria-live="off">Tidewater</p>
+</section>
+
+<section class="split games">
+  <figure class="screen floor rise">
+    <div class="clip"><video muted loop playsinline preload="none" src="media/games.mp4" poster="media/games.jpg" aria-label="Clip: the Games page, with shelves of covers"></video></div>
+  </figure>
+  <div class="text rise">
+    <h2>Find it in seconds.</h2>
+    <p>However big the library gets, what you want is a few presses away.</p>
+    <ul>
+      <li>Sort and filter by store, genre or what you haven’t played</li>
+      <li>Favourites, collections and search</li>
+      <li>Artwork, play time and Steam achievements</li>
+      <li>“Surprise me” for when nobody can choose</li>
+    </ul>
+  </div>
+</section>
+
+<section class="full play">
+  <div class="clip"><video muted loop playsinline preload="none" src="media/play.mp4" poster="media/play.jpg" aria-label="Clip: a dark living room lights up as a game starts on the TV"></video></div>
+  <div class="over rise">
+    <h2>Press Play. The room lights up.</h2>
+    <p>Maru steps aside while your game runs, and it’s there again when you quit.</p>
+  </div>
+</section>
+
+<section class="line">
+  <div class="head rise">
+    <h2>Missed a line? Press Y.</h2>
+    <p>Maru jumps back ten seconds and turns the subtitles on, then puts them back how they were.</p>
+  </div>
+  <figure class="screen floor rise">
+    <div class="clip"><video muted loop playsinline preload="none" src="media/line.mp4" poster="media/line.jpg" aria-label="Clip: a film jumps back ten seconds and plays again with subtitles"></video></div>
+    <button class="ybtn" id="ybtn" type="button" aria-label="Press Y to replay the moment">Y</button>
+  </figure>
+  <dl class="facts rise">
+    <div><dt>Your own files</dt><dd>Point Maru at your folders and it names everything and remembers where you stopped.</dd></div>
+    <div><dt>Your Plex server</dt><dd>Sign in and your library plays right in Maru. It remembers your place on Plex too.</dd></div>
+    <div><dt>The next episode</dt><dd>It’s offered when one ends, and one press of A starts it.</dd></div>
+  </dl>
+</section>
+
+<section class="more" id="more" aria-labelledby="more-h">
+  <span class="run" id="shelfrun"></span>
+<div class="pin">
+  <div class="bar rise">
+    <h2 id="more-h">And the rest of the evening.</h2>
+    <div class="arrows"><button type="button" id="prev" aria-label="Previous picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="next" aria-label="Next picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  </div>
+  <div class="shelf" id="shelf" tabindex="0" role="group" aria-label="More of Maru, scrolls sideways">
+    <figure><img src="media/watch.jpg" alt="The Watch page, with a show ready to resume" width="1600" height="900" loading="lazy"><figcaption><b>Watch</b>Pick up any film or show right where you stopped.</figcaption></figure>
+    <figure><img src="media/show.jpg" alt="A show’s page, with its episodes along a shelf" width="1600" height="900" loading="lazy"><figcaption><b>Shows</b>Every season and episode, and how much is left of each.</figcaption></figure>
+    <figure><img src="media/films.jpg" alt="The Films page, filtered to unwatched films" width="1600" height="900" loading="lazy"><figcaption><b>Films</b>Unwatched, under two hours, highest rated. Movie night, settled.</figcaption></figure>
+    <figure><img src="media/music.jpg" alt="The Music page, with an album playing" width="1600" height="900" loading="lazy"><figcaption><b>Music</b>Your Spotify on the big screen. Needs Premium and a free key you make once.</figcaption></figure>
+    <figure><img src="media/profiles.jpg" alt="The profile picker, asking who is watching" width="1600" height="900" loading="lazy"><figcaption><b>Profiles</b>One for everyone at home, and one made for kids.</figcaption></figure>
+  </div>
+</div>
+  <p class="apps rise">YouTube opens the screens it shows on TVs. Netflix, Disney+, Prime Video and Twitch open full screen, and the controller works as a mouse when a site needs one.</p>
+</section>
+
+<section class="split quick">
+  <div class="text rise">
+    <h2>Everything within reach.</h2>
+    <p>The quick menu opens over whatever is on. Turn it down, change where the sound plays or head back to your desk, without looking for a remote.</p>
+  </div>
+  <figure class="screen floor rise">
+    <div class="clip"><video muted loop playsinline preload="none" src="media/quick.mp4" poster="media/quick.jpg" aria-label="Clip: the quick menu opens with volume, sound, Exit to desktop and power"></video></div>
+  </figure>
+</section>
+
+<section class="full desk" id="desk">
+<div>
+  <div class="deskshot"><div class="monitors" id="monitors">
+    <img src="media/desk.jpg" alt="A desk at night with two monitors, every window where it was left" width="2560" height="1440" loading="lazy">
+    <span class="dusk"></span><span class="off one"></span><span class="off two"></span>
+  </div></div>
+  <div class="over rise">
+    <h2>Your desk, as you left it.</h2>
+    <p>Choose Exit to desktop and your screens, window positions, sound and HDR all go back. If the power cuts out halfway, Maru puts the desk back the next time it starts.</p>
+  </div>
+</div>
+</section>
+
+<section class="works" id="works-with">
+  <div class="head rise">
+    <h2>It works with your TV.</h2>
+    <p>Any TV plugged into your PC by HDMI will do. Some can also switch themselves on.</p>
+  </div>
+  <table class="rise">
+    <thead><tr><th scope="col">Your TV</th><th scope="col">Picture and sound move over</th><th scope="col">Wakes and changes input</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Android TV, Google TV</th><td data-l="Picture and sound">By itself</td><td data-l="Wake and input">By itself</td></tr>
+      <tr><th scope="row">LG webOS <span>New, so not tried on every model yet</span></th><td data-l="Picture and sound">By itself</td><td data-l="Wake and input">By itself</td></tr>
+      <tr><th scope="row">Samsung, Roku and others</th><td data-l="Picture and sound">By itself</td><td data-l="Wake and input" class="no">With the TV’s remote</td></tr>
+    </tbody>
+  </table>
+  <dl class="facts rise">
+    <div><dt>The PC</dt><dd>Windows 10 (1809 or later) or Windows 11, 64-bit.</dd></div>
+    <div><dt>The controller</dt><dd>An Xbox controller is the safest choice. PlayStation and Switch Pro support is there, but less tested.</dd></div>
+    <div><dt>The price</dt><dd>Nothing. There’s no account and no tracking either.</dd></div>
+  </dl>
+</section>
+
+<section class="install" id="install">
+  <img src="media/sofa.jpg" alt="" width="2560" height="1440" loading="lazy">
+  <div class="panel rise">
+    <h2>On the couch in minutes.</h2>
+    <ol>
+      <li><b>Download and run it.</b> It installs just for you and needs no administrator rights.</li>
+      <li><b>Get past the blue box.</b> Windows warns about apps without a paid certificate, and Maru doesn’t have one yet. Choose More info, then Run anyway.</li>
+      <li><b>Say which screen is the TV.</b> Setup takes about two minutes, and the likely answers are already ticked.</li>
+    </ol>
+    <a class="btn" href="https://github.com/Koreyun/Maru/releases/latest/download/MaruApp-win-Setup.exe">Download for Windows</a>
+    <p class="note">About 130 MB. The code is public, and GitHub builds the installer from it <a href="https://github.com/Koreyun/Maru/actions">in the open</a>.</p>
+  </div>
+</section>
+
+<section class="faq" id="questions">
+  <h2 class="rise">Good questions.</h2>
+  <div class="rise">
+    <details open><summary>How is it different from Steam Big Picture or Xbox mode?</summary><p>Those give you a full-screen place for games. Maru also plays your films, shows and music, moves the picture and sound to the TV, and puts your monitors, windows and HDR back afterwards.</p></details>
+    <details><summary>When does it switch to the TV?</summary><p>When you turn the controller on and nobody has touched the keyboard or mouse for 20 seconds. If you’re busy at the desk, it stays out of your way. Win+Alt+C switches either way at any time.</p></details>
+    <details><summary>Is it safe to run?</summary><p>The Windows warning says the maker is unknown, not that something was found. All the code is on GitHub, and you can build Maru yourself. If Windows gives you no Run anyway button, Smart App Control is on. Leave it on and wait for a signed version.</p></details>
+    <details><summary>Does it track me?</summary><p>No. There’s no account and nothing is collected about you. Maru goes online for artwork, film scores, app icons and its own updates. Plex and Spotify are used only if you connect them.</p></details>
+    <details><summary>Do I need any keys or sign-ins?</summary><p>Not to start. A free TMDB key adds posters and descriptions for your films and shows, and it’s the one worth getting first. <a href="https://github.com/Koreyun/Maru/blob/main/docs/ONLINE-KEYS.md">The guide</a> goes through each one.</p></details>
+    <details><summary>Can it do surround sound?</summary><p>There’s an optional, experimental way to turn a soundbar and a pair of ordinary speakers into surround. It takes some setting up, and <a href="https://github.com/Koreyun/Maru/blob/main/docs/USER-GUIDE.md#surround-from-separate-speakers">the guide shows how</a>.</p></details>
+    <details><summary>Is there a Mac or Linux version?</summary><p>No, Maru is for Windows 10 and 11 only.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="close">
+    <div class="clip"><video muted loop playsinline preload="none" src="media/pad.mp4" poster="media/pad.jpg" aria-hidden="true" tabindex="-1"></video></div>
+    <div class="rise">
+      <p class="name">Maru</p>
+      <p>In a traditional Korean house, the <span class="nb">maru (<span lang="ko">마루</span>)</span> is the wooden floor at the centre, where everyone ends up together.</p>
+      <a class="btn" href="https://github.com/Koreyun/Maru/releases/latest/download/MaruApp-win-Setup.exe">Download for Windows</a>
+    </div>
+  </div>
+  <div class="links">
+    <nav aria-label="Links">
+      <a href="https://github.com/Koreyun/Maru">Source code</a>
+      <a href="https://github.com/Koreyun/Maru/blob/main/docs/USER-GUIDE.md">User guide</a>
+      <a href="https://github.com/Koreyun/Maru/releases">All versions</a>
+      <a href="https://github.com/Koreyun/Maru/issues">Report a problem</a>
+      <a href="https://youtu.be/cMOWz3ScYYc">The demo</a>
+    </nav>
+    <p>Made by Noah Gam. Free software under the GNU GPL, version 3 or later. The room is a 3D render, and the switch in it is shortened. Clips are recorded in Maru; the titles in the still pictures are invented, and so are the games on the shelf. Film clip: Sintel, © copyright Blender Foundation, <a href="https://durian.blender.org">durian.blender.org</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, brightened. Maru isn’t connected to the makers of the games, films and services shown.</p>
+  </div>
+</footer>
+<script src="main.js"></script>
+</body>
+</html>
