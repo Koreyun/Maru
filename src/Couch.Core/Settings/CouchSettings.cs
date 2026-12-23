@@ -122,9 +122,16 @@ public sealed partial class CouchSettings
 
     // ---- Controller and idle ----
 
-    /// <summary>Part of the HID hardware id of the controller that means "couch" ('' = any XInput controller).</summary>
-    [SettingInfo(SettingGroup.ControllersAndRemote, "Controller", "The controller that starts couch mode. Empty: any Xbox controller.", EmptyText = "Any Xbox controller", IsController = true, Tier = SettingTier.More)]
+    /// <summary>Part of the HID hardware id of the controller that means "couch" ('' = any controller).</summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Controller", "The controller that starts couch mode. Empty: any controller.", EmptyText = "Any controller", IsController = true, Tier = SettingTier.More)]
     public string ControllerHardwareId { get; init; } = "";
+
+    /// <summary>
+    /// Holding View + Menu for two seconds starts couch mode from the desk, also when the keyboard or
+    /// mouse was used within CouchIdleSeconds, where a controller that only connects is ignored.
+    /// </summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Start with View + Menu", $"Hold View and Menu for 2 seconds to open {Couch.Core.Brand.AppName} on the TV, even while the PC is in use. PlayStation: Create and Options. Switch: minus and plus.", Tier = SettingTier.More)]
+    public bool CouchChord { get; init; } = true;
 
     /// <summary>Seconds without keyboard/mouse before the desk counts as idle (0 = screen-off time minus 5).</summary>
     [SettingInfo(SettingGroup.ControllersAndRemote, "Desk idle after", "How long without keyboard or mouse before the desk counts as idle. 0: the screen-off time minus 5 s.", Min = 0, Max = 3600, Step = 5, Unit = "s", Tier = SettingTier.More)]
@@ -578,11 +585,12 @@ public sealed partial class CouchSettings
     public bool ControllerRumble { get; init; }
 
     /// <summary>
-    /// PlayStation and Switch pads, which XInput cannot see, move around Maru through
-    /// Windows.Gaming.Input (RawPadMapping: the bottom face button confirms on every pad). Off:
-    /// only XInput pads move it (as before); their status and button icons still show.
+    /// PlayStation and Switch pads, which XInput cannot see: they start couch mode, open the quick
+    /// menu over a game (the agent, RawInputPads) and move around Maru (the shell, Windows.Gaming.Input
+    /// and RawPadMapping: the bottom face button confirms on every pad). Off: only XInput pads do;
+    /// the others' status and button icons still show.
     /// </summary>
-    [SettingInfo(SettingGroup.ControllersAndRemote, "PlayStation and Switch controllers", "Move around with a PlayStation or Switch controller too. Off: only Xbox controllers move around; the others still show their battery.", Tier = SettingTier.More)]
+    [SettingInfo(SettingGroup.ControllersAndRemote, "PlayStation and Switch controllers", $"Start and use {Couch.Core.Brand.AppName} with a PlayStation or Switch controller too. Off: only Xbox controllers do; the others still show their battery.", Tier = SettingTier.More)]
     public bool PadNavigationBeyondXbox { get; init; } = true;
 
     /// <summary>

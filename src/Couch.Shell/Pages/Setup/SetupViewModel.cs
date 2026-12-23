@@ -349,7 +349,7 @@ public sealed class SetupViewModel
             if (_controllerOffered.Length > 0)
                 list.Add(new SetupOption(_controllerOffered, "Only this controller",
                     $"{ControllerName(_controllerOffered)}, {(_probe.ControllerPresent(_controllerOffered) ? "connected now" : "not connected now")}"));
-            list.Add(new SetupOption("", "Any Xbox controller"));
+            list.Add(new SetupOption("", "Any controller", "Xbox, PlayStation or Switch Pro"));
             return list;
         }
     }
@@ -366,14 +366,14 @@ public sealed class SetupViewModel
     {
         get
         {
-            int count = Enumerable.Range(0, 4).Count(i => (ControllerMask & (1 << i)) != 0);
+            int count = System.Numerics.BitOperations.PopCount((uint)ControllerMask);
             return
             [
                 count switch
                 {
-                    0 => "No Xbox controller is connected right now. Switch one on and choose Check again.",
-                    1 => "One Xbox controller is connected now.",
-                    _ => $"{count} Xbox controllers are connected now.",
+                    0 => "No controller is connected right now. Switch one on and choose Check again.",
+                    1 => "One controller is connected now.",
+                    _ => $"{count} controllers are connected now.",
                 },
             ];
         }
@@ -533,7 +533,7 @@ public sealed class SetupViewModel
             }
             else list.Add(("TV control", "Off: you switch the TV's input yourself"));
             list.Add(("Sound on the couch", AudioDevice.Length == 0 ? "Not switched" : SwitchPreview.DeviceName(SoundLabel(AudioDevice))));
-            list.Add(("Controller", ControllerId.Length == 0 ? "Any Xbox controller" : "Only this " + ControllerName(ControllerId)));
+            list.Add(("Controller", ControllerId.Length == 0 ? "Any controller" : "Only this " + ControllerName(ControllerId)));
             if (OffersStartWithWindows) list.Add((Couch.Core.Install.Autostart.Title, OnOff(StartWithWindows)));
             return list;
         }
@@ -558,10 +558,12 @@ public sealed class SetupViewModel
             if (!TvControl || Same(TvBrand, "none") || TvNotSetUp || MissingTools.Count > 0)
                 steps.Add("Turn the TV on with its own remote and choose the HDMI input this PC is plugged into.");
             string wait = s.CouchIdleSeconds > 0 ? $"for {s.CouchIdleSeconds} seconds" : "until the PC is idle";
-            steps.Add($"Leave the mouse and keyboard alone {wait}, then turn your Xbox controller on. {app} opens on the TV.");
+            steps.Add($"Leave the mouse and keyboard alone {wait}, then turn your controller on. {app} opens on the TV.");
+            if (s.CouchChord)
+                steps.Add("In a hurry? With the controller on, hold View and Menu for 2 seconds (Create and Options on PlayStation, minus and plus on Switch).");
             var hotkey = Couch.Core.Input.Hotkey.Parse(s.Hotkey).Hotkey;
             bool keys = hotkey is not null;
-            steps.Add((keys ? $"To start right away, or with another controller, press {hotkey}" : "To start right away, or with another controller, right-click the icon by the clock and choose TV mode")
+            steps.Add((keys ? $"To start from the keyboard, press {hotkey}" : "To start with the mouse, right-click the icon by the clock and choose TV mode")
                 + (keys ? ". The same keys bring you back." : ". Desk mode there brings you back."));
             steps.Add($"To leave the TV, press {Design.Controls.CouchButtonGlyph.WordFor(Design.Controls.HintButton.B, Design.Controls.CouchButtonGlyph.Family)} on Home and choose Exit to desktop. Your screens and sound return as they were.");
             if (OffersStartWithWindows && !StartWithWindows)

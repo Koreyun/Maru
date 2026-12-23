@@ -23,13 +23,13 @@ public static class ShellAppearance
     private static string? _applied;
 
     /// <summary>The settings whose change is applied at once (the settings screen re-applies on these).</summary>
-    public static readonly string[] LiveSettings = ["Theme", "AccentColor", "UiSounds", "UiSoundVolume", "SplashSoundVolume", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox",
+    public static readonly string[] LiveSettings = ["Theme", "AccentColor", "UiSounds", "UiSoundVolume", "SplashSoundVolume", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox", "MusicTab",
         "TextSize", "ReduceMotion", "HighContrast"];
 
     public static void Apply(CouchSettings s, ILogger? log = null)
     {
         var look = AccessibilityLook.From(s);
-        string key = $"{s.Theme}|{s.AccentColor}|{s.UiSounds}|{s.UiSoundVolume}|{s.SplashSoundVolume}|{s.FocusTilt}|{s.ControllerRumble}|{s.PadNavigationBeyondXbox}|{look.Name}";
+        string key = $"{s.Theme}|{s.AccentColor}|{s.UiSounds}|{s.UiSoundVolume}|{s.SplashSoundVolume}|{s.FocusTilt}|{s.ControllerRumble}|{s.PadNavigationBeyondXbox}|{s.MusicTab}|{look.Name}";
         if (key == _applied) return;
         string before = _applied ?? "(defaults)";
         _applied = key;
@@ -39,7 +39,8 @@ public static class ShellAppearance
         ShellAccessibility.TiltSetting = s.FocusTilt;
         ControllerFeel.Rumble = s.ControllerRumble;
         ControllerFeel.OtherPadsMove = s.PadNavigationBeyondXbox;
-        log?.Line($"appearance: {before} -> theme, accent, sounds, tilt, rumble, other pads, accessibility applied -> {key}");
+        Host.ShellRoutes.MusicTab = s.MusicTab;
+        log?.Line($"appearance: {before} -> theme, accent, sounds, tilt, rumble, other pads, music tab, accessibility applied -> {key}");
     }
 }
 

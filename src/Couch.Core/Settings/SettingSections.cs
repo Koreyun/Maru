@@ -91,7 +91,7 @@ public static class SettingSections
             [nameof(S.ScreensaverMinutes), nameof(S.ScreensaverDimMinutes), nameof(S.ScreensaverDimPercent), nameof(S.ScreensaverTvOffMinutes), nameof(S.SleepTimerOffAction)],
             s => s.ScreensaverMinutes > 0 ? "After " + Show(s, nameof(S.ScreensaverMinutes)) : "Off"),
         new("TheController", SettingGroup.ControllersAndRemote, true, "The controller", "Which controller starts couch mode, and how it feels.",
-            [nameof(S.ControllerHardwareId), nameof(S.PadNavigationBeyondXbox), nameof(S.ControllerRumble), nameof(S.ControllerWaitSeconds), nameof(S.QuickMenuChordHoldMs)],
+            [nameof(S.ControllerHardwareId), nameof(S.CouchChord), nameof(S.PadNavigationBeyondXbox), nameof(S.ControllerRumble), nameof(S.ControllerWaitSeconds), nameof(S.QuickMenuChordHoldMs)],
             s => Show(s, nameof(S.ControllerHardwareId))),
         new("NoInterruptions", SettingGroup.ControllersAndRemote, true, "No interruptions", "Windows kept quiet while you are on the couch.",
             [nameof(S.DoNotDisturbInCouchMode), nameof(S.HoldUpdateRestartsInCouchMode), nameof(S.UpdateHoldHours)],

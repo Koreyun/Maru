@@ -37,7 +37,7 @@ public sealed class AppKeysWatcher : IDisposable
             var info = new FileInfo(stateFile);
             return info.Exists ? (info.LastWriteTimeUtc, info.Length) : null;
         }, () => host.State.Load().Couch);
-        _poller = new AppKeysPoller(pad ?? new XInputGamepad(), new AppKeysMapper(), _keys, host.Log, () =>
+        _poller = new AppKeysPoller(pad ?? host.Controllers(), new AppKeysMapper(), _keys, host.Log, () =>
         {
             // Only Maru's own keyboard-only apps (WebApp.ControllerKeys); a person's own app never.
             string? id = link.Requests?.RunningWebApp;

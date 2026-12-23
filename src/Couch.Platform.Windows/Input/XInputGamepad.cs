@@ -14,7 +14,8 @@ namespace Couch.Platform.Windows.Input;
 /// It also says which slot was pressed last (<see cref="LastUsedPad"/>, "xinput:0" to
 /// "xinput:3"), so the button glyphs follow the pad in the hand.
 /// </summary>
-public sealed class XInputGamepad : IGamepad, IGamepadRumble, IPadActivity
+/// <param name="emptySlotRecheck">How often an empty slot is asked again; null: <see cref="EmptySlotRecheck"/>.</param>
+public sealed class XInputGamepad(TimeSpan? emptySlotRecheck = null) : IGamepad, IGamepadRumble, IPadActivity
 {
     /// <summary>
     /// Asking an empty slot is slow on some systems (it searches for the device), so a slot that
@@ -44,7 +45,7 @@ public sealed class XInputGamepad : IGamepad, IGamepadRumble, IPadActivity
             if (_emptyUntil[i] > now) continue;
             if (PInvoke.XInputGetState(i, out XINPUT_STATE state) != 0)
             {
-                _emptyUntil[i] = now + (long)EmptySlotRecheck.TotalMilliseconds;
+                _emptyUntil[i] = now + (long)(emptySlotRecheck ?? EmptySlotRecheck).TotalMilliseconds;
                 _connected[i] = false;
                 continue;
             }

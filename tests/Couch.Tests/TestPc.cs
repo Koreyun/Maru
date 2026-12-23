@@ -19,6 +19,7 @@ internal static class TestPc
         (nameof(CouchSettings.CouchAudioDevice), "HISENSE"),
         (nameof(CouchSettings.UpdateSource), ""),
         (nameof(CouchSettings.OndolLink), true),
+        (nameof(CouchSettings.AutoHdrInCouchMode), true),
     ];
 
     private static readonly CouchSettings Fresh = new();

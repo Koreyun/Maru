@@ -26,7 +26,7 @@ public static class ControllerMap
         new("Menu (Start)", HintButton.Menu, "The main menu: Home, Games, Surprise me, Watch, Music, Settings, Power, Exit to desktop",
             "Keyboard: Done. Player: Info, Audio, Subtitles, Speed"),
         new("View", HintButton.View, "Tap: the quick menu", "Hold View + Start: the quick menu over a game"),
-        new("LB, RB", HintButton.LB, "The top tabs: Home, Games, Watch, Music, Search, Settings",
+        new("LB, RB", HintButton.LB, "The top tabs: Home, Games, Watch, Music (when it is on), Search, Settings",
             "Player: the TV's volume down and up, held to repeat (with Control the TV's volume on)"),
         new("LT, RT", HintButton.LT, "A page up or down in grids and long lists", "Keyboard: move the caret. Player: the chapter before or after (a tenth without chapters)"),
 

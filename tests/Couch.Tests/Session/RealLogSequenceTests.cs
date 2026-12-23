@@ -16,7 +16,8 @@ public class RealLogSequenceTests : SessionTestBase
         AutoHdrInCouchMode = false, // nor Auto HDR turned on (2026-12-13)
         // Nor the second look at the windows (WindowRecheckSeconds, 2026-11-19).
         WindowRecheckSeconds = 0,
-    });
+        CouchChord = false, // nor View + Menu to start couch mode (2026-12-22)
+    }, asWritten: nameof(Couch.Core.Settings.CouchSettings.AutoHdrInCouchMode));
 
     private void FiveDeskWindows() =>
         W.Desktop.Windows = ["1|1|0|0|100|100", "2|1|0|0|100|100", "3|1|0|0|100|100", "4|1|0|0|100|100", "5|1|0|0|100|100"];

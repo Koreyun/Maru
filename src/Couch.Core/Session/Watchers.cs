@@ -9,7 +9,7 @@ public static class ControllerRules
     /// <summary>
     /// Test-Controller: is the couch controller connected? With a hardware ID, a present and
     /// working HID device must match it (a virtual VR/streaming pad does not count); without
-    /// one, any XInput controller counts.
+    /// one, any controller counts.
     /// </summary>
     public static bool CouchControllerOn(CouchSettings s, IController c) =>
         s.ControllerHardwareId.Length > 0
@@ -53,9 +53,22 @@ public sealed class ControllerWatcher
     private long _couchSince; // the session last seen (CouchSinceTicks)
     private DateTime _lastPnpCheck = DateTime.MinValue;
 
+    /// <summary>How long View + Menu are held at the desk to start couch mode (CouchChord).</summary>
+    public static readonly TimeSpan ChordHold = TimeSpan.FromSeconds(2);
+
+    /// <summary>How often the buttons are read at the desk while a controller is on.</summary>
+    public static readonly TimeSpan ChordPoll = TimeSpan.FromMilliseconds(200);
+
+    private readonly Couch.Core.Input.IGamepad? _pad;
+    private readonly Couch.Core.QuickMenu.QuickMenuChord _chord = new(ChordHold);
+    private bool _chordWatched;
+
     /// <param name="setup">Until setup is done, a controller never starts couch mode (FirstRun, A-13).</param>
-    public ControllerWatcher(CouchSettings settings, SessionPorts ports, CouchSession session, ILogger log, Couch.Core.Setup.SetupGate? setup = null)
+    /// <param name="pad">The controllers' buttons, for the chord that starts couch mode; null: no chord.</param>
+    public ControllerWatcher(CouchSettings settings, SessionPorts ports, CouchSession session, ILogger log, Couch.Core.Setup.SetupGate? setup = null,
+        Couch.Core.Input.IGamepad? pad = null)
     {
+        _pad = pad;
         _s = settings;
         _setup = setup ?? Couch.Core.Setup.SetupGate.Open;
         _p = ports;
@@ -95,11 +108,63 @@ public sealed class ControllerWatcher
     {
         while (!stop.IsCancellationRequested)
         {
-            _p.Clock.Sleep(TimeSpan.FromSeconds(_wasCouch ? 1 : 2));
-            if (stop.IsCancellationRequested) break;
-            try { Step(); }
+            try
+            {
+                bool chord = Pause(TimeSpan.FromSeconds(_wasCouch ? 1 : 2), !_wasCouch && _prevMask != 0);
+                if (stop.IsCancellationRequested) break;
+                if (chord) EnterFromChord();
+                else Step();
+            }
             catch (Exception ex) { _log.Warn("watch: error, carrying on: " + ex.Message); }
         }
+    }
+
+    /// <summary>
+    /// Waits this long. With a controller on at the desk its buttons are read meanwhile, and holding
+    /// View + Menu ends the wait: true. With none, or the setting off, nothing is read.
+    /// </summary>
+    private bool Pause(TimeSpan length, bool controllerOn)
+    {
+        if (_pad is null || !_s.CouchChord || !controllerOn)
+        {
+            _chordWatched = false;
+            _p.Clock.Sleep(length);
+            return false;
+        }
+        // Buttons already held when the watching starts (the quick menu's chord on the way out) wait for a fresh press.
+        if (!_chordWatched) _chord.Reset();
+        _chordWatched = true;
+        for (var end = _p.Clock.UtcNow + length; _p.Clock.UtcNow < end;)
+        {
+            _p.Clock.Sleep(ChordPoll);
+            var pad = _pad.Read();
+            // Guide is the pad's on switch: never a chord here.
+            if (_chord.Update(pad with { Buttons = pad.Buttons & ~Couch.Core.Input.GamepadButtons.Guide }, TimeSpan.FromTicks(_p.Clock.UtcNow.Ticks))) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// View + Menu held at the desk: couch mode, however recently the keyboard or mouse was used. The
+    /// 20-second rule guards against a controller that only connects; this is asked for.
+    /// </summary>
+    private void EnterFromChord()
+    {
+        var state = _session.State.Load();
+        if (state.Couch || state.Entering) return; // started another way meanwhile
+        string held = $"watch: View + Menu held {ChordHold.TotalSeconds:0} s";
+        if (!ControllerRules.CouchControllerOn(_s, _p.Controller))
+        {
+            _log.Line(held + ", but the couch controller is not on - ignored");
+            return;
+        }
+        if (!_setup.Allows("watch", _log, "ignoring the buttons")) return;
+        int idle = _p.Idle.IdleSeconds();
+        _log.Line($"{held} (desk idle {idle} s) -> couch");
+        // Taken in before entering, as when a controller appears (Step).
+        _prevMask = _p.Controller.ConnectedMask();
+        _prevIdle = idle;
+        _session.Enter();
     }
 
     public void Step()
@@ -122,13 +187,26 @@ public sealed class ControllerWatcher
                 // A controller just appeared. Was it ours, and was the desk idle before it did?
                 int idleBefore = _prevIdle;
                 bool ours = false;
+                // Buttons held since it was switched on count from here.
+                if (!_chordWatched)
+                {
+                    _chord.Reset();
+                    _chord.Update(new Couch.Core.Input.GamepadState(true, Couch.Core.Input.GamepadButtons.None, 0, 0), TimeSpan.FromTicks(_p.Clock.UtcNow.Ticks));
+                    _chordWatched = true;
+                }
                 for (int i = 0; i < 3 && !ours; i++)
                 {
-                    _p.Clock.Sleep(TimeSpan.FromSeconds(2));
+                    if (Pause(TimeSpan.FromSeconds(2), controllerOn: true))
+                    {
+                        _prevMask = mask;
+                        _prevIdle = idle;
+                        EnterFromChord();
+                        return;
+                    }
                     ours = ControllerRules.CouchControllerOn(_s, _p.Controller);
                 }
                 if (!ours) _log.Line("watch: a controller appeared but it is not the couch controller");
-                else if (idleBefore < Threshold) _log.Line($"watch: controller on, desk in use (idle {idleBefore} s) - ignored");
+                else if (idleBefore < Threshold) _log.Line($"watch: controller on, desk in use (idle {idleBefore} s) - ignored{(_s.CouchChord ? "; View + Menu held starts couch mode" : "")}");
                 else if (_setup.Allows("watch", _log, "ignoring the controller"))
                 {
                     _log.Line($"watch: controller on, desk idle {idleBefore} s -> couch");

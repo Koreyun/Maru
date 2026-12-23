@@ -274,7 +274,7 @@ public static class PageParts
     {
         var names = TabNames();
         int current = System.Math.Max(0, System.Linq.Enumerable.ToList(names).IndexOf(ShellRoutes.DisplayName(route)));
-        var tabs = new Design.Controls.CouchTabBar(names, current);
+        var tabs = new Design.Controls.CouchTabBar(names, current) { Follow = () => TabNames() };
         if (shelf is not null)
         {
             // The shelf's words stay under the tabs: their height (the wood mark hangs below the

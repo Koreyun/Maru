@@ -126,6 +126,7 @@ public sealed class SettingsLoader(IFileSystem files, IAppPaths paths)
 
         int applied = Apply(settings, sources, root, SettingSource.SettingsJson, "settings.json", warnings, notValid);
         foreach (var line in Migrate(settings, sources, root)) notes.Add(line);
+        foreach (var line in KeepAsItWas(settings, sources, root)) notes.Add(line);
         notes.Add($"loaded {paths.SettingsFile}: {applied} setting(s) set, the rest are defaults");
         return true;
     }
@@ -214,6 +215,35 @@ public sealed class SettingsLoader(IFileSystem files, IAppPaths paths)
         if ((split is not null || style is not null || Flag("SurroundMusic") is not null) && !given.Contains(nameof(CouchSettings.SurroundUpmix)))
             Set(nameof(CouchSettings.SurroundUpmix), split == false ? "off" : string.Equals(style?.Trim(), "ai", StringComparison.OrdinalIgnoreCase) ? "ai" : "receiver",
                 "the surround music and upmix switches are one setting now");
+        return lines;
+    }
+
+    /// <summary>
+    /// Settings whose default went from on to off after people were using them (1.0.5). SettingsWriter
+    /// always writes these, so a settings.json without one is from before, and
+    /// <see cref="KeepAsItWas"/> leaves it the way that person had it.
+    /// </summary>
+    public static readonly IReadOnlySet<string> AlwaysWritten = new HashSet<string>(StringComparer.Ordinal)
+    {
+        nameof(CouchSettings.AutoHdrInCouchMode), nameof(CouchSettings.MusicTab),
+    };
+
+    /// <summary>What Music keeps of Spotify's shelves, made once someone is signed in (Pages/Music).</summary>
+    private string MusicShelves => Path.Combine(paths.DataDirectory, "spotify", "shelves.json");
+
+    /// <summary>An older settings.json: Auto HDR in couch mode stays on, and the Music tab stays for whoever signed in to Spotify.</summary>
+    private IReadOnlyList<string> KeepAsItWas(CouchSettings settings, Dictionary<string, SettingSource> sources, List<KeyValuePair<string, JsonNode?>> values)
+    {
+        var lines = new List<string>();
+        void On(string name, string why)
+        {
+            if (values.Any(v => string.Equals(v.Key, name, StringComparison.OrdinalIgnoreCase))) return;
+            Properties.First(p => p.Name == name).SetValue(settings, true);
+            sources[name] = SettingSource.SettingsJson;
+            lines.Add($"settings.json: from before {name} was off by default; {why}: {name} = True");
+        }
+        On(nameof(CouchSettings.AutoHdrInCouchMode), "it stays on");
+        if (files.FileExists(MusicShelves)) On(nameof(CouchSettings.MusicTab), "Spotify was used, so the tab stays");
         return lines;
     }
 

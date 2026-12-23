@@ -36,7 +36,7 @@ icon by the clock to open it again. The likely answers are already ticked, so of
 
 It then shows what the switch would do, and can rehearse it on the desk without touching the TV.
 Choose **Save** at the end. The last page says how to start the first time: leave the mouse and
-keyboard alone for 20 seconds and turn the controller on, or press **Win+Alt+C**. You can run setup
+keyboard alone for 20 seconds and turn the controller on, hold **View + Menu** on it for 2 seconds, or press **Win+Alt+C**. You can run setup
 again any time from Settings. Your games are found by themselves.
 
 ## Moving the picture to the TV
@@ -93,7 +93,7 @@ LG support is new and has not yet been tried on every model. If it does not work
 | X | Options for the focused item: Play, Details, Favourite, Hide, Mark watched. |
 | Y | Search. In the player: "What did they say?" |
 | Menu (Start) | The main menu: Home, Games, Surprise me, Watch, Music, Settings, Power, Exit to desktop. |
-| View | The quick menu. Hold View + Start for the quick menu over a game. |
+| View | The quick menu. Hold View + Start for the quick menu over a game. At the desk, hold them for 2 seconds to open Maru on the TV. |
 | LB, RB | The top tabs: Home, Games, Watch, Music, Search, Settings. On a show's page, the season before or after (Left and Right on an episode do the same). |
 | LT, RT | A page up or down in long lists. In the player: the chapter before or after. |
 | Right stick | Scroll long text. |
@@ -161,8 +161,8 @@ Film details and posters come from TMDB when a TMDB key is set ([Adding online k
 
 ## Music
 
-Music plays your Spotify (Premium) through Spotify's own app on this PC. Choose **Set up Spotify**
-there once, at the desk; [Adding online keys](ONLINE-KEYS.md#spotify-the-music-tab)
+The Music tab is off until you turn it on: Settings, Sound, **Music tab**. It plays your Spotify
+(Premium) through Spotify's own app on this PC. Choose **Set up Spotify** in the tab once, at the desk; [Adding online keys](ONLINE-KEYS.md#spotify-the-music-tab)
 has the steps. Up and Down go between the buttons and the
 shelves, Y searches Spotify, and X on a cover offers Shuffle and the songs. The speaker button moves
 the music to another of your Spotify devices. With surround set up, the music plays from every
@@ -302,14 +302,22 @@ Settings and check its address. Network standby must be on in the TV's
 settings. On an LG, turn on "Turn on via Wi-Fi" or "Wake on LAN" so the PC can wake it, and if
 the TV forgot Maru (after a reset), choose **Pair again** in setup's TV step.
 
+**The TV goes black or freezes when a game starts.** Some TVs do this when a game without HDR
+starts on a TV in HDR. Turn on Settings, Picture and TV, More options, **Auto HDR on the TV**: Maru then turns on
+Windows' Auto HDR while you are on the TV, and puts your own setting back at the desk. Games without
+HDR are then shown in HDR, so their colours can look a little different.
+
 **Controller battery.** Home shows each wireless pad's battery in the top right corner, the
 quick menu and Settings › Controllers and remote list every pad with its player number, and a pad
 running low says so once. Xbox, PlayStation (DualSense, DualShock 4) and Switch Pro pads are
 recognised, and the button icons follow the pad you last pressed; on a Switch pad the bottom
 button (B) selects, as A does on an Xbox pad. `maru-agent check pads` lists them (read only).
 
-**The controller does nothing.** Setup must be done (the tray offers **Set up Maru…** until it
-is). If the tray says "controller watching stopped", quit Maru and start it again from the Start
+**The controller does nothing.** While the keyboard or mouse was used in the last 20 seconds, Maru
+ignores a controller that is switched on, so it never takes your desk away while you work. Hold
+View + Menu (the two small buttons in the middle; Create + Options on PlayStation, − and + on
+Switch) for 2 seconds, and Maru opens anyway. Setup must be done (the tray offers **Set up Maru…**
+until it is). If the tray says "controller watching stopped", quit Maru and start it again from the Start
 menu.
 
 **A film will not play.** Choose Install video player when asked, or put `libmpv-2.dll` in

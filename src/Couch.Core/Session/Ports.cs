@@ -102,7 +102,7 @@ public interface ITv
 
 public interface IController
 {
-    /// <summary>Bit mask of connected XInput slots (bit 0 = slot 0).</summary>
+    /// <summary>Bit mask of connected controllers: XInput's slots (bit 0 = slot 0), then from bit 4 the PlayStation and Switch ones.</summary>
     int ConnectedMask();
 
     /// <summary>Is a present, working HID device with this hardware ID part plugged in?</summary>

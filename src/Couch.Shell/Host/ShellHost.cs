@@ -12,6 +12,7 @@ using Couch.Core.Input;
 using Couch.Core.Ipc;
 using Couch.Core.Logging;
 using Couch.Core.Session;
+using Couch.Core.Settings;
 using Couch.Platform.Windows;
 using Couch.Platform.Windows.Input;
 using Couch.Platform.Windows.Ipc;
@@ -214,11 +215,11 @@ public sealed class ShellHost : IShellNavigator
     /// <summary>A Kids profile is in use: Settings is out of reach from every way in (menu, tabs, a notice's button).</summary>
     public bool SettingsHidden => global::Couch.Shell.Pages.Profiles.ProfilesShell.For(this).Scope.SettingsHidden;
 
-    /// <summary>The profile in use has no way to this page (Kids: no Settings, no Music).</summary>
+    /// <summary>No way leads to this page: not in the profile in use (Kids: no Settings, no Music), or the Music tab is off.</summary>
     public bool IsHidden(string route) => route switch
     {
         ShellRoutes.Settings => SettingsHidden,
-        ShellRoutes.Music or ShellRoutes.MusicSearch => global::Couch.Shell.Pages.Profiles.ProfilesShell.For(this).Scope.MusicHidden,
+        ShellRoutes.Music or ShellRoutes.MusicSearch => !ShellRoutes.MusicTab || global::Couch.Shell.Pages.Profiles.ProfilesShell.For(this).Scope.MusicHidden,
         _ => false,
     };
 
@@ -239,6 +240,12 @@ public sealed class ShellHost : IShellNavigator
     private bool Blocked(string route)
     {
         if (!IsHidden(route)) return false;
+        if (route != ShellRoutes.Settings && !ShellRoutes.MusicTab)
+        {
+            _log.Line($"shell: {ShellRoutes.DisplayName(route)} asked for with the Music tab off; not opened");
+            Frame.ShowToast("The Music tab is off. Turn it on in " + SettingsCatalog.WayTo(nameof(CouchSettings.MusicTab)));
+            return true;
+        }
         _log.Line($"shell: {ShellRoutes.DisplayName(route)} asked for while a Kids profile is in use; not opened");
         Frame.ShowToast(route == ShellRoutes.Settings ? "Settings are not part of a Kids profile" : "Music is not part of a Kids profile");
         return true;

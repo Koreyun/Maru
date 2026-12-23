@@ -39,9 +39,10 @@ public class SettingsWriterTests
     }
 
     [Fact]
-    public void Defaults_write_an_empty_object()
+    public void Defaults_write_only_the_settings_that_are_always_written()
     {
-        Assert.Equal("{}", SettingsWriter.ToJson(new CouchSettings()));
+        var written = JsonNode.Parse(SettingsWriter.ToJson(new CouchSettings()))!.AsObject();
+        Assert.Equal(SettingsLoader.AlwaysWritten.Order(), written.Select(p => p.Key).Order());
     }
 
     [Fact]
@@ -49,7 +50,7 @@ public class SettingsWriterTests
     {
         var s = SettingsCatalog.With(SettingsCatalog.With(new CouchSettings(), "TvHdmiPort", 2), "MediaFolders", new[] { @"D:\Films" });
         var json = JsonNode.Parse(SettingsWriter.ToJson(s))!.AsObject();
-        Assert.Equal(["TvHdmiPort", "MediaFolders"], json.Select(p => p.Key));
+        Assert.Equal(["TvHdmiPort", "MediaFolders"], json.Select(p => p.Key).Except(SettingsLoader.AlwaysWritten));
         Assert.Equal(2, (int)json["TvHdmiPort"]!);
     }
 
@@ -57,7 +58,7 @@ public class SettingsWriterTests
     public void Keys_come_in_the_order_the_settings_are_declared()
     {
         var s = SettingsCatalog.With(SettingsCatalog.With(new CouchSettings(), "MediaFolders", new[] { "x" }), "CouchDisplay", "extend");
-        var keys = JsonNode.Parse(SettingsWriter.ToJson(s))!.AsObject().Select(p => p.Key).ToArray();
+        var keys = JsonNode.Parse(SettingsWriter.ToJson(s))!.AsObject().Select(p => p.Key).Except(SettingsLoader.AlwaysWritten).ToArray();
         Assert.Equal(["CouchDisplay", "MediaFolders"], keys);
     }
 

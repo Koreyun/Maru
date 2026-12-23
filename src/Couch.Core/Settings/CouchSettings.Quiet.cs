@@ -45,13 +45,13 @@ public sealed partial class CouchSettings
     public bool StopTaskbarFlashesInCouchMode { get; init; } = true;
 
     /// <summary>
-    /// Workaround: couch mode turns Windows' Auto HDR on (Settings, Display, HDR) and puts the
+    /// Workaround, off unless switched on: couch mode turns Windows' Auto HDR on (Settings, Display, HDR) and puts the
     /// person's own setting back on leaving. With Auto HDR off, a full-screen SDR game on the TV in
     /// HDR froze an LG OLED outright, remote and all, until it was unplugged (docs/LESSONS.md,
-    /// 2026-12-13). Already on: left alone. See IAutoHdr for the mechanism.
+    /// 2026-12-13). Already on: left alone. It was on by default before 1.0.5; SettingsLoader keeps it on there. See IAutoHdr for the mechanism.
     /// </summary>
-    [SettingInfo(SettingGroup.PictureAndTv, "Auto HDR on the TV", "Workaround: turn Windows' Auto HDR on while you are on the couch. Without it, some TVs freeze when a game that is not HDR starts on a TV in HDR. Your own setting comes back at the desk.", Workaround = true, Tier = SettingTier.Tester)]
-    public bool AutoHdrInCouchMode { get; init; } = true;
+    [SettingInfo(SettingGroup.PictureAndTv, "Auto HDR on the TV", "For a TV that goes black or freezes when a game starts. Turns on Windows' Auto HDR while you are on the TV: games without HDR are then shown in HDR, so their colours can look different. Your own setting comes back at the desk.", Tier = SettingTier.More)]
+    public bool AutoHdrInCouchMode { get; init; }
 
     /// <summary>
     /// What the sleep timer does once couch mode has ended, the desk is back and the TV is off:

@@ -72,7 +72,7 @@ public sealed class ShellController(IShellNavigator shell)
             new("Surprise me", "IconDice", () => Go(SurpriseMe)),
             new("Watch", "IconFilm", () => Go(() => OpenTab(ShellRoutes.Media))),
         };
-        // A Kids profile has no Music and no Settings.
+        // No Music with its tab off (setting MusicTab); a Kids profile has neither it nor Settings.
         if (!shell.IsHidden(ShellRoutes.Music)) choices.Add(new("Music", "IconMusic", () => Go(() => OpenTab(ShellRoutes.Music))));
         if (shell.Power is null) choices.Add(new("Search", "IconSearch", () => Go(OpenSearch)));
         if (!shell.SettingsHidden) choices.Add(new("Settings", "IconSettings", () => Go(() => OpenTab(ShellRoutes.Settings))));
@@ -191,7 +191,7 @@ public sealed class ShellController(IShellNavigator shell)
             return true;
         }
         int to = tab + direction;
-        // A Kids profile has no Music and no Settings tab: stepped over, and past Search is the edge.
+        // A hidden tab (Music while it is off; Music and Settings for Kids) is stepped over, and past Search is the edge.
         while (to >= 0 && to < tabs.Count && shell.IsHidden(tabs[to])) to += direction;
         if (to < 0 || to >= tabs.Count)
         {

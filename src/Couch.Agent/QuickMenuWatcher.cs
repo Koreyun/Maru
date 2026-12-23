@@ -42,7 +42,7 @@ public sealed class QuickMenuWatcher : IDisposable
             var info = new FileInfo(state);
             return info.Exists ? (info.LastWriteTimeUtc, info.Length) : null;
         }, () => host.State.Load().Couch);
-        _poller = new QuickMenuPoller(pad ?? new XInputGamepad(), _chord, () => _link.IsShellConnected, _couch.InCouch);
+        _poller = new QuickMenuPoller(pad ?? host.Controllers(), _chord, () => _link.IsShellConnected, _couch.InCouch);
         host.Session.Started += Wake;
         host.Log.Line(s.QuickMenuChord
             ? $"quick menu: watching for View + Start held {_chord.Hold.TotalMilliseconds:0} ms (QuickMenuChord), and Guide when it is ever reported; the pad is read every {QuickMenuChord.PollInterval.TotalMilliseconds:0} ms in couch mode with a shell connected, not at the desk"

@@ -94,7 +94,7 @@ public class AutoHdrCouchTests : SessionTestBase
     public void Switched_off_it_touches_nothing_and_says_nothing()
     {
         W.AutoHdr.Switch = 0;
-        W.Settings = TestPc.After(new CouchSettings { AutoHdrInCouchMode = false });
+        W.Settings = TestPc.After(new CouchSettings { AutoHdrInCouchMode = false }, asWritten: nameof(CouchSettings.AutoHdrInCouchMode));
         var session = W.Session();
         session.Enter();
         session.Leave(closeFrontend: true);

@@ -45,7 +45,7 @@ public class SettingsLoaderTests
         // Workarounds the prototype did without a switch; CLAUDE.md wants each one named.
         string[] namedWorkarounds = ["WindowRecheckSeconds", "TvResendInputFromStandby", "QuickMenuChord", "QuickMenuTapAltForFocus"];
         // New settings Couch needs that the prototype did not have.
-        string[] added = ["CurtainOverlapsEnter", "ShellStartsDuringSwitch", "KeepLoadingScreenReady", "DeskAudioDevice", "DeskAudioWaitSeconds", "CouchAudioSettleSeconds", "TvBrand", "TvAdbClient", "TvAdbUseSdkKey", "ShellExe", "MediaFolders", "UpdateSource", "GetTestVersions", "GameFolders", "QuickMenuChordHoldMs", "Hotkey", "UseSteamStoreMetadata", "SubtitleSize", "RatingCountry", "TvAudioPassthrough",
+        string[] added = ["CurtainOverlapsEnter", "ShellStartsDuringSwitch", "KeepLoadingScreenReady", "DeskAudioDevice", "DeskAudioWaitSeconds", "CouchAudioSettleSeconds", "TvBrand", "TvAdbClient", "TvAdbUseSdkKey", "ShellExe", "MediaFolders", "UpdateSource", "GetTestVersions", "GameFolders", "QuickMenuChordHoldMs", "CouchChord", "Hotkey", "UseSteamStoreMetadata", "SubtitleSize", "RatingCountry", "TvAudioPassthrough",
             "UiSoundVolume", "Theme", "AccentColor", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox", "ShellGpuPictureMemoryMb", "ShellArtworkMemoryMb", "CrashReportsKept", "ShellWarmGpuAtStart", "ShellStageRowTiles", "ShellWarmTabs", "ShellWarmPage", "KeepPostersReady", "FastControllerReading", "PadBluetoothBattery",
             "TextSize", "ReduceMotion", "HighContrast", // CouchSettings.Accessibility.cs
             "TvWebOsInputId", "TvWebOsHomeAppId", "TvWebOsWakeSeconds"]; // the LG webOS driver
@@ -79,7 +79,7 @@ public class SettingsLoaderTests
             "BlurCacheMb"]; // the frosted backdrops' disk budget (CouchSettings.Caches.cs)
         // Sound to a receiver, the TV's volume and RTX Video (CouchSettings.cs).
         string[] audio = ["AudioPassthroughDevices", "PassthroughExclusiveForHd", "PassthroughFallbackToPcm", "ControlTvVolume", "RtxVideoSuperResolution", "RtxVideoHdr",
-            "PauseMusicForPlay", // music pauses for a game or a film (CouchSettings.Music.cs, FEATURE-GAPS-2026-11-19 batch item 2)
+            "MusicTab", "PauseMusicForPlay", // the Music tab; music pauses for a game or a film (CouchSettings.Music.cs, FEATURE-GAPS-2026-11-19 batch item 2)
             // Surround from several sound devices (CouchSettings.cs).
             "SurroundAuto", "SurroundUpmix", "SurroundFront", "SurroundLeft", "SurroundRight", "SurroundSwapPair", "SurroundVirtualDevice", "SurroundDelays", "SurroundDolbyDigital",
             "SurroundFfmpeg", "SurroundLipSyncMs", "SurroundSteadyDolbyDigital", "SurroundLevels", "SurroundChannelLevels", "SurroundFollowTv", "SurroundTvVolumeAt", "SurroundDbPerTvStep"]; // music pauses for a game or a film (CouchSettings.Music.cs, FEATURE-GAPS-2026-11-19 batch item 2)

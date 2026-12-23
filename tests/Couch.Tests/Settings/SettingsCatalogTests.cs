@@ -102,7 +102,7 @@ public class SettingsCatalogTests
              nameof(CouchSettings.RefreshMatchPauseSeconds), nameof(CouchSettings.ShellStepsAsideForGames), nameof(CouchSettings.PlayerOverlayInVideo),
              nameof(CouchSettings.PlayerVideoReadyAtFullSize), nameof(CouchSettings.PlayerPauseForQuickMenu),
              nameof(CouchSettings.TitleProfilePauseSeconds), nameof(CouchSettings.DoNotDisturbApplyLive),
-             nameof(CouchSettings.StopTaskbarFlashesInCouchMode), nameof(CouchSettings.AutoHdrInCouchMode), nameof(CouchSettings.PowerTvOffWaitSeconds), nameof(CouchSettings.KeepCouchWhenDeskNotBack), nameof(CouchSettings.WatchSharesByTimer),
+             nameof(CouchSettings.StopTaskbarFlashesInCouchMode), nameof(CouchSettings.PowerTvOffWaitSeconds), nameof(CouchSettings.KeepCouchWhenDeskNotBack), nameof(CouchSettings.WatchSharesByTimer),
              nameof(CouchSettings.WebAppTvUserAgent), nameof(CouchSettings.WebAppTvFullPicture), nameof(CouchSettings.WebAppHideDeviceNotice), nameof(CouchSettings.WebAppHideFullScreenBox), nameof(CouchSettings.WebAppReturnSettleMs)],
             marked);
         Assert.All(SettingsCatalog.All.Where(d => d.Info.Workaround), d => Assert.StartsWith("Workaround", d.Help));

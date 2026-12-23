@@ -82,7 +82,7 @@ public sealed class SettingsPage : KeptPage, INavActionHandler, IInitialFocus, C
         if (_ctx.OpenStats is { } openStats) pages.Add((Stats.StatsPage.Title, "IconStar", "Open", _ => openStats()));
         // Plex (Pages/Plex): the sign-in by code and the servers.
         if (_ctx.OpenPlex is { } openPlex) pages.Add((Plex.PlexRoute.Name, "IconFilm", "Open", _ => openPlex()));
-        // Spotify (Pages/Music): the sign-in the Music tab plays with.
+        // Spotify (Pages/Music): the sign-in the Music tab plays with, there while the tab is.
         if (_ctx.OpenSpotify is { } openSpotify) pages.Add((Music.MusicRoute.SignInName, "IconMusic", "Open", _ => openSpotify()));
         pages.Add(("Online artwork", "IconDownload", "Open", _ => _ctx.OpenApiKeys())); // opens "Online artwork and details"
         // Updates: where they come from, checking and installing. Only with an update source.
@@ -109,6 +109,9 @@ public sealed class SettingsPage : KeptPage, INavActionHandler, IInitialFocus, C
             pageRow.Click += (_, _) => run(pageRow);
             groups.Children.Add(pageRow);
             PageRows.Add(pageRow);
+            if (page.Title != Music.MusicRoute.SignInName) continue;
+            pageRow.IsVisible = _vm.Settings.MusicTab;
+            _vm.Changed += name => { if (name == nameof(CouchSettings.MusicTab)) pageRow.IsVisible = _vm.Settings.MusicTab; };
         }
         // The groups scroll like the rows: nine groups are taller than the space under the header.
         // The rows keep room inside the scroller for the lift, and their words stand on the safe edge.

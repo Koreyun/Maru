@@ -22,6 +22,16 @@ steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/
 - **Clearer music on every speaker.** YouTube, Spotify and stereo films could sound watery and low
   quality when spread over the surround speakers. The front now plays the song whole, with only voices
   moved to the centre, and the room sound is added around you more gently.
+- **Hold View + Menu to start.** Maru ignores a controller switched on within 20 seconds of using the
+  keyboard or mouse. Now hold those two buttons for 2 seconds and it opens on the TV anyway.
+- **PlayStation and Switch Pro controllers can start Maru**, by switching them on or with those two buttons
+  (Create + Options, or − and +), and open the quick menu over a game. Before, only Xbox
+  controllers could. This has not been tried with a real one yet.
+- **Auto HDR on the TV is a normal setting**, in Settings, Picture and TV, More options, and off for new installs. Turn it on
+  if your TV goes black or freezes when a game starts. If you already have Maru, it stays on until you
+  turn it off.
+- **The Music tab is optional.** Turn it on in Settings, Sound. If you have used Spotify in Maru, it
+  stays.
 - **A smaller log.** After YouTube, Maru could write the same line about Edge's sound every five
   seconds. It now says it once.
 
@@ -32,6 +42,8 @@ steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/
 - With surround from several speakers: play music on YouTube with the mix on and off. Does it still
   lose quality when it is on?
 - Open YouTube: is the message at the top of its home screen gone, and does everything else work?
+- Use the keyboard, switch the controller on straight away, then hold View + Menu.
+- Have a PlayStation or Switch Pro controller? Start Maru with it.
 - Play a game or a film and come back: everything should be where you left it.
 
 Something off? Choose **Report a problem** in Maru's Settings.

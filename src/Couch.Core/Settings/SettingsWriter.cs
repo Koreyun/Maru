@@ -8,7 +8,7 @@ public sealed record SettingsWriteResult(bool Saved, bool Changed, int Written, 
 
 /// <summary>
 /// Writes settings.json for the settings screen and the first-run setup. Only settings that
-/// differ from the prototype's defaults are written, in the order CouchSettings declares them,
+/// differ from the defaults (and SettingsLoader.AlwaysWritten) are written, in the order CouchSettings declares them,
 /// as plain indented JSON (the same format SettingsLoader writes when it imports settings.ps1),
 /// so the file stays short and readable. Before the file is replaced, what was there is kept
 /// as settings.json.bak. Keys the loader does not know are not carried over: the loader ignores
@@ -32,7 +32,7 @@ public sealed class SettingsWriter(IFileSystem files, IAppPaths paths)
         {
             object? value = p.GetValue(settings);
             object? fallback = p.GetValue(Defaults);
-            if (SettingsCatalog.ValuesEqual(value, fallback)) continue;
+            if (SettingsCatalog.ValuesEqual(value, fallback) && !SettingsLoader.AlwaysWritten.Contains(p.Name)) continue;
             root[p.Name] = JsonSerializer.SerializeToNode(value, p.PropertyType, SettingsLoader.WriteOptions);
         }
         return root.ToJsonString(SettingsLoader.WriteOptions);

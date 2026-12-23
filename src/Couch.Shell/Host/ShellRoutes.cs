@@ -65,6 +65,23 @@ public sealed class ShellRoutes
     /// </summary>
     public static readonly IReadOnlyList<string> Tabs = [Home, Games, Media, Music, Search, Settings];
 
+    /// <summary>The Music tab is there (setting MusicTab, ShellAppearance): off, no way leads to it.</summary>
+    public static bool MusicTab
+    {
+        get => _musicTab;
+        set
+        {
+            if (_musicTab == value) return;
+            _musicTab = value;
+            TabsChanged?.Invoke();
+        }
+    }
+
+    private static bool _musicTab;
+
+    /// <summary>A tab came or went: the tab bars on screen or under a page name them again.</summary>
+    public static event System.Action? TabsChanged;
+
     /// <summary>The name a placeholder shows for a route that has no page yet.</summary>
     public static string DisplayName(string route) => route.ToLowerInvariant() switch
     {

@@ -84,6 +84,8 @@ public sealed class Checks(CouchSettings settings, ILogger log)
         int mask = c.ConnectedMask();
         Out("Controllers (read only):");
         Out($"  XInput slots connected: {(mask == 0 ? "none" : string.Join(", ", Enumerable.Range(0, 4).Where(i => (mask & (1 << i)) != 0)))}");
+        var others = RawInputPads.Connected();
+        Out($"  PlayStation and Switch: {(others.Count == 0 ? "none" : string.Join(", ", others.Select(p => Couch.Core.Input.PadFamilies.NameOf(Couch.Core.Input.PadFamilies.FromVendor(p.Vendor) ?? Couch.Core.Input.PadFamily.Xbox, p.Product))))}");
         Out($"  ControllerHardwareId = '{settings.ControllerHardwareId}'");
         if (settings.ControllerHardwareId.Length > 0)
         {

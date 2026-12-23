@@ -46,7 +46,7 @@ public sealed class MouseModeWatcher : IDisposable
             var info = new FileInfo(stateFile);
             return info.Exists ? (info.LastWriteTimeUtc, info.Length) : null;
         }, () => host.State.Load().Couch);
-        _poller = new MouseModePoller(pad ?? new XInputGamepad(), _state, _mapper, new MouseModeShortcut(), _mouse,
+        _poller = new MouseModePoller(pad ?? host.Controllers(), _state, _mapper, new MouseModeShortcut(), _mouse,
             () => link.IsShellConnected, _couch.InCouch, WindowsFrontOwner.Now, () => link.Requests?.RunningGame is not null);
         host.Session.Started += Wake;
         host.Log.Line($"mouse mode: off; {_mapper.Options}; the pad is read for the shortcut only in couch mode with a shell connected");

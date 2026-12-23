@@ -31,6 +31,7 @@ public sealed class AgentHost
         Live = live;
         DeskSimulation = deskSimulation;
         Log = log;
+        _otherPads = new(() => new RawInputPads(() => settings.PadNavigationBeyondXbox, line => log.Line(line)));
         var fs = new PhysicalFileSystem();
         // A desk simulation runs only with its own data folder (MARU_DATA_ROOT), and its loading
         // screen reads its marker files there, so it uses the data folder itself.
@@ -52,7 +53,7 @@ public sealed class AgentHost
             new WindowsHdr(),
             new WindowsAudio(),
             TvDriver,
-            new WindowsController(),
+            new WindowsController(() => settings.PadNavigationBeyondXbox),
             new WindowsIdle(),
             new WindowsDesktop(),
             new WindowsFrontend(settings),
@@ -247,7 +248,13 @@ public sealed class AgentHost
 
     /// <summary>-Mode Watch: the background loop.</summary>
     public void Watch(CancellationToken stop) =>
-        new ControllerWatcher(Settings, Ports, Session, Log, Setup).Run(stop);
+        new ControllerWatcher(Settings, Ports, Session, Log, Setup, Controllers(ControllerWatcher.ChordPoll * 10)).Run(stop);
+
+    private readonly Lazy<RawInputPads> _otherPads;
+
+    /// <summary>Every controller's buttons, also while another program is in front: Xbox ones through XInput, PlayStation and Switch ones through Raw Input.</summary>
+    public global::Couch.Core.Input.IGamepad Controllers(TimeSpan? emptySlotRecheck = null) =>
+        new global::Couch.Core.Input.CombinedGamepad(new XInputGamepad(emptySlotRecheck), _otherPads.Value);
 
     /// <summary>-Mode Auto: on resume from sleep.</summary>
     public void Resume()

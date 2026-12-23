@@ -255,6 +255,12 @@ also offer its complete corresponding source.
 - Copyright: Copyright (C) 2005-2024 Team Kodi
 - Used for: logic ported (not pasted) into Maru's media library (Couch.Media): film and episode name parsing and the "clean string" rules (xbmc/video/VideoInfoScanner.cpp, xbmc/settings/AdvancedSettings.cpp, xbmc/Util.cpp), and the resume and watched rules (ignoresecondsatstart and related advanced settings). Kodi's GPL-2.0-or-later allows use under GPL-3.0-or-later, Maru's licence, whose text is LICENSE.
 
+## SDL
+- Licence: zlib
+- Source: https://github.com/libsdl-org/SDL
+- Copyright: Copyright (C) 1997-2026 Sam Lantinga
+- Used for: studied for the layout of the PlayStation and Switch controllers' reports (src/joystick/hidapi: SDL_hidapi_ps4.c, SDL_hidapi_ps5.c, SDL_hidapi_switch.c), which HidPads reads. No code was copied.
+
 ## Playnite
 - Licence: MIT
 - Source: https://github.com/JosefNemec/Playnite

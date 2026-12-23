@@ -57,21 +57,17 @@ public class MotionContinuityTests
             var dialog = window.GetVisualDescendants().OfType<CouchDialog>().Single();
             Until(() => dialog.Opacity >= 1 && frame.Scrim.Opacity >= 1, () => 0);
             Assert.Equal(1, dialog.Opacity, 0.001);
-            Assert.True(frame.CloseOverlay());
-            double card = 1;
+            // Read as it is taken away, not on the frame before: how far apart those are is up to the PC.
+            double? card = null, dim = null;
+            // (Heard on the view around it: the dialog's own fade is let go, back to 1, as the dialog itself leaves.)
+            window.GetVisualDescendants().OfType<CouchConfirm>().Single().DetachedFromVisualTree += (_, _) => (card, dim) = (dialog.Opacity, frame.Scrim.Opacity);
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            TimeSpan read = default, last = default;
-            Until(() => TopLevel.GetTopLevel(dialog) is null, () =>
-            {
-                last = clock.Elapsed - read;
-                read = clock.Elapsed;
-                return TopLevel.GetTopLevel(dialog) is null ? 0 : card = dialog.Opacity;
-            });
-            Assert.Null(TopLevel.GetTopLevel(dialog));
+            Assert.True(frame.CloseOverlay());
+            Until(() => card is not null, () => 0);
+            Assert.NotNull(card);
             if (clock.Elapsed > 2 * T.Motion.Close.Duration) return; // a stalled PC: MotionEnd takes it away after twice the fade
-            Assert.Equal(0, frame.Scrim.Opacity); // read the moment the card went
-            // On the frame before its last. A busy PC can leave one long frame there, and the fade ends inside it.
-            Assert.True(card < 0.15 || last > TimeSpan.FromMilliseconds(25), $"the card went at {card}, {last.TotalMilliseconds:0} ms after");
+            Assert.Equal(0, card.Value);
+            Assert.Equal(0, dim);
         }
         finally { window.Close(); }
     });

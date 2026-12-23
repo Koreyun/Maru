@@ -77,7 +77,7 @@ public static class SettingValidation
                 if (d.Info.IsScreen && s.Length > 0 && !IsMonitorId(s))
                     return "That is not a screen's ID. Setup finds the screens for you.";
                 if (d.Info.IsController && s.Length > 0 && !s.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '&'))
-                    return "Use a controller's hardware ID, like VID_045E&PID_0B13, or leave it empty for any Xbox controller.";
+                    return "Use a controller's hardware ID, like VID_045E&PID_0B13, or leave it empty for any controller.";
                 if (d.Name == nameof(CouchSettings.TvWebOsHomeAppId) && (s.Length == 0 || !s.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-')))
                     return "Use a webOS app ID, like com.webos.app.home.";
                 if (d.Name == nameof(CouchSettings.SurroundVirtualDevice) && s.Trim().Length == 0)

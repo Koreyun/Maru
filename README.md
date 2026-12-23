@@ -33,7 +33,7 @@ Free and open source · Windows 10 and 11 · [All releases](https://github.com/K
   everything, remembers where you stopped (on Plex too) and offers the next episode. Playback
   uses mpv, with subtitles, chapters and a "What did they say?" button.
 - **Music.** Your Spotify playlists, albums and search on the TV, played through Spotify's own app
-  (Premium, with a [client ID you make yourself](docs/ONLINE-KEYS.md#spotify-the-music-tab)).
+  (Premium, off until you turn it on, with a [client ID you make yourself](docs/ONLINE-KEYS.md#spotify-the-music-tab)).
 - **Streaming apps.** YouTube opens the screens it shows on TVs, driven by the controller.
   Netflix, Disney+, Prime Video and others open full screen, and the controller works as a mouse
   when a site needs one.
@@ -90,7 +90,10 @@ To stop, switch it off. You keep the version you have until the next regular one
 
 - A Windows 10 (1809 or later) or Windows 11 PC, 64-bit.
 - A TV connected to the PC by HDMI.
-- A controller: Xbox, PlayStation (DualSense, DualShock 4) or Switch Pro.
+- A controller: Xbox, PlayStation (DualSense, DualShock 4) or Switch Pro (over Bluetooth). Xbox
+  controllers are the ones tried on a real TV. Starting Maru with a PlayStation or Switch controller
+  is new and has not been tried with a real one yet, so
+  [tell me](https://github.com/Koreyun/Maru/issues) how it goes.
 - For the TV to wake and switch input by itself: an Android TV, Google TV or LG webOS TV on the
   same network ([how to pair it](docs/USER-GUIDE.md#pairing-your-tv)). LG support is new. With
   any other TV, Maru does everything else; you switch the TV on and pick the input yourself.
@@ -121,7 +124,9 @@ back afterwards. It also plays your own films and Plex.
 ### When does it switch by itself?
 
 **To the TV:** when you switch the controller on and nobody has touched the keyboard or mouse for
-20 seconds.
+20 seconds, so a controller that connects while you work never takes your desk away. In a hurry? Hold
+**View + Menu** for 2 seconds and Maru opens anyway (**Create + Options** on PlayStation, **−** and
+**+** on Switch).
 
 **Back to the desk:** when you choose **Exit to desktop** (or press **B** on Home). Or switch the
 controller off and use the keyboard or mouse. That second way waits until Maru has been open for a
@@ -156,10 +161,17 @@ and its own updates. Plex, Spotify and the other services are used only if you c
 Maru saves your desk before it switches and puts it back the next time it starts. You can also press
 **Win+Alt+C**, or choose **Desk mode** from the icon by the clock.
 
+### My TV goes black or freezes when a game starts
+
+Some TVs do this when a game without HDR starts while the TV is in HDR. In Maru's Settings, open
+**Picture and TV**, **More options**, and turn on **Auto HDR on the TV**. It is off by default, because it changes how
+games without HDR look. Your own Windows setting comes back at the desk.
+
 ### Can I use Netflix, YouTube and Spotify?
 
 Yes. YouTube opens its TV screens. Netflix, Disney+ and Prime Video open full screen, with the
-controller as a mouse where a site needs one. Spotify needs Premium and a free
+controller as a mouse where a site needs one. Spotify needs Premium, the
+**Music tab** turned on in Settings, Sound, and a free
 [client ID you make yourself](docs/ONLINE-KEYS.md#spotify-the-music-tab).
 
 ### Is there a Linux or Mac version?

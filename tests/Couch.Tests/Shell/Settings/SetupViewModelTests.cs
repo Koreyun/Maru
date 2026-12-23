@@ -162,7 +162,7 @@ public class SetupViewModelTests
     public void The_controller_step_reports_and_offers_any_controller()
     {
         var vm = Vm();
-        Assert.Contains(vm.ControllerFacts, f => f == "One Xbox controller is connected now.");
+        Assert.Contains(vm.ControllerFacts, f => f == "One controller is connected now.");
         Assert.DoesNotContain(vm.ControllerFacts, f => f.Contains("slot"));
         Assert.Contains(vm.ControllerOptions, o => o.Note.Contains("connected now"));
         // Hardware ids stay in the settings; the screen says what the controller is.
@@ -172,7 +172,7 @@ public class SetupViewModelTests
         Assert.Equal("", vm.Result.ControllerHardwareId);
         _probe.Mask = 0;
         vm.Refresh();
-        Assert.Contains(vm.ControllerFacts, f => f.StartsWith("No Xbox controller"));
+        Assert.Contains(vm.ControllerFacts, f => f.StartsWith("No controller"));
     }
 
     [Fact]

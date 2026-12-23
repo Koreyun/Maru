@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
@@ -27,12 +28,29 @@ public sealed class CouchTabBar : UserControl
 
     public CouchTabBar(IReadOnlyList<string> tabs, int current)
     {
-        Tabs = tabs;
         Focusable = false;
         IsHitTestVisible = false;
         Tag = BarTag;
         HorizontalAlignment = HorizontalAlignment.Left;
         VerticalAlignment = VerticalAlignment.Top;
+        ShowNames(tabs);
+        Content = _row;
+        Opacity = 1;
+        Transitions =
+        [
+            new Avalonia.Animation.DoubleTransition { Property = OpacityProperty,
+                Duration = CouchMotion.Reduced ? CouchMotion.ReducedFadeTime : CouchMotion.ScrollTime,
+                Easing = CouchMotion.Reduced ? CouchMotion.ReducedFadeEasing : CouchMotion.ScrollEasing },
+        ];
+        Current = current;
+    }
+
+    private void ShowNames(IReadOnlyList<string> tabs)
+    {
+        Tabs = tabs;
+        _labels.Clear();
+        _marks.Clear();
+        _row.Children.Clear();
         foreach (var name in tabs)
         {
             var label = new TextBlock { Text = name, TextWrapping = TextWrapping.NoWrap };
@@ -51,19 +69,21 @@ public sealed class CouchTabBar : UserControl
             _marks.Add(mark);
             _row.Children.Add(new StackPanel { Children = { label, mark }, VerticalAlignment = VerticalAlignment.Top });
         }
-        Content = _row;
-        Opacity = 1;
-        Transitions =
-        [
-            new Avalonia.Animation.DoubleTransition { Property = OpacityProperty,
-                Duration = CouchMotion.Reduced ? CouchMotion.ReducedFadeTime : CouchMotion.ScrollTime,
-                Easing = CouchMotion.Reduced ? CouchMotion.ReducedFadeEasing : CouchMotion.ScrollEasing },
-        ];
-        Current = current;
+    }
+
+    /// <summary>The names as they are now: asked again when a tab comes or goes (the Music tab's setting) while the bar is in the window.</summary>
+    public Func<IReadOnlyList<string>>? Follow { get; init; }
+
+    private void NameAgain()
+    {
+        if (Follow?.Invoke() is not { } now || now.SequenceEqual(Tabs)) return;
+        string on = _current >= 0 && _current < Tabs.Count ? Tabs[_current] : "";
+        ShowNames(now);
+        Current = Math.Max(0, now.ToList().IndexOf(on));
     }
 
     /// <summary>The tab names, in order.</summary>
-    public IReadOnlyList<string> Tabs { get; }
+    public IReadOnlyList<string> Tabs { get; private set; } = [];
 
     private int _current = -1;
 
@@ -117,8 +137,16 @@ public sealed class CouchTabBar : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        NameAgain();
+        Host.ShellRoutes.TabsChanged += NameAgain;
         _settled = false;
         Avalonia.Threading.Dispatcher.UIThread.Post(() => _settled = true, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        Host.ShellRoutes.TabsChanged -= NameAgain;
+        base.OnDetachedFromVisualTree(e);
     }
 }
 
