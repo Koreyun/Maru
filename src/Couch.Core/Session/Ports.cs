@@ -135,6 +135,12 @@ public interface IDesktop
     void WakeDisplay();
     void ParkCursor();
     void CenterCursor();
+
+    /// <summary>Where the mouse pointer is, or null when it cannot be read.</summary>
+    (int X, int Y)? PointerAt() => null;
+
+    /// <summary>Puts the pointer there; false, and nothing moved, when no screen in use shows that place.</summary>
+    bool MovePointer(int x, int y) => false;
 }
 
 /// <summary>Playnite Fullscreen or Steam Big Picture.</summary>
@@ -191,6 +197,12 @@ public interface ICurtain
 
     /// <summary>Waits until what <see cref="Begin"/> started is really on screen (up to 8 s).</summary>
     void WaitShown() { }
+
+    /// <summary>
+    /// A question on it, with a quiet line under it (PictureCheck). Returns at once, and is called again
+    /// each time the line changes.
+    /// </summary>
+    void Ask(string question, string detail) => Show(question);
 
     /// <summary>Hides it; its process stays ready for the way back.</summary>
     void Hide();

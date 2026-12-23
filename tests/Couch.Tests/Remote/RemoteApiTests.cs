@@ -244,7 +244,8 @@ public class RemoteApiTests
     {
         string cookie = PairAndGetCookie();
         string page = _api.Handle(Get("/", cookie)).Body;
-        Assert.Equal(Enum.GetValues<RemoteButton>().OrderBy(b => b), RemotePage.Offered.OrderBy(b => b));
+        // View opens the same menu as Menu, so the page has one button for it.
+        Assert.Equal(Enum.GetValues<RemoteButton>().Where(b => b != RemoteButton.View).OrderBy(b => b), RemotePage.Offered.OrderBy(b => b));
         var named = System.Text.RegularExpressions.Regex.Matches(page, "data-b=\"([a-z0-9-]+)\"").Select(m => m.Groups[1].Value).ToList();
         Assert.Equal(RemotePage.Offered.Select(RemoteButtons.Name).OrderBy(n => n), named.OrderBy(n => n));
         // The volume row is there but hidden until the shell says the TV's volume applies.

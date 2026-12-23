@@ -21,7 +21,7 @@ namespace Couch.Shell.QuickMenu;
 
 /// <summary>
 /// Runs the quick menu in the shell. The agent watches the controller for the chord and sends
-/// ShowQuickMenu; this opens the menu over whatever is in front (a game, or the shell), takes
+/// ShowQuickMenu; this opens the menu over whatever is in front (a game, a web app, or the shell), takes
 /// the focus only then, and on close hides it and gives the focus back to the window that had
 /// it, logging both. Volume and quit act for real only when the agent runs with --live;
 /// otherwise they are dry runs (QuickMenuDryRun), like everything else in Couch.
@@ -80,7 +80,7 @@ public sealed class QuickMenuHost
     }
 
     /// <summary>
-    /// The quick menu sounds as the main menu does (NavigationFrame): Select as it opens, Back as B
+    /// The quick menu sounds as a sheet does (NavigationFrame): Select as it opens, Back as B
     /// or the toggle closes it or steps back inside it. Moves and presses sound through its rows.
     /// </summary>
     private static void PlayBack() => Design.Controls.CouchSounds.Player.Play(Couch.Core.Design.UiSound.Back);
@@ -93,7 +93,13 @@ public sealed class QuickMenuHost
         // QuickMenuShowsTime: read first, so the game's start is looked up only when the menu shows it.
         bool showsTime = ShowsTime();
         if (_game is not null) _game.LooksUpStart = showsTime;
+        var play = Pages.Home.HomeRoutes.For(_host).Play;
+        // A web app is not a game to quit: its card is Back to Maru.
+        var apps = Pages.Apps.WebAppsShell.For(_host);
+        var app = apps.Run?.Current;
         var game = CurrentGame();
+        // Maru's own pages are in front, as far as they lead anywhere (ShellController.Places).
+        bool own = app is null && (_host.Window.IsActive || play?.IsPlaying != true);
         ISystemVolume volume = _volume is null ? new NoVolume()
             : live ? _volume : new QuickMenuDryRun.Volume(_volume, _log);
         IRunningGame running = live ? game : new QuickMenuDryRun.Game(game, _log);
@@ -115,6 +121,15 @@ public sealed class QuickMenuHost
         {
             // The time and how long the game has run, under the title (QuickMenuShowsTime, off by default).
             ShowsTime = showsTime,
+            Places = own ? _host.Controller.Places() : [],
+            Profile = own && _host.Profiles is { } p ? new ProfileChoice(p.Current, p.Open) : null,
+            Said = own ? text => _host.Frame.ShowToast(text) : null,
+            App = app is null ? null : new WebAppChoice(app.Name, () =>
+            {
+                if (!apps.TryReturn($"{QuickMenuPanel.BackToMaruTitle} in the quick menu")) return false;
+                _previous = 0; // the shell has the front now: the focus does not go back to the app
+                return true;
+            }),
         };
         _model.Closed += OnClosed;
         double made = took.Elapsed.TotalMilliseconds;
@@ -288,9 +303,9 @@ public sealed class QuickMenuHost
                     Design.Controls.CouchSounds.Player.Play(Couch.Core.Design.UiSound.Bump);
                 }
                 break;
-            case NavAction.View:
+            case NavAction.View or NavAction.Menu:
                 PlayBack();
-                _model.Close("View tapped");
+                _model.Close($"{action} tapped");
                 break;
             case NavAction.Activate:
                 FocusController.Activate(_panel);
@@ -341,7 +356,7 @@ public sealed class QuickMenuHost
     {
         if (_game is null) return NoRunningGame.Instance;
         var playing = Pages.Home.HomeRoutes.For(_host).Play?.Current;
-        if (playing is null) _game.Clear();
+        if (playing is null || Couch.Core.WebApps.WebAppIds.IsWebApp(playing.Id)) _game.Clear();
         else if (_game.Current?.Id != playing.Id) _game.Track(playing);
         return _game;
     }

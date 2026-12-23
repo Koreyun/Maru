@@ -11,7 +11,7 @@ namespace Couch.Shell.Host;
 
 /// <summary>
 /// The Power menu's shell side: the one sleep timer and the one
-/// PowerMenuModel shared by the main menu and the quick menu. The agent does the work
+/// PowerMenuModel of the quick menu. The agent does the work
 /// (PowerRequest; it puts the desk back first). While the timer runs it is ticked once a second
 /// (no timer runs otherwise): in its last minute a quiet note counts down in the toast (no sound),
 /// and when it runs out the agent is asked for everything off.

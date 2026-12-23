@@ -8,8 +8,8 @@ using Couch.Platform.Windows.Input;
 namespace Couch.Agent;
 
 /// <summary>
-/// Watches the controller for the quick menu chord (View + Start held, see QuickMenuChord) and
-/// tells the shell to show its quick menu. It runs in the agent because the shell only reads the
+/// Watches the controller for the quick menu's buttons (QuickMenuButtons, see QuickMenuChord) and
+/// tells the shell to show its quick menu; and for the buttons that go back to the desk (DeskButtons). It runs in the agent because the shell only reads the
 /// pad while its own window is in front, and the quick menu matters most while a game is.
 /// Reads the pad (XInput) only in couch mode with a shell connected (QuickMenuPoller): at the
 /// desk it reads nothing and looks again twice a second, from a cached couch flag (CouchFlag:
@@ -23,7 +23,7 @@ public sealed class QuickMenuWatcher : IDisposable
 
     private readonly AgentHost _host;
     private readonly ShellLink _link;
-    private readonly QuickMenuChord _chord;
+    private readonly QuickMenuChord _chord, _deskChord;
     private readonly QuickMenuPoller _poller;
     private readonly CouchFlag _couch;
     private readonly CancellationTokenSource _stop = new();
@@ -35,18 +35,20 @@ public sealed class QuickMenuWatcher : IDisposable
         _host = host;
         _link = link;
         var s = host.Settings;
-        _chord = new QuickMenuChord(TimeSpan.FromMilliseconds(s.QuickMenuChordHoldMs), s.QuickMenuChord);
+        _chord = new QuickMenuChord(TimeSpan.FromMilliseconds(s.QuickMenuChordHoldMs), () => PadCombo.ForQuickMenu(s));
+        _deskChord = new QuickMenuChord(Couch.Core.Session.ControllerWatcher.ChordHold, () => PadCombo.ForDesk(s));
         string state = host.Files.State;
         _couch = new CouchFlag(() =>
         {
             var info = new FileInfo(state);
             return info.Exists ? (info.LastWriteTimeUtc, info.Length) : null;
         }, () => host.State.Load().Couch);
-        _poller = new QuickMenuPoller(pad ?? host.Controllers(), _chord, () => _link.IsShellConnected, _couch.InCouch);
+        _poller = new QuickMenuPoller(pad ?? host.Controllers(), _chord, () => _link.IsShellConnected, _couch.InCouch,
+            _deskChord, () => PadCombo.ForDesk(s) != GamepadButtons.None);
         host.Session.Started += Wake;
         host.Log.Line(s.QuickMenuChord
-            ? $"quick menu: watching for View + Start held {_chord.Hold.TotalMilliseconds:0} ms (QuickMenuChord), and Guide when it is ever reported; the pad is read every {QuickMenuChord.PollInterval.TotalMilliseconds:0} ms in couch mode with a shell connected, not at the desk"
-            : "quick menu: the View + Start chord is off (QuickMenuChord = false); only Guide would open it, and XInput does not report Guide");
+            ? $"quick menu: watching for {PadCombo.Show(PadCombo.ForQuickMenu(s))} held {_chord.Hold.TotalMilliseconds:0} ms (QuickMenuButtons); the pad is read every {QuickMenuChord.PollInterval.TotalMilliseconds:0} ms in couch mode with a shell connected, not at the desk"
+            : "quick menu: its buttons are off (QuickMenuChord = false)");
         _thread = new Thread(Run) { IsBackground = true, Name = "quick menu chord" };
         _thread.Start();
     }
@@ -71,6 +73,7 @@ public sealed class QuickMenuWatcher : IDisposable
                 var (fired, next) = _poller.Step(clock.Elapsed);
                 wait = next;
                 if (fired) Fire();
+                if (_poller.DeskAsked) _host.AskForDesk($"buttons: {_deskChord.LastTrigger} (DeskButtons)");
             }
             catch (Exception ex) { _host.Log.Warn("quick menu: reading the controller failed: " + ex.Message); }
             if (_poller.Watching != watching)

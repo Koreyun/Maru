@@ -100,6 +100,8 @@ public sealed class SettingDescriptor
             Choices.FirstOrDefault(c => string.Equals(c.Value, s, StringComparison.OrdinalIgnoreCase))?.Label ?? s,
         string { Length: 0 } => Info.EmptyText.Length > 0 ? Info.EmptyText : "Not set",
         string s when Info.IsScreen => ScreenNames.For(s, screens),
+        string s when Info.IsPadCombo => Couch.Core.Input.PadCombo.Parse(s) is { Combo: { } combo } ? Couch.Core.Input.PadCombo.Show(combo.Buttons) : s,
+        string s when Info.IsSessionAction => Couch.Core.Links.SessionActions.Describe(s),
         string s when Info.IsController => PlainWords.Controller(s),
         string s when Info.IsProgram => PlainWords.ProgramPlace(s),
         string s when Info.IsSoundDevice => Couch.Core.Setup.SwitchPreview.DeviceName(s),
@@ -121,6 +123,8 @@ public sealed class SettingDescriptor
     {
         string[] list => "[" + string.Join(", ", list) + "]",
         bool or int => Format(value),
+        // An address often holds its own password.
+        string s when Info.IsSessionAction => Couch.Core.Links.SessionActions.Describe(s),
         string when Kind == SettingKind.Choice => Format(value),
         null => "",
         _ => value.ToString() ?? "",

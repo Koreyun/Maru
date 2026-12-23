@@ -22,10 +22,10 @@ public interface IShellNavigator
     Task<bool> SendToAgent(IpcMessage message);
     ILogger Log { get; }
 
-    /// <summary>The Power menu and the sleep timer (ShellPower); null where there is none (the main menu then has no Power row).</summary>
+    /// <summary>The Power menu and the sleep timer (ShellPower); null where there is none.</summary>
     ShellPower? Power => null;
 
-    /// <summary>Settings are out of reach: no Settings row in the menu, no Settings tab.</summary>
+    /// <summary>Settings are out of reach: not in Go to, no Settings tab.</summary>
     bool SettingsHidden => false;
 
     /// <summary>The profile in use has no way to this tab (Kids: Settings and Music): LB and RB step over it.</summary>
@@ -37,7 +37,7 @@ public interface IShellNavigator
 
 /// <summary>
 /// The parts of the one button model that are the same on every screen (docs/DESIGN-SYSTEM.md,
-/// "Controller"): Start opens the main menu, X the focused item's options, Y Search, LB/RB
+/// "Controller"): X the focused item's options, Y Search, LB/RB
 /// the top tabs (Home, Games, Watch, Music, Search, Settings), and B on Home asks "Return home?" with
 /// Stay focused. Pages take a button first when they have their own meaning for it.
 /// </summary>
@@ -51,93 +51,29 @@ public sealed class ShellController(IShellNavigator shell)
         && shell.RouteOf(Frame.CurrentPage) != ShellRoutes.Setup;
 
     /// <summary>
-    /// Start: Home, Games, Surprise me, Watch, Music, Settings, Power and Back to the desk, in a menu
-    /// sliding in from the right. Start again or B closes it. Eight rows stand in the height of a
-    /// sheet's seven (Size.MenuRowHeight). Search left the menu for Power when it came: Y opens it
-    /// on every screen, and LB/RB reach its tab.
+    /// The quick menu's Go to: Home, Games, Watch, Music, Search, Settings and Surprise me, the space
+    /// you are in marked. None where leaving would lose something: over the player (B leaves it),
+    /// while typing, and behind a question that waits for its answer.
     /// </summary>
-    /// <summary>The main menu's title.</summary>
-    public const string MainMenuTitle = "Menu";
-
-    public void OpenMainMenu()
+    public IReadOnlyList<Couch.Core.QuickMenu.QuickMenuPlace> Places()
     {
-        if (Frame.HasOverlay) return;
-        string? here = shell.RouteOf(Frame.CurrentPage);
-        bool home = Frame.Pages.Count <= 1;
-        var choices = new List<MenuChoice>
+        if (Frame.HasOverlay || Frame.CurrentPage is global::Couch.Shell.Pages.Media.PlayerPage or global::Couch.Shell.Controls.Keyboard.KeyboardPage) return [];
+        string? here = Frame.Pages.Count <= 1 ? ShellRoutes.Home : SpaceRoute();
+        var places = new List<Couch.Core.QuickMenu.QuickMenuPlace>();
+        void Add(string route, string icon, Action go)
         {
-            new("Home", "IconHome", () => Go(GoHome)),
-            new("Games", "IconLibrary", () => Go(() => OpenTab(ShellRoutes.Games))),
-            // A game at random, on the Games space's shelf with focus on Play (GamesSpacePage.SurpriseMe).
-            new("Surprise me", "IconDice", () => Go(SurpriseMe)),
-            new("Watch", "IconFilm", () => Go(() => OpenTab(ShellRoutes.Media))),
-        };
-        // No Music with its tab off (setting MusicTab); a Kids profile has neither it nor Settings.
-        if (!shell.IsHidden(ShellRoutes.Music)) choices.Add(new("Music", "IconMusic", () => Go(() => OpenTab(ShellRoutes.Music))));
-        if (shell.Power is null) choices.Add(new("Search", "IconSearch", () => Go(OpenSearch)));
-        if (!shell.SettingsHidden) choices.Add(new("Settings", "IconSettings", () => Go(() => OpenTab(ShellRoutes.Settings))));
-        if (shell.Power is not null) choices.Add(new(Couch.Core.Power.PowerMenuModel.Title, "IconPower", () => Go(() => OpenPowerMenu("the main menu"))));
-        choices.Add(new("Exit to desktop", "IconDesk", () => Go(() => AskBackToDesk(force: true))));
-        // Titled Menu, not with the app's name: the main screens never name the app (Apple-style,
-        // as States says); the sheets opened from it keep "Menu" as their eyebrow.
-        var sheet = new CouchSheet("", MainMenuTitle, choices);
-        // The most likely choice: the space you are in (so A does nothing surprising), else Home.
-        int at = home || SpaceRoute() is not { } space ? 0 : Math.Max(0, choices.FindIndex(c => c.Title == ShellRoutes.DisplayName(space)));
-        shell.Log.Line($"shell: main menu opened on {here ?? "a page"}");
-        Frame.OpenOverlay(sheet, sheet.Rows[at], toggle: NavAction.Menu);
-    }
-
-    /// <summary>
-    /// Power (the main menu): Sleep timer, Turn off the TV, Sleep, Restart, Shut down, in a sheet.
-    /// Each action asks first with Cancel focused (and on B); the sleep timer opens its list, the
-    /// one in use ticked. The agent does the work and puts the desk back first (PowerControl).
-    /// </summary>
-    public bool OpenPowerMenu(string where)
-    {
-        if (shell.Power is not { } power || Frame.HasOverlay) return false;
-        var model = power.Model;
-        var choices = new List<MenuChoice>();
-        // Profiles: "Who's watching?" from here, the profile in use as its value.
-        if (shell.Profiles is { } profiles)
-            choices.Add(new(global::Couch.Shell.Pages.Profiles.ProfileFlow.SwitchProfile, "IconPerson", () => { Frame.CloseAllOverlays(); profiles.Open(); }, profiles.Current));
-        foreach (var c in model.Choices)
-            choices.Add(new(Couch.Core.Power.PowerMenuModel.Words(c), Couch.Core.Power.PowerMenuModel.Icon(c), () => ChoosePower(power, c, where), model.Value(c)));
-        var sheet = new CouchSheet("Menu", Couch.Core.Power.PowerMenuModel.Title, choices);
-        shell.Log.Line($"shell: power menu opened from {where}; sleep timer: {model.Value(Couch.Core.Power.PowerChoice.SleepTimer)}");
-        Frame.OpenOverlay(sheet, sheet.Rows[0], toggle: NavAction.Menu);
-        return true;
-    }
-
-    private void ChoosePower(ShellPower power, Couch.Core.Power.PowerChoice c, string where)
-    {
-        Frame.CloseAllOverlays();
-        var model = power.Model;
-        if (c == Couch.Core.Power.PowerChoice.SleepTimer)
-        {
-            var timer = model.TimerChoices();
-            var rows = new List<MenuChoice>();
-            foreach (var t in timer)
-                rows.Add(new(t.Title, t.Current ? "IconCheck" : "IconBlank", () =>
-                {
-                    Frame.CloseOverlay(sound: false);
-                    Frame.ShowToast(model.ChooseTimer(t));
-                }));
-            var sheet = new CouchSheet(Couch.Core.Power.PowerMenuModel.Title, Couch.Core.Power.PowerMenuModel.Words(c), rows);
-            int focus = Math.Max(0, timer.ToList().FindIndex(t => t.Current));
-            Frame.OpenOverlay(sheet, sheet.Rows[focus], toggle: NavAction.Menu);
-            return;
+            // No Music with its tab off (setting MusicTab); a Kids profile has neither it nor Settings.
+            if (!shell.IsHidden(route)) places.Add(new(ShellRoutes.DisplayName(route), icon, route == here, go));
         }
-        var q = Couch.Core.Power.PowerMenuModel.Question(c);
-        var dialog = new CouchConfirm(q.Title, q.Body,
-            q.Confirm, () => { Frame.CloseOverlay(sound: false); _ = ConfirmPower(model, c, where); },
-            Couch.Core.Power.PowerQuestion.Cancel, () => Frame.CloseOverlay());
-        Frame.OpenOverlay(dialog, dialog.Safe, onBack: () => Frame.CloseOverlay());
-    }
-
-    private async Task ConfirmPower(Couch.Core.Power.PowerMenuModel model, Couch.Core.Power.PowerChoice c, string where)
-    {
-        string said = await model.Confirm(c, where);
-        Frame.ShowToast(said, said == Couch.Core.Power.PowerMenuModel.AgentMissing ? ToastKind.Error : ToastKind.Info);
+        Add(ShellRoutes.Home, "IconHome", GoHome);
+        Add(ShellRoutes.Games, "IconLibrary", () => OpenTab(ShellRoutes.Games));
+        Add(ShellRoutes.Media, "IconFilm", () => OpenTab(ShellRoutes.Media));
+        Add(ShellRoutes.Music, "IconMusic", () => OpenTab(ShellRoutes.Music));
+        Add(ShellRoutes.Search, "IconSearch", OpenSearch);
+        Add(ShellRoutes.Settings, "IconSettings", () => OpenTab(ShellRoutes.Settings));
+        // A game at random, on the Games space's shelf with focus on Play (GamesSpacePage.SurpriseMe).
+        places.Add(new("Surprise me", "IconDice", false, SurpriseMe));
+        return places;
     }
 
     /// <summary>X: the focused item's options (Play, Details, Favourite, Hide, Mark watched); false when it has none.</summary>
@@ -243,10 +179,10 @@ public sealed class ShellController(IShellNavigator shell)
         Frame.TrimTo(depth + 1);
         shell.Replace(route);
     }
-    /// <summary>B on Home (or Back to the desk in the menu): a question with Stay focused, so a stray press never leaves.</summary>
+    /// <summary>B on Home: a question with Stay focused, so a stray press never leaves.</summary>
     public bool AskBackToDesk() => AskBackToDesk(force: false);
 
-    /// <summary>"Return home?" from any page, as the main menu's row asks it (the phone remote's Back to the desk).</summary>
+    /// <summary>"Exit to desktop?" from any page (the phone remote's Back to the desk).</summary>
     public bool AskBackToDeskFromAnywhere() => AskBackToDesk(force: true);
 
     private bool AskBackToDesk(bool force)
@@ -302,13 +238,13 @@ public sealed class ShellController(IShellNavigator shell)
         return dialog;
     }
 
-    /// <summary>Home from anywhere (the main menu).</summary>
+    /// <summary>Home from anywhere (Go to).</summary>
     public void GoHome()
     {
         if (Frame.Pages.BackToRoot()) CouchSounds.Player.Play(UiSound.Back);
     }
 
-    /// <summary>A tab from the main menu: the same move as LB/RB to it (nothing when you are on it).</summary>
+    /// <summary>A tab from Go to: the same move as LB/RB to it (nothing when you are on it).</summary>
     private void OpenTab(string route)
     {
         if (shell.RouteOf(Frame.CurrentPage) == route) return;
@@ -324,12 +260,6 @@ public sealed class ShellController(IShellNavigator shell)
         OpenTab(ShellRoutes.Games);
         if (Frame.CurrentPage is global::Couch.Shell.Pages.Games.GamesSpacePage games) games.SurpriseMe();
         else shell.Log.Line("shell: surprise me: the Games space did not open");
-    }
-
-    private void Go(Action action)
-    {
-        Frame.CloseAllOverlays();
-        action();
     }
 
     private static int IndexOf(IReadOnlyList<string> list, string? item)

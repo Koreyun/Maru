@@ -72,6 +72,8 @@ public static class SettingValidation
                 if (s.Any(char.IsControl)) return "Use one line, without line breaks.";
                 int max = MaxLength(d);
                 if (s.Length > max) return $"Use at most {max} characters.";
+                if (d.Info.IsPadCombo && Couch.Core.Input.PadCombo.Parse(s).Problem is { } combo) return combo;
+                if (d.Info.IsSessionAction && Couch.Core.Links.SessionActions.Problem(s) is { } action) return action;
                 if (d.Info.IsPath && s.Length > 0 && !IsFullPath(s))
                     return d.Info.IsProgram ? "Use the program's full path. Choose Browse to pick it." : "Use a full folder path. Choose Browse to pick it.";
                 if (d.Info.IsScreen && s.Length > 0 && !IsMonitorId(s))
@@ -105,7 +107,7 @@ public static class SettingValidation
 
     /// <summary>The longest a text setting may be: words shown in capitals are short; paths and commands long.</summary>
     public static int MaxLength(SettingDescriptor d) =>
-        d.Info.ShownInCapitals ? 40 : d.Info.IsCommand ? 500 : d.Info.IsPath || d.Info.IsUpdateSource ? 400 : 200;
+        d.Info.ShownInCapitals ? 40 : d.Info.IsCommand ? 500 : d.Info.IsPath || d.Info.IsUpdateSource || d.Info.IsSessionAction ? 400 : 200;
 
     private const int ProcessNameMax = 100;
 
@@ -135,6 +137,8 @@ public static class SettingValidation
         _ when d.Info.IsPath => "a full path, one line",
         _ when d.Info.IsScreen => "a screen ID (three letters, four hex digits), or empty",
         _ when d.Info.IsController => "a controller's hardware ID, or empty",
+        _ when d.Info.IsPadCombo => "up to four controller buttons, like View+Menu, or empty",
+        _ when d.Info.IsSessionAction => "a web address or the full path of a program or script, or empty",
         _ when d.Info.IsCommand => "one line, at most 500 characters",
         _ when d.Info.IsSoundDevice => "part of a sound device's name, one line",
         _ when d.Info.ShownInCapitals => "a few words, at most 40 characters",

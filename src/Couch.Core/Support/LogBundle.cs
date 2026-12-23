@@ -179,7 +179,7 @@ public sealed partial class Redactor
     [GeneratedRegex(@"\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b")]
     private static partial Regex Ipv4();
 
-    [GeneratedRegex(@"(key|token|secret|password|passwd|credential)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(key|token|secret|password|passwd|credential|session(start|end)action)", RegexOptions.IgnoreCase)]
     private static partial Regex SecretName();
 
     /// <summary>A name that suggests a secret (only text values are blanked, so on/off switches such as TvAdbUseSdkKey stay).</summary>

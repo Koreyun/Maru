@@ -559,7 +559,12 @@ public sealed class SetupViewModel
                 steps.Add("Turn the TV on with its own remote and choose the HDMI input this PC is plugged into.");
             string wait = s.CouchIdleSeconds > 0 ? $"for {s.CouchIdleSeconds} seconds" : "until the PC is idle";
             steps.Add($"Leave the mouse and keyboard alone {wait}, then turn your controller on. {app} opens on the TV.");
-            if (s.CouchChord)
+            var go = Couch.Core.Input.PadCombo.ForCouch(s);
+            if (go == Couch.Core.Input.GamepadButtons.Guide)
+                steps.Add("In a hurry? With the controller on, press the Xbox button (PS on PlayStation, Home on Switch).");
+            else if (go != Couch.Core.Input.GamepadButtons.None && go != Couch.Core.QuickMenu.QuickMenuChord.Buttons)
+                steps.Add($"In a hurry? With the controller on, hold {new Couch.Core.Input.PadCombo(go).Words} for 2 seconds.");
+            else if (go != Couch.Core.Input.GamepadButtons.None)
                 steps.Add("In a hurry? With the controller on, hold View and Menu for 2 seconds (Create and Options on PlayStation, minus and plus on Switch).");
             var hotkey = Couch.Core.Input.Hotkey.Parse(s.Hotkey).Hotkey;
             bool keys = hotkey is not null;

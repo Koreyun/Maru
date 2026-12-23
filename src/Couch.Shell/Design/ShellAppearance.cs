@@ -23,13 +23,13 @@ public static class ShellAppearance
     private static string? _applied;
 
     /// <summary>The settings whose change is applied at once (the settings screen re-applies on these).</summary>
-    public static readonly string[] LiveSettings = ["Theme", "AccentColor", "UiSounds", "UiSoundVolume", "SplashSoundVolume", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox", "MusicTab",
+    public static readonly string[] LiveSettings = ["Theme", "AccentColor", "UiSounds", "UiSoundVolume", "SplashSoundVolume", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox", "QuickMenuChord", "QuickMenuButtons", "MusicTab",
         "TextSize", "ReduceMotion", "HighContrast"];
 
     public static void Apply(CouchSettings s, ILogger? log = null)
     {
         var look = AccessibilityLook.From(s);
-        string key = $"{s.Theme}|{s.AccentColor}|{s.UiSounds}|{s.UiSoundVolume}|{s.SplashSoundVolume}|{s.FocusTilt}|{s.ControllerRumble}|{s.PadNavigationBeyondXbox}|{s.MusicTab}|{look.Name}";
+        string key = $"{s.Theme}|{s.AccentColor}|{s.UiSounds}|{s.UiSoundVolume}|{s.SplashSoundVolume}|{s.FocusTilt}|{s.ControllerRumble}|{s.PadNavigationBeyondXbox}|{s.QuickMenuChord}|{s.QuickMenuButtons}|{s.MusicTab}|{look.Name}";
         if (key == _applied) return;
         string before = _applied ?? "(defaults)";
         _applied = key;
@@ -39,6 +39,7 @@ public static class ShellAppearance
         ShellAccessibility.TiltSetting = s.FocusTilt;
         ControllerFeel.Rumble = s.ControllerRumble;
         ControllerFeel.OtherPadsMove = s.PadNavigationBeyondXbox;
+        ControllerFeel.QuickMenuButtons = Couch.Core.Input.PadCombo.ForQuickMenu(s);
         Host.ShellRoutes.MusicTab = s.MusicTab;
         log?.Line($"appearance: {before} -> theme, accent, sounds, tilt, rumble, other pads, music tab, accessibility applied -> {key}");
     }
@@ -110,6 +111,9 @@ public static class ControllerFeel
 
     /// <summary>PlayStation and Switch pads move around too (setting PadNavigationBeyondXbox, on by default).</summary>
     public static bool OtherPadsMove { get; set; } = true;
+
+    /// <summary>The buttons that open the quick menu, and come back from an app (setting QuickMenuButtons).</summary>
+    public static Couch.Core.Input.GamepadButtons QuickMenuButtons { get; set; } = Couch.Core.QuickMenu.QuickMenuChord.Buttons;
 
     /// <summary>The pads (Platform.Windows XInputGamepad); null in tests and screenshots.</summary>
     public static Couch.Core.Input.IGamepadRumble? Pads { get; set; }

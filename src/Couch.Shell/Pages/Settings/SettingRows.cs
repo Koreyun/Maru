@@ -93,6 +93,7 @@ internal static class SettingRows
                     var now = vm.Item(item.Name);
                     // Surround's delays and volumes: set by ear on the Speaker sync page, never typed.
                     if (now.Setting.Info.IsSurroundSync) ctx.Push(new SurroundSyncPage(ctx, new SurroundSyncModel(vm, ctx.Surround(), ctx.Log)));
+                    else if (now.Setting.Info.IsPadCombo) ctx.Push(new PadComboPage(ctx, vm, item.Name));
                     else if (now.Kind == SettingKind.Text) TextEntry.Ask(ctx, now.Label, (string)now.Value!, text => vm.SetText(item.Name, text));
                     else ctx.Push(EditorFor(now, vm, ctx));
                 };

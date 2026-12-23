@@ -239,7 +239,7 @@ public static class GameBrowse
 }
 
 /// <summary>
-/// "Surprise me" (a tile at the end of Continue playing, and the main menu): one game at random.
+/// "Surprise me" (a tile at the end of Continue playing, and the quick menu's Go to): one game at random.
 /// Never a hidden game or an app that is not a game; installed games that can be started come
 /// first; games you completed or gave up on step aside while there are others; and the last few
 /// picks are not picked again while anything else is left (never the very last one twice, unless

@@ -205,6 +205,9 @@ public static partial class DesignTokens
         /// <summary>A card in the row over the floor (a sound device, a power action): as wide as fits, never wider.</summary>
         public const double DockRowWidth = 276;
 
+        /// <summary>Kept free at the end of a list that stays on one line (Go to), for "B goes back".</summary>
+        public const double DockBackRoom = 200;
+
         /// <summary>A card's name may take two lines ("Exit to / desktop").</summary>
         public const int DockTitleLines = 2;
     }

@@ -15,7 +15,7 @@ public static class PlainWords
     /// </summary>
     public const string ReturnHome = "Exit to desktop";
 
-    /// <summary>The question before leaving, the same in the main menu, on Home's B and in the quick
+    /// <summary>The question before leaving, the same on Home's B and in the quick
     /// menu.</summary>
     public const string ExitQuestion = ReturnHome + "?";
 
@@ -66,6 +66,10 @@ public static class PlainWords
         if (name.Length == 0 || (name.StartsWith('%') && name.EndsWith('%'))) return drive is null ? "this folder" : "a folder on drive " + drive;
         return drive is null ? $"the {name} folder" : $"the {name} folder on drive {drive}";
     }
+
+    /// <summary>"A, B and C".</summary>
+    public static string List(IReadOnlyList<string> items) =>
+        items.Count < 2 ? string.Concat(items) : string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1];
 
     /// <summary>"1 app", "17 apps", "No apps".</summary>
     public static string Count(int n, string one, string many) => n switch

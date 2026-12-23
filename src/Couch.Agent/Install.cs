@@ -61,6 +61,9 @@ public static class Install
     /// <summary>Removes start-with-Windows if it points at this copy (the exe is about to be deleted).</summary>
     private static void BeforeUninstall(ILogger log)
     {
+        // The links would open a program that is gone.
+        try { Couch.Core.Links.LinkRegistrationRule.Apply(on: false, Environment.ProcessPath!, new Couch.Platform.Windows.Links.WindowsLinkRegistration(), line => log.Information("{Line:l}", line)); }
+        catch (Exception ex) { log.Warning("{Line:l}", "uninstall: the links could not be removed: " + ex.Message); }
         string root = InstallRoot();
         var autostart = Tray.Autostart(log);
         string? before = autostart.Command;

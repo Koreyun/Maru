@@ -59,6 +59,10 @@ public static class Brand
     /// </summary>
     public const string TrayQuitForUpdateSignal = @"Local\Maru.Tray.QuitForUpdate";
 
+    /// <summary>The links that switch between the TV and the desk (maru://start, MaruLink), and the running tray's signals for them.</summary>
+    public const string LinkScheme = "maru";
+    public const string LinkSignal = @"Local\Maru.Tray.Link";
+
     /// <summary>
     /// One full-screen shell at a time (Maru.exe, ShellInstance): its mutex, and the signal a second
     /// start sets to bring the running one to the front.

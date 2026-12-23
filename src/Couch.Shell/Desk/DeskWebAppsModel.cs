@@ -27,7 +27,7 @@ public sealed class DeskWebAppsModel
 
     public const string SectionKey = "web-apps";
     public const string SectionTitle = "Web apps";
-    public const string SectionHelp = "Sites that open full screen in Microsoft Edge from the Apps row on Home. Each keeps its own sign-in. Hold View and Start to come back.";
+    public const string SectionHelp = "Sites that open full screen in Microsoft Edge from the Apps row on Home. Each keeps its own sign-in. Hold View and Start for the menu, which starts with the way back.";
 
     public const string AddTitle = "Add a web app";
     public const string AddHelp = "A site's name and its address. It must start with https://. Its icon is taken from the site.";

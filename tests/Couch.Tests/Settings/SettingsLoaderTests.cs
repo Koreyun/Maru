@@ -43,7 +43,7 @@ public class SettingsLoaderTests
             "RestoreDeskWhenFrontendCloses", "CouchAudioDevice",
         ];
         // Workarounds the prototype did without a switch; CLAUDE.md wants each one named.
-        string[] namedWorkarounds = ["WindowRecheckSeconds", "TvResendInputFromStandby", "QuickMenuChord", "QuickMenuTapAltForFocus"];
+        string[] namedWorkarounds = ["WindowRecheckSeconds", "TvResendInputFromStandby", "QuickMenuChord", "ReadXboxButton", "QuickMenuTapAltForFocus"];
         // New settings Couch needs that the prototype did not have.
         string[] added = ["CurtainOverlapsEnter", "ShellStartsDuringSwitch", "KeepLoadingScreenReady", "DeskAudioDevice", "DeskAudioWaitSeconds", "CouchAudioSettleSeconds", "TvBrand", "TvAdbClient", "TvAdbUseSdkKey", "ShellExe", "MediaFolders", "UpdateSource", "GetTestVersions", "GameFolders", "QuickMenuChordHoldMs", "CouchChord", "Hotkey", "UseSteamStoreMetadata", "SubtitleSize", "RatingCountry", "TvAudioPassthrough",
             "UiSoundVolume", "Theme", "AccentColor", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox", "ShellGpuPictureMemoryMb", "ShellArtworkMemoryMb", "CrashReportsKept", "ShellWarmGpuAtStart", "ShellStageRowTiles", "ShellWarmTabs", "ShellWarmPage", "KeepPostersReady", "FastControllerReading", "PadBluetoothBattery",
@@ -96,7 +96,9 @@ public class SettingsLoaderTests
             "UseImdbRatings", // film and show scores from IMDb's public list (Couch.Media.Metadata.ImdbScores)
             "PlexInWatch", // Plex servers' films and shows in Watch (Pages/Plex/CombinedMediaLibrary.cs)
             "QuietPlayback", "QuietPlaybackLowestProcessorPercent", // the processor kept quiet while a film plays (Couch.Core.Power.QuietPlayback)
-            "KeepCouchWhenDeskNotBack", "StayAtDeskWhenTvMissing"]; // the outside review of rc.44 (CouchSettings.Recovery.cs)
+            "KeepCouchWhenDeskNotBack", "StayAtDeskWhenTvMissing", // the outside review of rc.44 (CouchSettings.Recovery.cs)
+            "RestoreIconsAndPointer", "TvWaitSeconds", "AskOnNewTv", "CouchButtons", "QuickMenuButtons", "DeskButtons", // chosen 2026-12-22: icons, new and slow TVs, own buttons
+            "OpenLinks", "SessionStartAction", "SessionEndAction"]; // links and actions (CouchSettings.Links.cs)
         Assert.Equal(prototype.Concat(namedWorkarounds).Concat(added).Concat(recovery).Concat(install).Concat(library).Concat(gameArtwork).Concat(player).Concat(subtitles).Concat(display).Concat(quiet).Concat(webApps).Concat(trickplay).Concat(artMode).Concat(shares).Concat(audio).Concat(remoteAndPreviews).Concat(profiles).Concat(uxSweep).Concat(clock).Concat(overnight1209).Order(), SettingsLoader.Properties.Select(p => p.Name).Order());
         Assert.Equal("", new CouchSettings().DeskAudioDevice);
         Assert.Equal("androidtv", new CouchSettings().TvBrand); // lg is chosen in settings.json until tested at the TV

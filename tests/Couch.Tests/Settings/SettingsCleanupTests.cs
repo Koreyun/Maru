@@ -88,6 +88,7 @@ public class SettingsCleanupTests
             "CouchDisplay", "TvMonitorId", "DeskMonitorIds", "DisableWindowAnimationsInCouchMode", "RefreshHdrOnReturn", "TvInDeskLayout",
             "RestoreWindowPositions", "WindowRecheckSeconds", "MatchRefreshRate", "RefreshMatchAllowMultiples", "CouchTvRateForFilms",
             "RefreshMatchPauseSeconds", "RefreshMatchWhitelist", "ApplyTitleProfiles", "TitleProfilePauseSeconds", "DeskDisplayFallback",
+            "RestoreIconsAndPointer", "TvWaitSeconds", // later
         ];
         Assert.Equal(expected.Order(), SettingsCatalog.All.Where(LiveSettings.WaitsForDesk).Select(d => d.Name).Order());
     }

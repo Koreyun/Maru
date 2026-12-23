@@ -113,6 +113,14 @@ public sealed partial class CouchSettings
     public bool RestoreWindowPositions { get; init; } = true;
 
     /// <summary>
+    /// Remember where the desktop's icons and the mouse pointer are before couch mode, and put them back
+    /// afterwards (IconKeeper): Windows moves the icons of a screen that goes away, and does not always
+    /// move them back. Off: the icons are left to Windows, and the pointer goes to the middle.
+    /// </summary>
+    [SettingInfo(SettingGroup.PictureAndTv, "Put icons and pointer back", "Remember where the desktop icons and the mouse pointer were, and put them back after couch mode.", Tier = SettingTier.More, WaitsForDesk = true)]
+    public bool RestoreIconsAndPointer { get; init; } = true;
+
+    /// <summary>
     /// Workaround: a window that changes its DPI late shrinks to a third after it was put back,
     /// or minimizes. This long after putting windows back they are read again, and any that moved
     /// is put back once more (logged before and after). 0: off.
@@ -127,11 +135,15 @@ public sealed partial class CouchSettings
     public string ControllerHardwareId { get; init; } = "";
 
     /// <summary>
-    /// Holding View + Menu for two seconds starts couch mode from the desk, also when the keyboard or
+    /// Holding CouchButtons for two seconds starts couch mode from the desk, also when the keyboard or
     /// mouse was used within CouchIdleSeconds, where a controller that only connects is ignored.
     /// </summary>
-    [SettingInfo(SettingGroup.ControllersAndRemote, "Start with View + Menu", $"Hold View and Menu for 2 seconds to open {Couch.Core.Brand.AppName} on the TV, even while the PC is in use. PlayStation: Create and Options. Switch: minus and plus.", Tier = SettingTier.More)]
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Start with buttons", $"Hold the controller buttons below for 2 seconds to open {Couch.Core.Brand.AppName} on the TV, even while the PC is in use.", Tier = SettingTier.More)]
     public bool CouchChord { get; init; } = true;
+
+    /// <summary>The buttons for CouchChord (PadCombo).</summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Buttons that start it", $"Which buttons open {Couch.Core.Brand.AppName} on the TV. The Xbox button alone needs one press; Windows can open its Game Bar with it too. View and Menu are Create and Options on PlayStation, minus and plus on Switch.", IsPadCombo = true, Tier = SettingTier.More)]
+    public string CouchButtons { get; init; } = "View+Menu";
 
     /// <summary>Seconds without keyboard/mouse before the desk counts as idle (0 = screen-off time minus 5).</summary>
     [SettingInfo(SettingGroup.ControllersAndRemote, "Desk idle after", "How long without keyboard or mouse before the desk counts as idle. 0: the screen-off time minus 5 s.", Min = 0, Max = 3600, Step = 5, Unit = "s", Tier = SettingTier.More)]
@@ -146,14 +158,29 @@ public sealed partial class CouchSettings
     public int ControllerWaitSeconds { get; init; } = 15;
 
     /// <summary>
-    /// Workaround: XInput does not report the Guide button, so holding View (Back) and Start
-    /// together opens the quick menu (volume, back to the desk, quit the game). false = off.
+    /// Holding QuickMenuButtons opens the quick menu over whatever is in front: Maru, a film, a game
+    /// or a web app. false = off.
     /// </summary>
-    [SettingInfo(SettingGroup.ControllersAndRemote, "Quick menu with View + Start", "Workaround: the Guide button cannot be read, so holding View and Start together opens the quick menu.", Workaround = true, RequiresRestart = true, Tier = SettingTier.Tester)]
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Quick menu with buttons", "Hold the quick menu's buttons to open it anywhere, over a game or a web app too.", Tier = SettingTier.Tester)]
     public bool QuickMenuChord { get; init; } = true;
 
-    /// <summary>How long View + Start must be held to open the quick menu, in milliseconds.</summary>
-    [SettingInfo(SettingGroup.ControllersAndRemote, "Quick menu hold time", "How long View and Start must be held to open the quick menu.", Min = 100, Max = 3000, Step = 100, Unit = "ms", RequiresRestart = true, Tier = SettingTier.More)]
+    /// <summary>The buttons for QuickMenuChord (PadCombo).</summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Quick menu buttons", "Which buttons open the quick menu anywhere, over a game or a web app too.", IsPadCombo = true, Tier = SettingTier.More)]
+    public string QuickMenuButtons { get; init; } = "View+Menu";
+
+    /// <summary>Held for two seconds in couch mode, these buttons go back to the desk (PadCombo). Empty: none do.</summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Exit to desktop buttons", "Hold these for 2 seconds, in a game too, to exit to the desktop. Choose other buttons than the quick menu's.", IsPadCombo = true, EmptyText = "Off", Tier = SettingTier.More)]
+    public string DeskButtons { get; init; } = "";
+
+    /// <summary>
+    /// Workaround: the public XInputGetState leaves the Xbox button (Guide) out, so where a combination
+    /// has it the pad is read through Windows' unnamed XInputGetStateEx. false = the button is not seen.
+    /// </summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Read the Xbox button", "Workaround: Windows does not officially tell programs about the Xbox button. Read it another way when one of your button choices uses it.", Workaround = true, Tier = SettingTier.Tester)]
+    public bool ReadXboxButton { get; init; } = true;
+
+    /// <summary>How long QuickMenuButtons must be held to open the quick menu, in milliseconds.</summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Quick menu hold time", "How long the buttons must be held to open the quick menu.", Min = 100, Max = 3000, Step = 100, Unit = "ms", RequiresRestart = true, Tier = SettingTier.More)]
     public int QuickMenuChordHoldMs { get; init; } = 500;
 
     /// <summary>

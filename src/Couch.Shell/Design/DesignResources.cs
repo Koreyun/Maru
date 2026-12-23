@@ -119,7 +119,6 @@ public sealed partial class DesignResources : ResourceDictionary
         this["ButtonMinWidth"] = T.Size.ButtonMinWidth;
         this["RowHeight"] = T.Size.RowHeight;
         this["QuietRowHeight"] = T.Size.QuietRowHeight;
-        this["MenuRowHeight"] = T.Size.MenuRowHeight;
         this["RowMaxWidth"] = T.Size.RowMaxWidth;
         this["TileWidth"] = T.Size.TileWidth;
         this["TileHeight"] = T.Size.TileHeight;
@@ -231,7 +230,6 @@ public sealed partial class DesignResources : ResourceDictionary
         // At Larger text a row grows for a title on two lines; never below RowHeight (its MinHeight).
         this["RowFixedHeight"] = look.TextSize == Couch.Core.Design.TextSize.Larger ? double.NaN : T.Size.RowHeight;
         this["QuietRowFixedHeight"] = look.TextSize == Couch.Core.Design.TextSize.Larger ? double.NaN : T.Size.QuietRowHeight;
-        this["MenuRowFixedHeight"] = look.TextSize == Couch.Core.Design.TextSize.Larger ? double.NaN : T.Size.MenuRowHeight;
         // The shelf's name sits in the logo's fixed box (ShelfLogoHeight): as many Headline lines as fit, at most two.
         this["ShelfTitleMaxLines"] = look.Lines(2, T.Size.ShelfLogoHeight, T.Type.Headline);
         this["TypedHeight"] = System.Math.Ceiling(look.Step(T.Type.Display).Size * T.Floor.TypedLine);

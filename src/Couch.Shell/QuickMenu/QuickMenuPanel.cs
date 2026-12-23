@@ -17,9 +17,9 @@ namespace Couch.Shell.QuickMenu;
 
 /// <summary>
 /// What the quick menu looks like: a dock at the foot of the screen, over
-/// the running game and a rise of ink. The game's name, the time and how long it has run; at the
-/// right what plays and what B and View do; a wood floor line; under it one row of cards: the
-/// Volume (Up and Down change it, A mutes; "Speakers" while surround plays), where the sound plays,
+/// what is in front and a rise of ink. The game's or app's name, the time and how long it has run; at the
+/// right what plays and what B and View do; a wood floor line; under it one row of cards: set apart
+/// at the start Go to (on Maru's pages) or Back to Maru (over a web app), then the Volume (Up and Down change it, A mutes; "Speakers" while surround plays), where the sound plays,
 /// Mouse mode, the FPS counter, and set apart Quit game, Exit to desktop and Power.
 /// Left and Right move along the dock. A list (sound devices, power, the speakers) and a question
 /// take the name's place over the floor while the dock stays, quiet, under it; B goes back to the
@@ -126,6 +126,8 @@ public sealed class QuickMenuPanel : UserControl
         {
             QuickMenuView.Menu => _menuReturn,
             QuickMenuView.Power => _powerReturn,
+            // On the space you are in, so A does nothing surprising.
+            QuickMenuView.Places => _model.Places.FirstOrDefault(p => p.Here),
             _ => null,
         };
         var target = tag is null ? null : Pressables.Find(p => Equals(p.Tag, tag));
@@ -141,7 +143,7 @@ public sealed class QuickMenuPanel : UserControl
     }
 
     /// <summary>What decides the dock's cards: with the same shape they stay and only take new values.</summary>
-    private string Shape() => $"{string.Join(',', _model.Items)}|{_model.Game?.Id}|{_model.VolumeOnTv}";
+    private string Shape() => $"{string.Join(',', _model.Items)}|{_model.Over}|{_model.VolumeOnTv}";
 
     private void Rebuild()
     {
@@ -176,6 +178,7 @@ public sealed class QuickMenuPanel : UserControl
             case QuickMenuView.SleepTimer: BuildTimer(); break;
             case QuickMenuView.Sound: BuildSound(); break;
             case QuickMenuView.Speakers: BuildSpeakers(); break;
+            case QuickMenuView.Places: BuildPlaces(); break;
             default: BuildMenu(); break;
         }
         // Another list over the floor fades up where the last one stood; the dock under it stays. The menu's
@@ -193,9 +196,9 @@ public sealed class QuickMenuPanel : UserControl
         string? time = _model.TimeLine();
         // With no game the time is the heading; with neither, the floor starts the menu.
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = T.Space.L };
-        if (_model.Game is { } game)
+        if (_model.Over is { } over)
         {
-            var name = Text(game.Name, "title");
+            var name = Text(over, "title");
             name.TextWrapping = TextWrapping.NoWrap;
             name.TextTrimming = TextTrimming.CharacterEllipsis;
             name.MaxWidth = T.Size.TopShelfTextWidth;
@@ -203,10 +206,10 @@ public sealed class QuickMenuPanel : UserControl
         }
         if (time is not null)
         {
-            _time = Text(time, _model.Game is null ? "title numeric" : "body secondary numeric");
+            _time = Text(time, _model.Over is null ? "title numeric" : "body secondary numeric");
             _time.VerticalAlignment = VerticalAlignment.Bottom;
             // On the name's baseline.
-            if (_model.Game is not null) _time.Margin = new Thickness(0, 0, 0, T.Space.Xs);
+            if (_model.Over is not null) _time.Margin = new Thickness(0, 0, 0, T.Space.Xs);
             line.Children.Add(_time);
         }
         if (line.Children.Count > 0) words.Children.Add(line);
@@ -249,6 +252,15 @@ public sealed class QuickMenuPanel : UserControl
         _soundRow = null;
         _mouseRow = _fpsRow = null;
         var items = _model.Items;
+        // Where to: apart at the start, as leaving is at the end.
+        foreach (var item in new[] { QuickMenuItem.BackToMaru, QuickMenuItem.GoTo })
+        {
+            if (!items.Contains(item)) continue;
+            var row = Row(item);
+            row.Margin = new Thickness(0, 0, T.Floor.DockGroupGap, 0);
+            _cards.Add(row);
+        }
+        int groups = _cards.Count + 1;
         if (_model.ShowsChannels)
         {
             var speakers = Dress(new CouchListRow { Title = SpeakersTitle, Value = "Surround", Icon = ScreenCanvas.Resource<Geometry>("IconSound"), Tag = QuickMenuItem.ChannelSoundbar });
@@ -272,7 +284,7 @@ public sealed class QuickMenuPanel : UserControl
         }
         // Every card the same width, the volume wider; with bigger text as much wider as fits.
         int small = _cards.Count - (_volume is null ? 0 : 1);
-        double room = T.ReferenceWidth - 2 * T.SafeArea.Horizontal - T.Floor.DockGroupGap - T.Floor.DockGap * (_cards.Count - 1) - (_volume is null ? 0 : T.Floor.DockWideWidth);
+        double room = T.ReferenceWidth - 2 * T.SafeArea.Horizontal - groups * T.Floor.DockGroupGap - T.Floor.DockGap * (_cards.Count - 1) - (_volume is null ? 0 : T.Floor.DockWideWidth);
         double width = Math.Min(T.Floor.DockCardWidth * _scale, Math.Floor(room / small));
         foreach (var card in _cards)
         {
@@ -304,14 +316,15 @@ public sealed class QuickMenuPanel : UserControl
         }
     }
 
-    /// <summary>A list over the floor: its title, a line about it, then its cards in a row like the dock's (on a second one when they are many).</summary>
-    private void BuildList(string title, string? note, IReadOnlyList<CouchListRow> rows)
+    /// <summary>A list over the floor: its title, a line about it, then its cards in a row like the dock's (on a second one when they are many; never with <paramref name="oneLine"/>, for short names).</summary>
+    private void BuildList(string title, string? note, IReadOnlyList<CouchListRow> rows, bool oneLine = false)
     {
         var words = new StackPanel { Spacing = T.Space.Xs, Children = { Text(title, "title") } };
         if (note is not null) words.Children.Add(Text(note, "caption secondary"));
         var cards = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = T.Floor.DockGap, LineSpacing = T.Floor.DockGap + T.Floor.SillGap };
         double room = T.ReferenceWidth - 2 * T.SafeArea.Horizontal;
         double width = rows.Count == 0 ? 0 : Math.Clamp(Math.Floor((room + T.Floor.DockGap) / rows.Count) - T.Floor.DockGap, T.Floor.DockCardWidth * _scale, T.Floor.DockRowWidth * _scale);
+        if (oneLine) width = Math.Min(T.Floor.DockCardWidth * _scale, Math.Floor((room - T.Floor.DockBackRoom * _scale + T.Floor.DockGap) / Math.Max(1, rows.Count)) - T.Floor.DockGap);
         foreach (var row in rows)
         {
             Dress(row);
@@ -323,6 +336,28 @@ public sealed class QuickMenuPanel : UserControl
         }
         Over(new StackPanel { Spacing = T.Space.L, Children = { words, cards } }, CouchHintBar.PadOnly(Text("", "caption tertiary"), BackLine));
     }
+
+    /// <summary>The Go to card and the title of its list.</summary>
+    public const string GoToTitle = "Go to";
+
+    /// <summary>The web app's way back.</summary>
+    public const string BackToMaruTitle = "Back to " + Couch.Core.Brand.AppName;
+
+    /// <summary>Maru's spaces, each with its icon; the focus is on the one you are in.</summary>
+    private void BuildPlaces()
+    {
+        var rows = new List<CouchListRow>();
+        foreach (var place in _model.Places)
+        {
+            var row = new CouchListRow { Title = place.Title, Icon = ScreenCanvas.Resource<Geometry>(place.Icon), Value = place.Here ? HereValue : null, Tag = place };
+            row.Click += (_, _) => _model.ChoosePlace(place);
+            rows.Add(row);
+        }
+        BuildList(GoToTitle, null, rows, oneLine: true);
+    }
+
+    /// <summary>The value of the space you are in.</summary>
+    public const string HereValue = "You are here";
 
     private void BuildSpeakers() =>
         BuildList(SpeakersTitle, null, [.. _model.Items.Where(i => QuickMenuModel.ChannelsOf(i).Count > 0).Select(ChannelSlider)]);
@@ -402,7 +437,7 @@ public sealed class QuickMenuPanel : UserControl
         var row = Dress(new CouchListRow { Title = Title(item), Icon = ScreenCanvas.Resource<Geometry>(IconOf(item)), Tag = item });
         row.Click += async (_, _) =>
         {
-            if (item is QuickMenuItem.Sound or QuickMenuItem.Power or QuickMenuItem.QuitGame or QuickMenuItem.BackToDesk) _menuReturn = item;
+            if (item is QuickMenuItem.GoTo or QuickMenuItem.Sound or QuickMenuItem.Power or QuickMenuItem.QuitGame or QuickMenuItem.BackToDesk) _menuReturn = item;
             await _model.Choose(item);
         };
         return row;
@@ -496,8 +531,7 @@ public sealed class QuickMenuPanel : UserControl
     }
 
     /// <summary>
-    /// "Exit to desktop?" in the main menu's words, Stay first and focused (the safe choice), as
-    /// the main menu asks it: before, the quick menu left at once.
+    /// "Exit to desktop?" in the words B on Home uses, Stay first and focused (the safe choice).
     /// </summary>
     private void BuildDeskQuestion()
     {
@@ -523,11 +557,17 @@ public sealed class QuickMenuPanel : UserControl
         Children = { safe, act },
     };
 
-    /// <summary>The Power rows, as in the main menu's Power sheet (one model, one wording).</summary>
+    /// <summary>The Power rows (PowerMenuModel), with Switch profile first where there are profiles.</summary>
     private void BuildPower()
     {
         var power = _model.PowerMenu!;
         var rows = new List<CouchListRow>();
+        if (_model.Profile is { } profile)
+        {
+            var row = new CouchListRow { Title = Pages.Profiles.ProfileFlow.SwitchProfile, Icon = ScreenCanvas.Resource<Geometry>("IconPerson"), Value = profile.Current };
+            row.Click += (_, _) => _model.SwitchProfile();
+            rows.Add(row);
+        }
         foreach (var choice in power.Choices)
         {
             var row = new CouchListRow
@@ -622,6 +662,8 @@ public sealed class QuickMenuPanel : UserControl
         QuickMenuItem.MouseMode => MouseModeTitle,
         QuickMenuItem.Sound => SoundTitle,
         QuickMenuItem.FpsCounter => FpsCounterTitle,
+        QuickMenuItem.GoTo => GoToTitle,
+        QuickMenuItem.BackToMaru => BackToMaruTitle,
         _ => "Close",
     };
 
@@ -636,6 +678,8 @@ public sealed class QuickMenuPanel : UserControl
         QuickMenuItem.MouseMode => "IconPointer",
         QuickMenuItem.Sound => "IconHeadphones",
         QuickMenuItem.FpsCounter => "IconGauge",
+        QuickMenuItem.GoTo => "IconMenu",
+        QuickMenuItem.BackToMaru => "IconHome",
         _ => "IconClose",
     };
 

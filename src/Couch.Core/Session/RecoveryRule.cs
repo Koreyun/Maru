@@ -14,6 +14,9 @@ public static class EnterStep
     public const string LoadingScreen = "loading-screen";
     public const string DeskSound = "desk-sound";
     public const string Windows = "windows";
+
+    /// <summary>The desktop's icons remembered (RestoreIconsAndPointer); undone from icons.json.</summary>
+    public const string Icons = "icons";
     public const string Displays = "displays";
     public const string Animations = "animations";
     public const string Couch = "couch";
@@ -36,7 +39,7 @@ public static class EnterStep
     /// after the frontend is told to show: nobody sees them, and they took about a second the shell's
     /// window waited for. The animations stay before it (its first show would zoom on the TV).
     /// </summary>
-    public static readonly IReadOnlyList<string> InOrder = [Tv, LoadingScreen, DeskSound, Windows, Displays, Animations, Couch, Frontend, DoNotDisturb, UpdateHold, TaskbarFlashes, AutoHdr];
+    public static readonly IReadOnlyList<string> InOrder = [Tv, LoadingScreen, DeskSound, Windows, Icons, Displays, Animations, Couch, Frontend, DoNotDisturb, UpdateHold, TaskbarFlashes, AutoHdr];
 }
 
 /// <summary>What a start finds in state.json.</summary>
@@ -111,7 +114,7 @@ public static class RecoveryRule
         var lines = new List<string>();
         if (!check.Needed) return lines;
         IEnumerable<string> steps = check.Kind == RecoveryKind.LeftInCouch
-            ? [EnterStep.Tv, EnterStep.Frontend, EnterStep.Displays, EnterStep.Windows, EnterStep.DeskSound, EnterStep.Animations,
+            ? [EnterStep.Tv, EnterStep.Frontend, EnterStep.Displays, EnterStep.Windows, EnterStep.Icons, EnterStep.DeskSound, EnterStep.Animations,
                EnterStep.DoNotDisturb, EnterStep.UpdateHold, EnterStep.TaskbarFlashes, EnterStep.AutoHdr, EnterStep.Couch, EnterStep.LoadingScreen]
             : s.EnterSteps.Reverse();
         // A film had switched the TV's refresh rate (P8): put back while the TV is still a screen,
@@ -145,6 +148,7 @@ public static class RecoveryRule
         EnterStep.Displays => DisplaysLine(settings, files, fs),
         EnterStep.Windows => settings.RestoreWindowPositions && fs.FileExists(files.Windows)
             ? $"window positions: {Count(fs.ReadAllText(files.Windows))} from {Path.GetFileName(files.Windows)}" : "window positions: none saved",
+        EnterStep.Icons => settings.RestoreIconsAndPointer && fs.FileExists(files.Icons) ? $"the desktop's icons: from {Path.GetFileName(files.Icons)}" : null,
         EnterStep.DeskSound => s.SavedAudioId.Length == 0 && s.SavedCommsAudioId.Length == 0 ? "the sound devices: none saved, left as they are"
             : $"the sound device {Dash(s.SavedAudioId)}, communications {Dash(s.SavedCommsAudioId)}",
         EnterStep.Animations => s.SavedMinAnimate >= 0 ? $"window animations: {s.SavedMinAnimate} (as before couch mode)" : "window animations: none saved, left as they are",

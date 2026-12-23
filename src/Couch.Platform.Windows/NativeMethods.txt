@@ -75,3 +75,6 @@ CreateWaitableTimerEx
 SetWaitableTimer
 CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 WaitForSingleObject
+GetCursorPos
+MonitorFromPoint
+GetAsyncKeyState

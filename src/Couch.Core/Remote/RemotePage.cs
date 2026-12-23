@@ -18,11 +18,11 @@ public static class RemotePage
     public const string RemoteTitle = Brand.AppName + " remote";
     public const string NotOnTv = Brand.AppName + " isn't open on the TV.";
 
-    /// <summary>The buttons the remote page offers, in page order (a test holds this to RemoteButton).</summary>
+    /// <summary>The buttons the remote page offers, in page order: all but View, which does what Menu does (a test holds this to RemoteButton).</summary>
     public static IReadOnlyList<RemoteButton> Offered { get; } =
     [
         RemoteButton.Up, RemoteButton.Left, RemoteButton.A, RemoteButton.Right, RemoteButton.Down,
-        RemoteButton.B, RemoteButton.X, RemoteButton.Y, RemoteButton.View, RemoteButton.Menu,
+        RemoteButton.B, RemoteButton.X, RemoteButton.Y, RemoteButton.Menu,
         RemoteButton.Back10, RemoteButton.PlayPause, RemoteButton.Forward10,
         RemoteButton.VolumeDown, RemoteButton.Mute, RemoteButton.VolumeUp,
         RemoteButton.Erase, RemoteButton.Desk,
@@ -130,7 +130,6 @@ catch(_){m.className='message bad';m.textContent='The PC did not answer. Is it o
 {{{Cell(RemoteButton.B, "<span class=\"glyph gb\">B</span>", "Back")}}}
 {{{Cell(RemoteButton.X, "<span class=\"glyph gx\">X</span>", "Options")}}}
 {{{Cell(RemoteButton.Y, "<span class=\"glyph gy\">Y</span>", "Search")}}}
-{{{Cell(RemoteButton.View, Svg("M4 5h10v10H4zM10 9h10v10H10"), "Quick menu")}}}
 {{{Cell(RemoteButton.Menu, Svg("M5 7h14M5 12h14M5 17h14"), "Menu")}}}
 </div>
 <div class="row" style="justify-content:center;gap:var(--xl)">

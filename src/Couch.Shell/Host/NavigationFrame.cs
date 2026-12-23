@@ -237,7 +237,7 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
     /// Shows a menu or dialog over the page. Focus moves into it (to <paramref name="focus"/>,
     /// else its first control) and stays inside until it closes; then it returns to where it was.
     /// </summary>
-    /// <param name="toggle">A button that closes it again (Start for the main menu).</param>
+    /// <param name="toggle">A button that closes it again (X for the options).</param>
     /// <param name="onBack">What B does (a dialog's safe choice); closing when null.</param>
     public void OpenOverlay(Control view, InputElement? focus = null, NavAction? toggle = null, Action? onBack = null, Action? closed = null)
     {
@@ -490,6 +490,8 @@ public sealed class NavigationFrame : UserControl, INavigationSurface
                 return true;
             }
             if (top.Toggle == action) { CloseOverlay(); return true; }
+            // The quick menu opens over a sheet or a question too, as over everything else.
+            if (action is NavAction.View or NavAction.Menu) return false;
             // Moves and presses stay inside the menu; nothing behind it reacts to anything else.
             return !(action.IsDirection() || action is NavAction.Activate or NavAction.PageUp or NavAction.PageDown or NavAction.ScrollUp or NavAction.ScrollDown);
         }

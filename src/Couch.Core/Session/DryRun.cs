@@ -32,6 +32,9 @@ public static class DryRun
         AutoHdr = new AutoHdr(real.AutoHdr, log),
         Power = new Power(log),
         TvVolume = new TvVolume(log),
+        DesktopIcons = new DesktopIcons(real.DesktopIcons, log),
+        // Nothing was switched, so there is nothing to ask about.
+        PictureAnswer = null,
         // Controller, Idle, Clock, Lock and Files only read or wait. Files point at the
         // dry-run folder (see SessionFiles), so a dry run never touches a real run's state.
     };
@@ -118,6 +121,14 @@ public static class DryRun
         public void WakeDisplay() => Would(log, "nudge the mouse to wake the screens");
         public void ParkCursor() => Would(log, "park the mouse pointer in the corner");
         public void CenterCursor() => Would(log, "centre the mouse pointer");
+        public (int X, int Y)? PointerAt() => real.PointerAt();
+        public bool MovePointer(int x, int y) { Would(log, $"put the mouse pointer back at {x}, {y}"); return true; }
+    }
+
+    public sealed class DesktopIcons(Couch.Core.Desktop.IDesktopIcons real, ILogger log) : Couch.Core.Desktop.IDesktopIcons
+    {
+        public Couch.Core.Desktop.DesktopIconsReading Read() => real.Read();
+        public int Place(IReadOnlyList<Couch.Core.Desktop.DesktopIcon> icons) { Would(log, $"put {icons.Count} desktop icons back"); return icons.Count; }
     }
 
     public sealed class Frontend(IFrontend real) : IFrontend

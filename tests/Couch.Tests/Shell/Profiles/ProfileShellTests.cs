@@ -254,20 +254,22 @@ public class ProfileShellTests
     [Fact]
     public void A_Kids_profile_has_no_Settings_in_the_menu_nor_as_a_tab_and_Power_offers_Switch_profile() => Headless.Run(() =>
     {
-        using var ui = new ShellUi { SettingsHidden = true, Profiles = ("Mia", () => { }) };
+        bool asked = false;
+        using var ui = new ShellUi { SettingsHidden = true, Profiles = ("Mia", () => asked = true) };
         ui.Power = new ShellPower(ui.Frame, _ => Task.FromResult(true), () => true, Serilog.Core.Logger.None) { HideShutDown = () => true };
         ui.Route(ShellRoutes.Search, () => new Border());
         ui.Show(new Border(), ShellRoutes.Home);
-        ui.Controller.OpenMainMenu();
-        var menu = Assert.IsType<CouchSheet>(ui.Frame.TopOverlay);
-        Assert.DoesNotContain(menu.Rows, r => r.Title == "Settings");
-        ui.Frame.CloseAllOverlays();
-
-        ui.Controller.OpenPowerMenu("test");
-        var power = Assert.IsType<CouchSheet>(ui.Frame.TopOverlay);
-        Assert.Equal(ProfileFlow.SwitchProfile, power.Rows[0].Title);
-        Assert.Equal("Mia", power.Rows[0].Value);
-        Assert.DoesNotContain(power.Rows, r => r.Title == "Shut down");
+        ui.Press(NavAction.Menu);
+        ui.Choose("Go to");
+        Assert.DoesNotContain("Settings", ui.MenuRows);
+        ui.Menu!.Back();
+        ui.Choose("Power");
+        Assert.Equal(ProfileFlow.SwitchProfile, ui.MenuRows[0]);
+        Assert.Equal("Mia", ui.Panel!.Pressables.OfType<CouchListRow>().First().Value);
+        Assert.DoesNotContain("Shut down", ui.MenuRows);
+        ui.Choose(ProfileFlow.SwitchProfile);
+        Assert.True(asked);
+        Assert.False(ui.Menu.IsOpen);
     });
 
     [Fact]

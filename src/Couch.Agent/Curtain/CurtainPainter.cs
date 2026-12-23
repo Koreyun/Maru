@@ -28,8 +28,9 @@ public sealed class CurtainPainter(DesignTokens.ThemePalette? theme = null, bool
     /// <param name="Time">Seconds on the curtain's clock.</param>
     /// <param name="ShownAt">When the screen came to the front (the spinner fades in from here).</param>
     /// <param name="TextAt">When the wording last changed (it rises in from here).</param>
+    /// <param name="Detail">A quiet line under the wording ("" for none).</param>
     /// <param name="ArtVisible">False while waiting behind a game: the ground only.</param>
-    public readonly record struct Frame(double Time, double ShownAt, double TextAt, string Text, bool ArtVisible, bool Settled = false);
+    public readonly record struct Frame(double Time, double ShownAt, double TextAt, string Text, bool ArtVisible, bool Settled = false, string Detail = "");
 
     private readonly DesignTokens.ThemePalette _theme = theme ?? DesignTokens.Themes.Dark;
     private Bitmap? _still;
@@ -37,6 +38,8 @@ public sealed class CurtainPainter(DesignTokens.ThemePalette? theme = null, bool
     private Color _edge = ToColor(L.Ground);
     private Font? _font;
     private float _fontPx;
+    private Font? _detailFont;
+    private float _detailPx;
     private Font? _mark, _hangul;
     private float _markPx;
     private string? _artFile, _logoFile;
@@ -153,6 +156,17 @@ public sealed class CurtainPainter(DesignTokens.ThemePalette? theme = null, bool
         };
         using var brush = new SolidBrush(ToColor(L.TextColor, A(L.TextColor.A, textFade)));
         g.DrawString(words, _font, brush, new RectangleF(ox + inset, top, pw - 2 * inset, px * 2f), sf);
+
+        if (f.Detail.Length == 0) return;
+        float small = (float)(L.DetailStep.Size * lay.Scale);
+        if (_detailFont == null || Math.Abs(_detailPx - small) > 0.01f)
+        {
+            _detailFont?.Dispose();
+            _detailFont = new Font(CurtainFont.TextFamily, small, FontStyle.Regular, GraphicsUnit.Pixel);
+            _detailPx = small;
+        }
+        using var quiet = new SolidBrush(ToColor(L.DetailColor, A(L.DetailColor.A, textFade)));
+        g.DrawString(f.Detail, _detailFont, quiet, new RectangleF(ox + inset, oy + (float)L.DetailTop(lay), pw - 2 * inset, small * 2f), sf);
     }
 
     /// <summary>The part that changes between frames (the spinner and the wording), for a partial repaint.</summary>
@@ -160,7 +174,7 @@ public sealed class CurtainPainter(DesignTokens.ThemePalette? theme = null, bool
     {
         var lay = L.Layout(pw, ph);
         int top = (int)(lay.SpinnerCenterY - lay.SpinnerRadius - lay.SpinnerStroke * 2);
-        int bottom = (int)(lay.TextTop + lay.TextRise + lay.TextSize * 2);
+        int bottom = (int)Math.Max(lay.TextTop + lay.TextRise + lay.TextSize * 2, L.DetailTop(lay) + L.DetailStep.Size * lay.Scale * 2);
         return new Rectangle(ox, oy + top, pw, bottom - top);
     }
 
@@ -252,6 +266,7 @@ public sealed class CurtainPainter(DesignTokens.ThemePalette? theme = null, bool
         _art?.Dispose();
         _logo?.Dispose();
         _font?.Dispose();
+        _detailFont?.Dispose();
         _mark?.Dispose();
         _hangul?.Dispose();
     }

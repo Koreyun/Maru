@@ -105,7 +105,9 @@ public sealed class Tray : ApplicationContext
 
         _hotkeyWindow = new HotkeyWindow(id => _hotkey!.Pressed(id));
         _hotkey = new GlobalHotkey(_hotkeyWindow, host.Log);
-        _hotkey.Toggle += () => Switch("hotkey: switch", toCouch: !InCouch());
+        _hotkey.Toggle += () => Switch("hotkey: switch", toCouch: !InCouch() && !host.Session.EnterWaits);
+        host.DeskAsked = why => Switch(why, toCouch: false);
+        host.Session.NobodyAnswered += () => _ui.Post(_ => _icon.ShowBalloonTip(10000, TrayText.NobodyAnsweredTitle, TrayText.NobodyAnsweredText, ToolTipIcon.Warning), null);
         _hotkey.Apply(host.Settings.Hotkey);
 
         _settings = SettingsFileWatcher.Start(paths, host, startedWith);
@@ -118,6 +120,7 @@ public sealed class Tray : ApplicationContext
                 // The phone remote starts, stops or moves port (FEATURE-RESEARCH item 21).
                 if (changed.Any(d => d.Name is nameof(CouchSettings.PhoneRemote) or nameof(CouchSettings.PhoneRemotePort)))
                     _host.Shell?.Remote?.Apply();
+                if (changed.Any(d => d.Name == nameof(CouchSettings.OpenLinks))) RegisterLinks();
                 // And the TV home screen's link: off in Settings kept listening until the agent restarted.
                 if (changed.Any(d => d.Name is nameof(CouchSettings.OndolLink) or nameof(CouchSettings.OndolLinkPort)))
                     _host.Shell?.Ondol?.Apply();
@@ -151,6 +154,12 @@ public sealed class Tray : ApplicationContext
         // An update about to be applied (maru-agent update apply): quit cleanly before Velopack swaps the folder.
         _quitForUpdate = new EventWaitHandle(false, EventResetMode.AutoReset, Couch.Core.TestInstance.Isolate(Couch.Core.Brand.TrayQuitForUpdateSignal));
         _quitForUpdateWait = ThreadPool.RegisterWaitForSingleObject(_quitForUpdate, (_, _) => _ui.Post(_ => QuitForUpdate(), null), null, Timeout.Infinite, executeOnlyOnce: false);
+        _links = [.. Enum.GetValues<Couch.Core.Links.LinkAction>().Select(action =>
+        {
+            var signal = new EventWaitHandle(false, EventResetMode.AutoReset, Couch.Core.Links.MaruLink.Signal(action));
+            return (signal, ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => _ui.Post(_ => FollowLink(action), null), null, Timeout.Infinite, executeOnlyOnce: false));
+        })];
+        RegisterLinks();
         Current = this;
         _host.Log.Line($"tray: started ({(host.Live ? "live" : "dry run")}) at {SinceProcessStart().TotalMilliseconds:0} ms after the process started");
         // Ready: the icon is next to the clock and the message loop runs.
@@ -230,6 +239,12 @@ public sealed class Tray : ApplicationContext
     {
         // Before setup the defaults are another PC's screens: never switch, offer setup instead.
         if (toCouch && !_host.Setup.Allows(what, _host.Log)) { OfferSetup(); return; }
+        // Couch mode is still waiting for the TV: its wait ends, and it goes back by itself.
+        if (!toCouch && _host.Session.EnterWaits && _host.Session.StopEntering())
+        {
+            _host.Log.Line(what + " -> desk; couch mode stops waiting for the TV");
+            return;
+        }
         if (Interlocked.Exchange(ref _switching, 1) == 1)
         {
             _host.Log.Line($"{what}: ignored, a switch is still running");
@@ -494,6 +509,27 @@ public sealed class Tray : ApplicationContext
         QuitNow();
     }
 
+    private readonly (EventWaitHandle Signal, RegisteredWaitHandle Wait)[] _links;
+
+    /// <summary>Windows' entry for maru:// follows the setting; a dry run leaves it alone.</summary>
+    private void RegisterLinks()
+    {
+        if (!_host.Live) return;
+        try { Couch.Core.Links.LinkRegistrationRule.Apply(_host.Settings.OpenLinks, Environment.ProcessPath!, new Couch.Platform.Windows.Links.WindowsLinkRegistration(), line => _host.Log.Line(line)); }
+        catch (Exception ex) { _host.Log.Warn("links: could not change Windows' entry: " + ex.Message); }
+    }
+
+    /// <summary>`maru-agent link` passed on a link that was opened.</summary>
+    private void FollowLink(Couch.Core.Links.LinkAction action)
+    {
+        string what = "link: " + Couch.Core.Links.MaruLink.For(action);
+        if (!_host.Settings.OpenLinks) { _host.Log.Line(what + ": ignored, OpenLinks is off"); return; }
+        bool couch = InCouch() || _host.Session.EnterWaits;
+        bool toCouch = action switch { Couch.Core.Links.LinkAction.Start => true, Couch.Core.Links.LinkAction.Desk => false, _ => !couch };
+        if (toCouch == couch) { _host.Log.Line($"{what}: already {(couch ? "on the TV" : "at the desk")}"); return; }
+        Switch(what, toCouch);
+    }
+
     private readonly EventWaitHandle _quitForUpdate;
     private readonly RegisteredWaitHandle _quitForUpdateWait;
 
@@ -522,6 +558,7 @@ public sealed class Tray : ApplicationContext
         Current = null;
         _quitForUpdateWait.Unregister(null);
         _quitForUpdate.Dispose();
+        foreach (var (signal, wait) in _links) { wait.Unregister(null); signal.Dispose(); }
         _stop.Cancel();
         _state.Stop();
         _settings?.Dispose();

@@ -3,17 +3,12 @@ using Couch.Core.Input;
 namespace Couch.Core.QuickMenu;
 
 /// <summary>
-/// Opens the quick menu from the controller. The natural button is Guide (the Xbox button), but
-/// the public XInputGetState never reports it (known gap), so the quick menu also opens by a
-/// chord: hold View (Back) and Start together for <see cref="DefaultHold"/>. The chord is a
-/// workaround, so it is a setting that can be switched off (CouchSettings.QuickMenuChord).
+/// Buttons of the controller held together: they open the quick menu, start couch mode or go back
+/// to the desk (settings QuickMenuButtons, CouchButtons, DeskButtons; View and Menu unless
+/// changed). The Xbox button (Guide) by itself counts as it is pressed, since holding it switches
+/// the controller off; it is read by XInputGamepad (setting ReadXboxButton).
 ///
-/// Guide stays wired as a hook: a reading with the Guide bit set opens the menu at once. Today
-/// nothing sets that bit. Later sources that could: Windows.Gaming.Input (RawGameController
-/// button states; the typed Gamepad API has no Guide flag) or the undocumented
-/// XInputGetStateEx (xinput1_4 ordinal 100). Neither is used yet; both need testing on the PC.
-///
-/// Pure: the caller polls the pad and passes the time. One hold fires once; both buttons must be
+/// Pure: the caller polls the pad and passes the time. One hold fires once; the buttons must be
 /// let go before the chord can fire again, and a chord already held when watching starts (or
 /// after <see cref="Reset"/>) does not fire until it is released and pressed again.
 /// </summary>
@@ -28,17 +23,19 @@ public sealed class QuickMenuChord
     /// <summary>How often the agent reads the pad while watching for the chord (about 30 times a second).</summary>
     public static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(33);
 
-    private readonly bool _chordEnabled;
+    private readonly Func<GamepadButtons> _buttons;
+    private GamepadButtons _last;
     private TimeSpan? _heldSince;
     private bool _fired;
     private bool _guideDown;
     private bool _connected;
     private bool _primed;
 
-    public QuickMenuChord(TimeSpan? hold = null, bool chordEnabled = true)
+    /// <param name="buttons">The buttons now, asked at each reading so a changed setting counts at once; none: never fires. Null: View and Menu.</param>
+    public QuickMenuChord(TimeSpan? hold = null, Func<GamepadButtons>? buttons = null)
     {
         Hold = hold is { } h && h > TimeSpan.Zero ? h : DefaultHold;
-        _chordEnabled = chordEnabled;
+        _buttons = buttons ?? (() => Buttons);
     }
 
     public TimeSpan Hold { get; }
@@ -55,11 +52,25 @@ public sealed class QuickMenuChord
         _guideDown = false;
     }
 
-    /// <summary>True exactly once per hold of the chord (or press of Guide).</summary>
+    /// <summary>
+    /// The controller was just switched on: buttons held since then count without letting go, but a
+    /// Guide seen down is that press.
+    /// </summary>
+    public void JustSwitchedOn(TimeSpan now)
+    {
+        Reset();
+        Update(new GamepadState(true, _buttons() == GamepadButtons.Guide ? GamepadButtons.Guide : GamepadButtons.None, 0, 0), now);
+    }
+
+    /// <summary>True exactly once per hold of the buttons (or press of Guide, when it is chosen alone).</summary>
     public bool Update(GamepadState state, TimeSpan now)
     {
-        bool chord = state.Connected && state.Has(Buttons);
-        bool guide = state.Connected && state.Has(GamepadButtons.Guide);
+        var buttons = _buttons();
+        if (buttons != _last) { Reset(); _last = buttons; }
+        if (buttons == GamepadButtons.None) return false;
+        bool alone = buttons == GamepadButtons.Guide;
+        bool chord = !alone && state.Connected && state.Has(buttons);
+        bool guide = alone && state.Connected && state.Has(GamepadButtons.Guide);
 
         if (!_primed)
         {
@@ -76,7 +87,7 @@ public sealed class QuickMenuChord
         // Guide is also the pad's on switch: held as the pad connects, it is that press, not one for the menu.
         if (state.Connected && !_connected) _guideDown = guide;
         _connected = state.Connected;
-        if (guide && !_guideDown) { fire = true; LastTrigger = "Guide"; }
+        if (guide && !_guideDown) { fire = true; LastTrigger = "the Xbox button pressed"; }
         _guideDown = guide;
 
         if (!chord)
@@ -86,10 +97,10 @@ public sealed class QuickMenuChord
             return fire;
         }
         _heldSince ??= now;
-        if (_chordEnabled && !_fired && now - _heldSince.Value >= Hold)
+        if (!_fired && now - _heldSince.Value >= Hold)
         {
             _fired = true;
-            if (!fire) { fire = true; LastTrigger = $"View + Start held {Hold.TotalMilliseconds:0} ms"; }
+            if (!fire) { fire = true; LastTrigger = $"{PadCombo.Show(buttons)} held {Hold.TotalMilliseconds:0} ms"; }
         }
         return fire;
     }

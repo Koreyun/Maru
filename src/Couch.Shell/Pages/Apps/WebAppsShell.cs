@@ -17,8 +17,8 @@ namespace Couch.Shell.Pages.Apps;
 /// <summary>
 /// The web apps in the shell, one per window: the list Home's
 /// Apps row shows (webapps.json, Core WebAppList), the run the Play controller hands "webapp:" ids
-/// to (<see cref="WebAppRun"/>), and the way back: Guide, or the quick menu chord the agent
-/// sends while an app has the TV, brings the shell to the front first (so the desk never shows)
+/// to (<see cref="WebAppRun"/>), and the way back: Back to Maru in the quick menu, which opens
+/// over an app as over a game, brings the shell to the front first (so the desk never shows)
 /// and then closes or minimises the app (<see cref="TryReturn"/>). A test instance's Edge has no
 /// sound (--mute-audio).
 /// </summary>
@@ -163,9 +163,8 @@ public sealed class WebAppsShell
     }
 
     /// <summary>
-    /// Guide (or the quick menu chord) while an app has the TV: the shell comes back in front over
-    /// it, then the app is closed or minimised. False when no app is running, so the chord does
-    /// what it always does (the quick menu).
+    /// Back to Maru in the quick menu while an app has the TV: the shell comes back in front over
+    /// it, then the app is closed or minimised. False when no app is running.
     /// </summary>
     public bool TryReturn(string why)
     {

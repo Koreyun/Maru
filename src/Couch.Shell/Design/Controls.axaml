@@ -403,11 +403,6 @@
     <Style Selector="^.destructive:not(:focus-visible):not(.focus-preview) /template/ PathIcon#PART_Icon">
       <Setter Property="Foreground" Value="{DynamicResource Error}" />
     </Style>
-    <!-- A menu one row longer than a sheet holds (CouchSheet). -->
-    <Style Selector="^.menu">
-      <Setter Property="Height" Value="{DynamicResource MenuRowFixedHeight}" />
-      <Setter Property="MinHeight" Value="{DynamicResource MenuRowHeight}" />
-    </Style>
     <Style Selector="^:value-below">
       <Setter Property="Height" Value="NaN" />
       <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />

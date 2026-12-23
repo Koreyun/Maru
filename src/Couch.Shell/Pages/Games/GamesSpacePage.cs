@@ -300,7 +300,7 @@ public sealed class GamesSpacePage : KeptPage, IOptionsSource, IInitialFocus
     }
 
     /// <summary>
-    /// Surprise me (the tile, or the main menu's choice): picks a game (GameSurprise's rules, the
+    /// Surprise me (the tile, or the quick menu's Go to): picks a game (GameSurprise's rules, the
     /// last picks remembered in views.json) and opens its page, which starts on Play, so A plays
     /// it; B comes back to its cover here. The pick is logged.
     /// </summary>

@@ -6,9 +6,11 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Couch.Core.Design;
 using Couch.Core.Ipc;
+using Couch.Core.QuickMenu;
 using Couch.Shell.Design.Controls;
 using Couch.Shell.Host;
 using Couch.Shell.Input;
+using Couch.Shell.QuickMenu;
 using Serilog;
 
 namespace Couch.Tests.Shell.Ui;
@@ -35,7 +37,9 @@ internal sealed class ShellUi : IShellNavigator, IDisposable
         Frame.PageTransition = null;
         Router = new InputRouter(Frame);
         Controller = new ShellController(this);
-        Router.MenuRequested += Controller.OpenMainMenu;
+        // As ShellHost wires them: one menu on both of the small buttons.
+        Router.MenuRequested += OpenMenu;
+        Router.ViewRequested += OpenMenu;
         Router.SearchRequested += Controller.OpenSearch;
         Router.Options = Controller.OpenOptions;
         Router.Tab = Controller.SwitchTab;
@@ -55,10 +59,10 @@ internal sealed class ShellUi : IShellNavigator, IDisposable
     public RecordingSounds Sounds { get; } = new();
     public ILogger Log => Serilog.Core.Logger.None;
 
-    /// <summary>The Power menu, when a test gives the shell one (the main menu then lists Power instead of Search).</summary>
+    /// <summary>The Power menu, when a test gives the shell one.</summary>
     public ShellPower? Power { get; set; }
 
-    /// <summary>A Kids profile in use (FEATURE-RESEARCH item 20): no Settings row, no Settings tab.</summary>
+    /// <summary>A Kids profile in use (FEATURE-RESEARCH item 20): no Settings in Go to, no Settings tab.</summary>
     public bool SettingsHidden { get; set; }
 
     /// <summary>A Kids profile has no Music either.</summary>
@@ -112,7 +116,7 @@ internal sealed class ShellUi : IShellNavigator, IDisposable
     public bool Press(NavAction action)
     {
         bool handled = Router.Handle(action);
-        Frame.EnsureFocus();
+        if (Menu is not { IsOpen: true }) Frame.EnsureFocus(); // the menu's own window has the focus
         Headless.Settle();
         return handled;
     }
@@ -129,8 +133,51 @@ internal sealed class ShellUi : IShellNavigator, IDisposable
 
     public IReadOnlyList<ButtonHint> Hints => Frame.CurrentHints(Controller.CanSearchFromHere, Frame.Pages.Count <= 1);
 
+    /// <summary>The quick menu as last opened with Menu or View (QuickMenuHost builds it the same way), in its own window.</summary>
+    public QuickMenuModel? Menu { get; private set; }
+    public QuickMenuPanel? Panel { get; private set; }
+    private Window? _menuWindow;
+
+    private void OpenMenu()
+    {
+        _menuWindow?.Close();
+        Menu = new QuickMenuModel(new VolumeControl(new Silent(), Log), NoRunningGame.Instance, () => SendToAgent(new UserChoseDesk()), Log, Power?.Model)
+        {
+            Places = Controller.Places(),
+            Profile = Profiles is { } p ? new ProfileChoice(p.Current, p.Open) : null,
+            Said = text => Frame.ShowToast(text),
+        };
+        Menu.Open("test");
+        Panel = new QuickMenuPanel(Menu);
+        _menuWindow = Headless.Show(Panel, Couch.Core.Design.DesignTokens.ReferenceWidth, Couch.Core.Design.DesignTokens.ReferenceHeight);
+        Panel.FocusFirst();
+        Headless.Settle();
+    }
+
+    /// <summary>Presses the menu's card or row with this title, as A does.</summary>
+    public void Choose(string title)
+    {
+        var row = Panel!.Pressables.OfType<CouchListRow>().Single(r => r.Title == title);
+        row.Focus(NavigationMethod.Directional);
+        FocusController.Activate(Panel);
+        Headless.Settle();
+    }
+
+    public IReadOnlyList<string> MenuRows => [.. Panel!.Pressables.OfType<CouchListRow>().Select(r => r.Title!)];
+
+    /// <summary>What has the focus in the menu.</summary>
+    public string? MenuFocus => (FocusController.Focused(Panel!) as CouchListRow)?.Title;
+
+    private sealed class Silent : ISystemVolume
+    {
+        public VolumeLevel? Read() => new(0.5f, false);
+        public void SetLevel(float scalar) { }
+        public void SetMuted(bool muted) { }
+    }
+
     public void Dispose()
     {
+        _menuWindow?.Close();
         CouchSounds.Player = SilentSoundPlayer.Instance;
         _window.Close();
     }

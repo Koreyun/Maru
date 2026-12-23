@@ -1218,11 +1218,11 @@ public sealed partial class PlayerViewModel : IDisposable
 
     // ---- input ----
 
-    /// <summary>Every press goes here while the player is up. True when it was used (all but Guide
-    /// and View are: the Guide button's menu and the quick menu, which open over a film too).</summary>
+    /// <summary>Every press goes here while the player is up. True when it was used (all but Guide,
+    /// View and Menu are: the quick menu opens over a film too).</summary>
     public bool Handle(NavAction action)
     {
-        if (action is NavAction.Guide or NavAction.View) return false;
+        if (action is NavAction.Guide or NavAction.View or NavAction.Menu) return false;
         _lastPress = _now();
         _quietSince = _lastPress; // someone is awake: "Still watching?" counts again from here
         _endedQuietly = 0;
@@ -1261,7 +1261,7 @@ public sealed partial class PlayerViewModel : IDisposable
             case NavAction.PageUp: Jump(-1); break;
             case NavAction.PageDown: Jump(1); break;
             case NavAction.Activate: TogglePause(); break;
-            case NavAction.Down or NavAction.Menu: OpenPanel(PanelTab.Info); break;
+            case NavAction.Down: OpenPanel(PanelTab.Info); break;
             case NavAction.X: OpenPanel(PanelTab.Subtitles); break;
             case NavAction.Y: WhatDidTheySay(); break;
             case NavAction.Up: ShowTransport(_options.OverlayHold); break;
@@ -1585,7 +1585,7 @@ public sealed partial class PlayerViewModel : IDisposable
     private bool HandlePanel(NavAction action)
     {
         if (Adjusting) return HandleAdjusting(action);
-        if (action is NavAction.Back or NavAction.Menu)
+        if (action is NavAction.Back)
         {
             Sound?.Invoke(UiSound.Back);
             ClosePanel();

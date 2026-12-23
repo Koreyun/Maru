@@ -13,7 +13,7 @@ namespace Couch.Tests.Shell.Ui;
 /// <summary>
 /// rc.4 on the TV: "Back to the desk?" flashed black every time it appeared. The scrim behind
 /// menus and dialogs now fades in frame by frame from nothing: for every one of them (Back to
-/// the desk, the main menu, X options, the crash card), the scrim is at nothing when the layer
+/// the desk, X options, the crash card), the scrim is at nothing when the layer
 /// first shows and on the first frame drawn, its colour is never opaque, it climbs without ever
 /// jumping past where it is going, and it ends at its full strength.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class DialogBackdropTests
         Library = State(Enumerable.Range(1, 8).Select(i => Steam(i.ToString("00"), "Game " + i.ToString("00"), lastPlayed: i <= 3 ? Now.AddDays(-i) : null)).ToArray()),
     };
 
-    public static IEnumerable<object[]> Openers() => new[] { "back to the desk", "main menu", "options", "crash" }.Select(s => new object[] { s });
+    public static IEnumerable<object[]> Openers() => new[] { "back to the desk", "options", "crash" }.Select(s => new object[] { s });
 
     [Theory]
     [MemberData(nameof(Openers))]
@@ -44,7 +44,6 @@ public sealed class DialogBackdropTests
         switch (which)
         {
             case "back to the desk": Assert.True(ui.Router.Handle(NavAction.Back)); break;
-            case "main menu": ui.Router.Handle(NavAction.Menu); break;
             case "options": ui.Router.Handle(NavAction.X); break;
             default: ui.Controller.ShowCrash(couch: true, () => { }, () => { }); break;
         }

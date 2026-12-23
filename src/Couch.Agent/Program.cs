@@ -315,6 +315,19 @@ public static class Program
                 }
                 case ["curtain"]: return RunCurtain(paths, s, deskSim);
                 case ["curtain", "--standby", var agentPid] when !deskSim && int.TryParse(agentPid, out int pid): return RunCurtainStandby(paths, s, pid);
+                case ["link", var link]:
+                {
+                    // Windows opened a maru:// link (OpenLinks): the running tray does the switching.
+                    if (Couch.Core.Links.MaruLink.Parse(link) is not { } action) { Console.WriteLine("Not a link " + Couch.Core.Brand.AppName + " knows: " + link); return 2; }
+                    if (!EventWaitHandle.TryOpenExisting(Couch.Core.Links.MaruLink.Signal(action), out var signal))
+                    {
+                        Log.Information("{Line:l}", "link: the tray is not running; nothing done");
+                        Console.WriteLine(Couch.Core.Brand.AppName + " is not running. Open it from the Start menu first.");
+                        return 1;
+                    }
+                    using (signal) signal.Set();
+                    return 0;
+                }
                 case ["autostart", "status"]:
                 {
                     var autostart = Tray.Autostart(Log.Logger);
@@ -354,6 +367,8 @@ public static class Program
             // `maru-agent desk`) would die with the process: give it a few seconds.
             try { AgentCrash.Host?.TvDriver.WaitIdle(TimeSpan.FromSeconds(3)); }
             catch (Exception ex) { Log.Warning("{Line:l}", "tv: waiting for the TV before exiting failed: " + ex.Message); }
+            try { AgentCrash.Host?.WaitForActions(TimeSpan.FromSeconds(3)); }
+            catch (AggregateException) { /* said so in the log already */ }
             Log.Information("maru-agent finished");
             Log.CloseAndFlush();
         }
@@ -607,6 +622,7 @@ public static class Program
               hdr refresh         HDR off and on again on the screens that have it on
               couch               enter couch mode now, then watch the frontend
               desk                back to the desk now
+              link maru://start   what Windows runs for a link (setting OpenLinks): the running tray switches; also maru://desk, maru://toggle
               fixdesk             put the desk screens right (monitors on, TV off)
               watch               the background controller watcher (Ctrl+C to stop)
               resume              what the prototype did on wake from sleep

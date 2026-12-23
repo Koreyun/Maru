@@ -37,7 +37,7 @@ public interface INavigationSurface
 /// </summary>
 public sealed class InputRouter(INavigationSurface surface)
 {
-    /// <summary>Start: the main menu.</summary>
+    /// <summary>A tap of Menu (Start): the quick menu, as View.</summary>
     public event Action? MenuRequested;
 
     /// <summary>Guide: not reported by XInput; nothing yet.</summary>

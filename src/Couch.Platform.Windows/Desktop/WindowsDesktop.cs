@@ -106,6 +106,12 @@ public sealed unsafe class WindowsDesktop : IDesktop
     /// <summary>Tucks the pointer into the bottom-right corner of the desktop.</summary>
     public void ParkCursor() => PInvoke.SetCursorPos(30000, 30000);
 
+    public (int X, int Y)? PointerAt() => PInvoke.GetCursorPos(out var at) ? (at.X, at.Y) : null;
+
+    public bool MovePointer(int x, int y) =>
+        !PInvoke.MonitorFromPoint(new System.Drawing.Point(x, y), global::Windows.Win32.Graphics.Gdi.MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONULL).IsNull
+        && PInvoke.SetCursorPos(x, y);
+
     public void CenterCursor() =>
         PInvoke.SetCursorPos(PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXSCREEN) / 2, PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CYSCREEN) / 2);
 }

@@ -88,6 +88,18 @@ public sealed class CurtainProcess(SessionFiles files, ILogger log, bool deskSim
         WaitShown();
     }
 
+    /// <summary>Changes the words of the loading screen already up; the line under them follows on a second line of the marker.</summary>
+    public void Ask(string question, string detail)
+    {
+        for (int i = 0; ; i++)
+        {
+            try { File.WriteAllText(files.SplashMarker, detail.Length == 0 ? question : question + "\n" + detail); return; }
+            // The loading screen reads the file several times a second and may have it open.
+            catch (IOException) when (i < 10) { Thread.Sleep(15); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Line("loading screen error: " + ex.Message); return; }
+        }
+    }
+
     private DateTime _begun;
 
     public void Begin(string text)

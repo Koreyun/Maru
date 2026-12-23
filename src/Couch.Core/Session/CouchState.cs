@@ -30,6 +30,9 @@ public sealed class CouchState
     /// <summary>-1 = nothing saved.</summary>
     public int SavedMinAnimate { get; set; } = -1;
 
+    /// <summary>Where the mouse pointer was, "x,y"; "" = not read.</summary>
+    public string SavedPointer { get; set; } = "";
+
     public long CouchSinceTicks { get; set; }
 
     // ---- a quiet couch (CouchQuiet): what was there before couch mode changed it ----

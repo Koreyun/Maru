@@ -44,6 +44,7 @@ public class RealLogSequenceTests : SessionTestBase
             // Added 2026-12-08: which desk devices were saved (the prototype logged nothing here).
             "audio: desk sound remembered: Speakers (Realtek(R) Audio); communications: Speakers (Realtek(R) Audio)",
             "windows: remembered 5 window positions",
+            "icons: none on the desktop", // added 2026-12-22 (RestoreIconsAndPointer)
             "display state (before couch): screens=2 trusted=True in use: " + DeskLine,
             "display: desk arrangement captured (408 bytes)",
             "display: one-step switch to the TV -> result 0 after 1 tries (0 = ok)",

@@ -71,7 +71,8 @@ public static class LoadingLook
     /// One quiet line under the wording, for a moment (a game's "Played 2 days ago",
     /// FEATURE-GAPS-2026-11-19 batch item 1): Caption in the secondary colour, the existing steps
     /// only. It comes in with the wording and goes after <see cref="DetailHold"/>, before the
-    /// agent's curtain can take over (it draws no such line), so the hand-over shows the same picture.
+    /// agent's curtain can take over, so the hand-over shows the same picture. The curtain draws one
+    /// only under a question of its own (PictureCheck), for as long as the question stands.
     /// </summary>
     public static DesignTokens.TypeStep DetailStep => DesignTokens.Type.Caption;
     public static DesignColor DetailColor => DesignTokens.Colors.TextSecondary;
@@ -93,6 +94,13 @@ public static class LoadingLook
         double outStart = inAt + TextIn.Duration.TotalSeconds + DetailHold;
         double fadeOut = 1 - DesignTokens.Motion.Evaluate(WindowOut.Easing, (now - outStart) / WindowOut.Duration.TotalSeconds);
         return Math.Clamp(Math.Min(fadeIn, fadeOut), 0, 1);
+    }
+
+    /// <summary>The curtain's marker file as its wording and the quiet line under it ("" for none): the first line, and the rest.</summary>
+    public static (string Text, string Detail) Lines(string marker)
+    {
+        var parts = marker.Trim().Split('\n', 2);
+        return (parts[0].Trim(), parts.Length > 1 ? parts[1].Trim() : "");
     }
 
     /// <summary>The words to draw: as written, but a setting in capitals from the prototype

@@ -1,11 +1,31 @@
 # Changes
 
-## 1.0.5-beta.3: test version, quicker menus
+## 1.0.5-beta.4: test version, one quick menu
 
 This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
 steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
 
-**New**
+**Not tried yet:** what is new since the last test version was tested on a desk with a stand-in for the
+TV. Nobody has used it with a real controller, on a real TV, or over the real YouTube and Netflix apps.
+
+**New since the last test version**
+
+- **One menu, everywhere.** The bar at the foot of the screen now does everything. Tap Menu or View in
+  Maru, also in a film; hold View + Menu together in a game, YouTube, Netflix or any other app. It is the
+  same menu each time: **Go to** in Maru, **Back to Maru** over an app, then volume, sound, power and Exit
+  to desktop. Holding the buttons in an app no longer throws you out of it.
+- **Desktop icons and the mouse pointer come back too.** After the TV they are where you left them, like
+  your windows.
+- **"Can you see this?"** The first time Maru uses a new TV it asks. Press A. If nobody answers in 20
+  seconds, your desk comes back by itself.
+- **Your own buttons.** Settings, Controllers and remote, Button combinations: choose what starts
+  Maru, what opens the quick menu, and what goes straight back to the desktop, even in a game. The Xbox
+  button (PS or Home) can do it alone. Nothing changes unless you change it.
+- **More time for slow projectors.** Settings, Picture and TV, Screens: up to 2 minutes.
+- **Links and actions.** `maru://start`, `maru://desk` and `maru://toggle` for a Stream Deck or a
+  shortcut, and a web address or script to run as Maru opens on the TV and as you exit. Off until you set them.
+
+**New in 1.0.5**
 
 - **Get test versions early.** A new switch in Settings, Updates. On: Maru offers versions like this
   one as soon as they are out. Off, as it comes: only the regular ones.
@@ -37,10 +57,12 @@ steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/
 
 **Worth trying**
 
+- Go to the TV and back: are the desktop icons where they were?
+- Choose the Xbox button in Button combinations. Does one press open Maru? This depends on the
+  controller and has not been tried with every kind.
 - LB and RB between the tabs, slowly and quickly, and B back from a page.
 - Rest on a cover for a moment, then press A.
-- With surround from several speakers: play music on YouTube with the mix on and off. Does it still
-  lose quality when it is on?
+- Open the quick menu over YouTube, Netflix and a game, then choose Back to Maru, or B to stay.
 - Open YouTube: is the message at the top of its home screen gone, and does everything else work?
 - Use the keyboard, switch the controller on straight away, then hold View + Menu.
 - Have a PlayStation or Switch Pro controller? Start Maru with it.

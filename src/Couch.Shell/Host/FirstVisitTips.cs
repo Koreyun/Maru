@@ -18,7 +18,7 @@ namespace Couch.Shell.Host;
 public sealed record FirstVisitTip(string Id, string Route, IReadOnlyList<HintButton> Buttons, string Text, params NavAction[] Uses);
 
 /// <summary>
-/// The one-time hints: what the bumpers, View and X do, on the tab where they matter, the first
+/// The one-time hints: what the bumpers, Menu and X do, on the tab where they matter, the first
 /// time it is opened. A line leaves when its button is used, or after Motion.TipHold on screen,
 /// and never comes back. Leaving a tab early keeps its lines for the next visit. This class is
 /// the rule; the frame draws the lines (NavigationFrame.ShowTips).
@@ -29,9 +29,9 @@ public sealed class FirstVisitTips
     public static IReadOnlyList<FirstVisitTip> All { get; } =
     [
         new("tip.home.tabs", ShellRoutes.Home, [HintButton.LB, HintButton.RB], "Switch tabs", NavAction.PreviousTab, NavAction.NextTab),
-        new("tip.home.quick", ShellRoutes.Home, [HintButton.View], "Quick menu, with sound and more", NavAction.View),
+        new("tip.home.quick", ShellRoutes.Home, [HintButton.Menu], "Menu, with sound, power and more", NavAction.Menu, NavAction.View),
         new("tip.games.options", ShellRoutes.Games, [HintButton.X], "Favourites, hide and more", NavAction.X),
-        new("tip.games.ingame", ShellRoutes.Games, [HintButton.View, HintButton.Menu], "Hold both in a game for the quick menu"),
+        new("tip.games.ingame", ShellRoutes.Games, [HintButton.View, HintButton.Menu], "Hold both for the menu in a game or app"),
         new("tip.watch.options", ShellRoutes.Media, [HintButton.X], "Mark watched and more", NavAction.X),
     ];
 

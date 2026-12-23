@@ -25,10 +25,10 @@ public enum RemoteButton
     /// <summary>Y: Search.</summary>
     Y,
 
-    /// <summary>Menu (Start): the main menu.</summary>
+    /// <summary>Menu (Start): the quick menu.</summary>
     Menu,
 
-    /// <summary>View: the quick menu.</summary>
+    /// <summary>View: the quick menu, as Menu (a page opened before an update still has its button).</summary>
     View,
 
     /// <summary>Play or pause: A, but only while a film plays (where A plays and pauses).</summary>
@@ -52,7 +52,7 @@ public enum RemoteButton
     /// <summary>The TV's sound muted, or back on.</summary>
     Mute,
 
-    /// <summary>"Back to the desk": the same question the main menu's Back to the desk asks; nothing happens until it is answered.</summary>
+    /// <summary>"Back to the desk": the same question B on Home asks; nothing happens until it is answered.</summary>
     Desk,
 }
 

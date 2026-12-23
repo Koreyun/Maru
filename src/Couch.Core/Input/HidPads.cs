@@ -59,6 +59,8 @@ public static class HidPads
     {
         byte face = p[buttons], rest = p[buttons + 1];
         var b = Hat(face & 0x0F);
+        // The PS button, in the byte after; the bits beside it are the touchpad's click and a counter.
+        if (p.Length > buttons + 2 && (p[buttons + 2] & 0x01) != 0) b |= GamepadButtons.Guide;
         if ((face & 0x10) != 0) b |= GamepadButtons.X;
         if ((face & 0x20) != 0) b |= GamepadButtons.A;
         if ((face & 0x40) != 0) b |= GamepadButtons.B;
@@ -85,6 +87,7 @@ public static class HidPads
         if ((p[1] & 0x02) != 0) b |= GamepadButtons.Start;
         if ((p[1] & 0x04) != 0) b |= GamepadButtons.LeftThumb;
         if ((p[1] & 0x08) != 0) b |= GamepadButtons.RightThumb;
+        if ((p[1] & 0x10) != 0) b |= GamepadButtons.Guide; // Home
         return new GamepadState(true, b, Axis16(p[3], p[4]), Up(Axis16(p[5], p[6])), Up(Axis16(p[9], p[10])),
             Trigger(p[0], 0x40), Trigger(p[0], 0x80), Axis16(p[7], p[8]));
     }
@@ -101,6 +104,7 @@ public static class HidPads
         if ((p[1] & 0x02) != 0) b |= GamepadButtons.Start;
         if ((p[1] & 0x04) != 0) b |= GamepadButtons.RightThumb;
         if ((p[1] & 0x08) != 0) b |= GamepadButtons.LeftThumb;
+        if ((p[1] & 0x10) != 0) b |= GamepadButtons.Guide; // Home
         if ((p[2] & 0x01) != 0) b |= GamepadButtons.DPadDown;
         if ((p[2] & 0x02) != 0) b |= GamepadButtons.DPadUp;
         if ((p[2] & 0x04) != 0) b |= GamepadButtons.DPadRight;

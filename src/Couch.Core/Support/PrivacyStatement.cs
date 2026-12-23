@@ -79,6 +79,9 @@ public static class PrivacyStatement
             : s.OndolLink
                 ? "Phone remote: off. Only the TV home screen link listens, on your home network, and only for your paired TV."
                 : "Phone remote: off. Nothing listens on the network.",
+        s.SessionStartAction.Trim().Length + s.SessionEndAction.Trim().Length > 0
+            ? "Links and actions: as the TV starts or the desk comes back, what you chose is called or run. An address is told only which of the two it was."
+            : "Links and actions: nothing is called or run.",
         "Logs stay on this PC; they leave it only if you send them yourself.",
     ];
 

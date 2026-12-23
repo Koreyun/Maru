@@ -92,7 +92,7 @@ public sealed class ShellHost : IShellNavigator
         Window.AppCommandKept += c => _log.Line($"shell: {AppCommands.Name(c)} kept from Windows (it would open Windows Search or the browser over Maru)");
         _router = new InputRouter(Frame);
         Controller = new ShellController(this);
-        // The Power menu and the sleep timer (main menu and quick menu); TV control is read when it opens.
+        // The Power menu and the sleep timer (the quick menu); TV control is read when it opens.
         Power = new ShellPower(Frame, SendToAgent, () => global::Couch.Shell.Pages.Settings.SettingsRoutes.For(this).Store.Load().TvControl, log);
         // The sleep timer never sleeps or shuts down under a game (a web app does not count).
         Power.GameRunning = () => global::Couch.Shell.Pages.Home.HomeRoutes.For(this).Play is { Current: { } running } && !global::Couch.Core.WebApps.WebAppIds.IsWebApp(running.Id);
@@ -101,7 +101,6 @@ public sealed class ShellHost : IShellNavigator
             () => AgentConnected && Watchdog.InCouch, () => ShellSound.Output(log), SendToAgent, text => Frame.ShowToast(text), log);
         // A Kids profile has no Shut down.
         Power.HideShutDown = () => global::Couch.Shell.Pages.Profiles.ProfilesShell.For(this).Scope.ShutDownHidden;
-        _router.MenuRequested += Controller.OpenMainMenu;
         _router.GuideRequested += () => _log.Line("shell: Guide pressed (nothing yet)");
         _router.SearchRequested += Controller.OpenSearch;
         _router.Options = Controller.OpenOptions;
@@ -123,7 +122,8 @@ public sealed class ShellHost : IShellNavigator
         {
             // XInput stays the input for Xbox pads; Windows.Gaming.Input adds PlayStation and
             // Switch pads (moving around: setting PadNavigationBeyondXbox) and every pad's status.
-            var pads = new XInputGamepad();
+            // The Xbox button only while a page records buttons: at other times it is the agent's.
+            var pads = new XInputGamepad(readGuide: () => PadCapture.Active);
             _gaming = new GamingInputPads();
             var combined = new CombinedGamepad(pads, _gaming);
             _gamepad = combined;
@@ -161,7 +161,9 @@ public sealed class ShellHost : IShellNavigator
         QuickMenu = new global::Couch.Shell.QuickMenu.QuickMenuHost(this);
         QuickMenu.Activated += () => { _pad.Reset(); PadStatusPace(); };
         QuickMenu.Closed += PadStatusPace;
+        // One menu, on both of the small buttons.
         _router.ViewRequested += () => QuickMenu.Toggle("View tapped");
+        _router.MenuRequested += () => QuickMenu.Toggle("Menu tapped");
         // The screensaver: over everything in the frame, asked first on every press.
         _artOnDesk = deskTest && Environment.GetCommandLineArgs().Contains(ScreensaverDeskTestArg);
         var artView = new Design.Controls.ArtModeView();
@@ -346,7 +348,7 @@ public sealed class ShellHost : IShellNavigator
     /// <summary>The route a page was opened by (null for pages pushed directly, like a film's details).</summary>
     public string? RouteOf(Avalonia.Controls.Control? page) => page is not null && _routeOf.TryGetValue(page, out var r) ? r : null;
 
-    /// <summary>The controller's shell-wide actions: the main menu, options, tabs, search, Back to the desk.</summary>
+    /// <summary>The controller's shell-wide actions: options, tabs, search, Back to the desk.</summary>
     public ShellController Controller { get; }
 
     /// <summary>The Power menu and the sleep timer.</summary>
@@ -699,9 +701,11 @@ public sealed class ShellHost : IShellNavigator
                 MouseModeOn = mm.On;
                 _log.Line($"shell: the agent says mouse mode is {(mm.On ? "on" : "off")}");
                 break;
+            case ShowQuickMenu when PadCapture.Active:
+                _log.Line("shell: the quick menu's buttons were pressed while buttons are being recorded; not opened");
+                break;
             case ShowQuickMenu:
-                // In a web app the chord (Guide's stand-in) brings Maru back instead (Pages/Apps/WebAppsShell).
-                if (global::Couch.Shell.Pages.Apps.WebAppsShell.For(this).TryReturn("the quick menu chord in a web app")) break;
+                // The same everywhere: over a game, a web app (its first card is Back to Maru) and Maru's pages.
                 QuickMenu.Toggle("the agent saw the quick menu chord");
                 break;
             // The phone remote: the controller's own presses, nothing more.
@@ -722,7 +726,7 @@ public sealed class ShellHost : IShellNavigator
     /// <summary>
     /// A phone-remote press (PhoneRemoteInput): the same NavAction the pad's button makes, down the
     /// pad's own path (the quick menu when it is open, else the router), and only while the shell
-    /// is in front, as the pad. With a game in front, View and Back to the desk open the quick menu,
+    /// is in front, as the pad. With a game or a web app in front, View, Menu and Back to the desk open the quick menu,
     /// as holding View and Start does. True when it went somewhere.
     /// </summary>
     public bool PressFromRemote(string button)
@@ -748,7 +752,7 @@ public sealed class ShellHost : IShellNavigator
         }
         if (!Window.IsActive)
         {
-            if (step.Kind == RemoteStepKind.AskDesk || step.Action == NavAction.View)
+            if (step.Kind == RemoteStepKind.AskDesk || step.Action is NavAction.View or NavAction.Menu)
             {
                 QuickMenu.Toggle("the phone remote, with the shell not in front");
                 return true;
@@ -930,6 +934,13 @@ public sealed class ShellHost : IShellNavigator
         bool quick = QuickMenu.IsActive;
         PadConnection(state.Connected);
         _padMonitor?.NoteActivity();
+        if (PadCapture.For(Frame.CurrentPage) is { } recording)
+        {
+            _pad.Reset(); // what is held as it ends does nothing until it is let go
+            ArtMode.Activity();
+            recording(state);
+            return;
+        }
         if (!quick) Design.FocusTilt.Update(Window, state, _clock.Elapsed);
         // Held LB/RB repeat only where they are the TV's volume (the player), never on the tabs.
         _pad.ShouldersRepeat = !quick && Frame.CurrentPage is IRepeatsShoulders;

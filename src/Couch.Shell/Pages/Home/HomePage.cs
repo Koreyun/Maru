@@ -532,15 +532,18 @@ public sealed class HomePage : KeptPage, IOptionsSource, IWordsByHintBar, IInkFo
 
     /// <summary>What every web app's tile says under its name, and its shelf.</summary>
     public const string AppSubtitle = "Web app", AppDetails = "Web app · Opens in Microsoft Edge",
-        AppDescription = "Opens full screen. Hold View and Start to come back.";
+        AppDescription = "Opens full screen. Hold View and Start for the menu and the way back.";
 
     /// <summary>
     /// The shelf's line in the words of the pad in use (the PS button and Create + Options on a
     /// PlayStation pad); with no controller connected it names no buttons (CouchHintBar.PadOnly's rule).
     /// </summary>
     public static string AppDescriptionFor(Couch.Core.Input.PadFamily family, bool padConnected) => !padConnected
+            || Design.ControllerFeel.QuickMenuButtons == Couch.Core.Input.GamepadButtons.None
         ? "Opens full screen."
-        : $"Opens full screen. Hold {CouchButtonGlyph.WordFor(HintButton.View, family)} and {CouchButtonGlyph.WordFor(HintButton.Menu, family)} to come back.";
+        : Design.ControllerFeel.QuickMenuButtons is var own && own != Couch.Core.QuickMenu.QuickMenuChord.Buttons
+        ? $"Opens full screen. {(own == Couch.Core.Input.GamepadButtons.Guide ? "Press" : "Hold")} {new Couch.Core.Input.PadCombo(own).Words} for the menu and the way back."
+        : $"Opens full screen. Hold {CouchButtonGlyph.WordFor(HintButton.View, family)} and {CouchButtonGlyph.WordFor(HintButton.Menu, family)} for the menu and the way back.";
 
     /// <summary>A web app: the design system's app tile (its icon or letter on its colour); A opens
     /// it through the Play controller, like a game.</summary>

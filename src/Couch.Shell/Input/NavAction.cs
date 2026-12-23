@@ -18,7 +18,7 @@ public enum NavAction
     /// <summary>B on the controller, Escape on the keyboard: back or close. On Home it asks "Back to the desk?".</summary>
     Back,
 
-    /// <summary>Start (Menu): the main menu overlay. In the player: its controls. On the keyboard page: Done.</summary>
+    /// <summary>Start (Menu): the quick menu, in a film too. On the keyboard page: Done.</summary>
     Menu,
 
     /// <summary>The Guide (Xbox) button. Placeholder: XInput does not report it.</summary>

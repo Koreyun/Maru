@@ -73,6 +73,43 @@ public class CouchChordTests : SessionTestBase
     }
 
     [Fact]
+    public void Other_buttons_can_be_chosen_and_the_old_ones_do_nothing_then()
+    {
+        W.Settings = Couch.Core.Settings.SettingsCatalog.With(W.Settings, nameof(CouchSettings.CouchButtons), "LS+RS");
+        W.Idle.Seconds = 1;
+        W.Controller.TurnOn();
+        Run(20, t => { if (t >= 5) _pad.Held = Chord; });
+        Assert.False(State.Couch);
+        Run(20, t => { if (t >= 5) _pad.Held = GamepadButtons.LeftThumb | GamepadButtons.RightThumb; });
+        Assert.True(State.Couch);
+        Assert.Contains(W.LogLines(), l => l.StartsWith("watch: LS + RS held 2 s"));
+    }
+
+    [Fact]
+    public void One_press_of_the_Xbox_button_starts_it_when_it_is_chosen()
+    {
+        W.Settings = Couch.Core.Settings.SettingsCatalog.With(W.Settings, nameof(CouchSettings.CouchButtons), "Xbox");
+        W.Idle.Seconds = 1;
+        W.Controller.TurnOn();
+        Run(20, t => _pad.Held = t is >= 5 and < 5.12 ? GamepadButtons.Guide : GamepadButtons.None);
+        Assert.True(State.Couch);
+        Assert.Contains(W.LogLines(), l => l.StartsWith("watch: the Xbox button pressed"));
+    }
+
+    [Fact]
+    public void The_press_that_switches_the_controller_on_is_not_that_press()
+    {
+        W.Settings = Couch.Core.Settings.SettingsCatalog.With(W.Settings, nameof(CouchSettings.CouchButtons), "Xbox");
+        W.Idle.Seconds = 1;
+        Run(20, t =>
+        {
+            if (t >= 4) W.Controller.TurnOn();
+            _pad.Held = t is >= 4 and < 7 ? GamepadButtons.Guide : GamepadButtons.None;
+        });
+        Assert.False(State.Couch);
+    }
+
+    [Fact]
     public void A_short_press_or_one_button_does_nothing()
     {
         W.Idle.Seconds = 1;

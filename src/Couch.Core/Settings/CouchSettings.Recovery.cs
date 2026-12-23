@@ -45,6 +45,20 @@ public sealed partial class CouchSettings
     [SettingInfo(SettingGroup.PictureAndTv, "Stay at the desk if the TV is missing", $"If the TV does not come on as a screen, {Brand.AppName} stays at the desk instead of opening on the desk's monitors.", Tier = SettingTier.Tester)]
     public bool StayAtDeskWhenTvMissing { get; init; } = true;
 
+    /// <summary>
+    /// How much longer than usual to wait for a TV that has not come on as a screen: a projector or a
+    /// receiver can need a minute or two before Windows sees it. 0: about ten seconds, as before.
+    /// </summary>
+    [SettingInfo(SettingGroup.PictureAndTv, "Wait for a slow TV", "For a projector, receiver or TV that takes long to turn on: keep waiting for it this long before staying at the desk.", Min = 0, Max = 120, Step = 15, Unit = "s", EmptyText = "Off", Tier = SettingTier.More, WaitsForDesk = true)]
+    public int TvWaitSeconds { get; init; }
+
+    /// <summary>
+    /// The first time couch mode switches to a TV, ask on it "Can you see this?" and put the desk back
+    /// when nobody answers (PictureCheck).
+    /// </summary>
+    [SettingInfo(SettingGroup.PictureAndTv, "Check the picture on a new TV", "The first time a TV is used, it asks whether you can see it. Without an answer, the desk comes back by itself.", Tier = SettingTier.More)]
+    public bool AskOnNewTv { get; init; } = true;
+
     /// <summary>The agent itself crashes: before it ends, it puts the desk back if a session was on (AgentHost.RestoreDeskAfterCrash).</summary>
     [SettingInfo(SettingGroup.PictureAndTv, "Put the desk back before closing", $"If {Brand.AppName}'s background part crashes while on the TV, it puts the desk back before it closes.", Tier = SettingTier.Tester)]
     public bool RestoreDeskOnAgentCrash { get; init; } = true;

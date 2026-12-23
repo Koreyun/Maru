@@ -48,7 +48,7 @@ public interface IPowerHost
 }
 
 /// <summary>
-/// The Power menu's rules, shared by the main menu's sheet and the quick menu (one wording, one
+/// The Power menu's rules, one model for the quick menu (one wording, one
 /// order, one set of questions): Sleep timer, Turn off the TV, Sleep, Restart, Shut down. Every
 /// action asks first, with Cancel focused. The agent does the work (PowerControl); without one,
 /// the answer says so.

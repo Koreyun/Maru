@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Couch.Core.Input;
 using Windows.Win32;
 using Windows.Win32.UI.Input.XboxController;
@@ -9,13 +10,15 @@ namespace Couch.Platform.Windows.Input;
 /// the stick pushed furthest wins, the right stick and triggers likewise). Reading never
 /// writes to the pads; <see cref="Rumble"/> is the only write, and the shell calls it only when
 /// the ControllerRumble setting is on (off by default).
-/// The Guide button is not reported by the public XInputGetState, so Guide never shows up
-/// here yet (the placeholder for it lives in the shell's input map).
+/// The Guide button (Xbox button) is not reported by the public XInputGetState. With
+/// <paramref name="readGuide"/> true it is read through XInputGetStateEx, which xinput1_4.dll has
+/// only as ordinal 100, without a name (setting ReadXboxButton); where that is missing, as before.
 /// It also says which slot was pressed last (<see cref="LastUsedPad"/>, "xinput:0" to
 /// "xinput:3"), so the button glyphs follow the pad in the hand.
 /// </summary>
 /// <param name="emptySlotRecheck">How often an empty slot is asked again; null: <see cref="EmptySlotRecheck"/>.</param>
-public sealed class XInputGamepad(TimeSpan? emptySlotRecheck = null) : IGamepad, IGamepadRumble, IPadActivity
+/// <param name="readGuide">Whether the Guide button is wanted now; null: never.</param>
+public sealed class XInputGamepad(TimeSpan? emptySlotRecheck = null, Func<bool>? readGuide = null) : IGamepad, IGamepadRumble, IPadActivity
 {
     /// <summary>
     /// Asking an empty slot is slow on some systems (it searches for the device), so a slot that
@@ -32,8 +35,33 @@ public sealed class XInputGamepad(TimeSpan? emptySlotRecheck = null) : IGamepad,
 
     public long LastUsedAt { get; private set; }
 
+    /// <summary>XINPUT_STATE with room behind it: the unnamed function writes a longer one on some versions.</summary>
+    [StructLayout(LayoutKind.Sequential, Size = 32)]
+    private struct StateEx { public XINPUT_STATE State; }
+
+    [DllImport("xinput1_4.dll", EntryPoint = "#100")]
+    private static extern uint GetStateEx(uint slot, out StateEx state);
+
+    private static volatile bool _noGuide;
+
+    private static uint GetState(uint slot, bool guide, out XINPUT_STATE state)
+    {
+        if (guide && !_noGuide)
+        {
+            try
+            {
+                uint result = GetStateEx(slot, out var ex);
+                state = ex.State;
+                return result;
+            }
+            catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException) { _noGuide = true; }
+        }
+        return PInvoke.XInputGetState(slot, out state);
+    }
+
     public GamepadState Read()
     {
+        bool guide = readGuide?.Invoke() == true;
         bool connected = false;
         ushort buttons = 0;
         short x = 0, y = 0, rx = 0, ry = 0;
@@ -43,7 +71,7 @@ public sealed class XInputGamepad(TimeSpan? emptySlotRecheck = null) : IGamepad,
         for (uint i = 0; i < Slots; i++)
         {
             if (_emptyUntil[i] > now) continue;
-            if (PInvoke.XInputGetState(i, out XINPUT_STATE state) != 0)
+            if (GetState(i, guide, out XINPUT_STATE state) != 0)
             {
                 _emptyUntil[i] = now + (long)(emptySlotRecheck ?? EmptySlotRecheck).TotalMilliseconds;
                 _connected[i] = false;

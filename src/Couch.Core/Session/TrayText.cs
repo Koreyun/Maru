@@ -51,6 +51,10 @@ public static class TrayText
     public const string WatcherStoppedTitle = "Controller watching stopped";
     public const string WatcherStoppedText = $"Switching on the controller does not start couch mode right now. TV mode and Desk mode still work. Quit and start {Brand.AppName} again, or open the logs.";
 
+    /// <summary>Nobody answered "Can you see this?" on a new TV (PictureCheck).</summary>
+    public const string NobodyAnsweredTitle = "The desk is back";
+    public const string NobodyAnsweredText = "Nobody answered on the TV. Check that it shows this PC's input, then choose TV mode again.";
+
     /// <summary>On start, a session that never finished leaving (RecoveryRule): put back by itself, or offered.</summary>
     public const string RecoveredTitle = "Your desk is back";
     public const string RecoveredText = $"{Brand.AppName} stopped while on the TV, so it put your desk back as it was.";

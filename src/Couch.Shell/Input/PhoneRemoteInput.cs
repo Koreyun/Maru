@@ -14,7 +14,7 @@ public enum RemoteStepKind
     /// <summary>Backspace in the search or keyboard field on screen (the on-screen keyboard's own delete).</summary>
     Erase,
 
-    /// <summary>"Back to the desk?": the main menu's own question; nothing happens until it is answered.</summary>
+    /// <summary>"Back to the desk?": B on Home's own question; nothing happens until it is answered.</summary>
     AskDesk,
 
     /// <summary>The TV's own volume (RemoteStep.Volume): the quick menu's TvVolumeRequest path, only when it applies.</summary>

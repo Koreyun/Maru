@@ -74,6 +74,8 @@ public sealed class AgentHost
             AutoHdr = new global::Couch.Platform.Windows.Quiet.WindowsAutoHdr(),
             Power = new global::Couch.Platform.Windows.Quiet.WindowsPower(),
             // The TV's volume keys: DryRun.TvVolume unless --live, so a dry run never presses them.
+            DesktopIcons = new WindowsDesktopIcons(),
+            PictureAnswer = new WindowsPictureAnswer(() => Controllers()),
             TvVolume = TvDriver as global::Couch.Core.Audio.ITvVolume ?? global::Couch.Core.Audio.NoTvVolume.Instance,
         };
         Ports = deskSimulation ? global::Couch.Core.Session.DeskSimulation.Wrap(real, log) : live ? real : DryRun.Wrap(real, log);
@@ -89,6 +91,9 @@ public sealed class AgentHost
             Session.CrashTestStep = enterTest.Argument;
             log.Warn($"crash test: Enter fails as the '{enterTest.Argument}' step starts");
         }
+        Actions = new(() => (settings.SessionStartAction, settings.SessionEndAction), new global::Couch.Platform.Windows.Links.WindowsSessionActionRunner(), live, log);
+        Session.Started += () => _action = Actions.Started();
+        Session.Left += () => _action = Actions.Ended();
         // Couch mode started (by any caller: a command, the tray, the shortcut or the
         // controller watcher): bring a connected shell forward while the loading screen
         // still covers the TV. A shell that is only starting shows itself when it opens.
@@ -112,6 +117,27 @@ public sealed class AgentHost
     public SessionPorts Ports { get; }
     public IStateStore State { get; }
     public CouchSession Session { get; }
+
+    /// <summary>Something of the person's own as a session starts and ends (SessionStartAction, SessionEndAction).</summary>
+    public global::Couch.Core.Links.SessionActions Actions { get; }
+    private volatile Task _action = Task.CompletedTask;
+
+    /// <summary>An action just asked for would end with this program: it gets a moment.</summary>
+    public void WaitForActions(TimeSpan limit) => _action.Wait(limit);
+
+    /// <summary>The tray's own way back to the desk (one switch at a time), told why; without a tray the desk comes back directly.</summary>
+    public Action<string>? DeskAsked { get; set; }
+
+    public void AskForDesk(string why)
+    {
+        if (DeskAsked is { } tray) { tray(why); return; }
+        Log.Line(why + " -> desk");
+        new Thread(() =>
+        {
+            try { Desk(); }
+            catch (Exception ex) { Log.Warn(why + ": failed: " + ex.Message); }
+        }) { IsBackground = true, Name = "buttons to the desk" }.Start();
+    }
 
     /// <summary>The power menu and the sleep timer: the desk first, then the TV and the PC (PowerRequest from the shell).</summary>
     public global::Couch.Core.Power.PowerControl Power { get; }
@@ -234,13 +260,15 @@ public sealed class AgentHost
         if (!Setup.Allows("manual: couch", Log)) return;
         string run = Session.StartRun();
         Log.Line("manual: couch");
-        Session.Enter(); // Session.Started shows the shell
+        // Session.Started shows the shell. Not on the TV after all: nothing to watch.
+        if (!Session.Enter() && !State.Load().Couch) return;
         new FrontendWatcher(Settings, Ports, Session, Log).Run(run, stop);
     }
 
     /// <summary>-Mode Desk.</summary>
     public void Desk()
     {
+        Session.StopEntering(); // couch mode still waiting for a slow TV or an answer gives way
         Session.StartRun();
         Log.Line("manual: desk");
         Session.Leave(closeFrontend: true);
@@ -254,7 +282,12 @@ public sealed class AgentHost
 
     /// <summary>Every controller's buttons, also while another program is in front: Xbox ones through XInput, PlayStation and Switch ones through Raw Input.</summary>
     public global::Couch.Core.Input.IGamepad Controllers(TimeSpan? emptySlotRecheck = null) =>
-        new global::Couch.Core.Input.CombinedGamepad(new XInputGamepad(emptySlotRecheck), _otherPads.Value);
+        new global::Couch.Core.Input.CombinedGamepad(new XInputGamepad(emptySlotRecheck, ReadsGuide), _otherPads.Value);
+
+    /// <summary>The Xbox button is read only while one of the chosen combinations has it (setting ReadXboxButton).</summary>
+    private bool ReadsGuide() => Settings.ReadXboxButton
+        && ((global::Couch.Core.Input.PadCombo.ForCouch(Settings) | global::Couch.Core.Input.PadCombo.ForQuickMenu(Settings) | global::Couch.Core.Input.PadCombo.ForDesk(Settings))
+            & global::Couch.Core.Input.GamepadButtons.Guide) != 0;
 
     /// <summary>-Mode Auto: on resume from sleep.</summary>
     public void Resume()

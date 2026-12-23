@@ -13,9 +13,9 @@ public sealed partial class CouchSettings
     [SettingInfo(SettingGroup.GamesAndApps, "Apps open as", "An app window keeps you signed in. Kiosk is locked down further, but signs you out every time it closes.", Choices = ["app|App window", "kiosk|Kiosk"], Tier = SettingTier.More)]
     public string WebAppWindow { get; init; } = "app";
 
-    /// <summary>What Guide (or the quick menu chord) does to the app when it brings Maru back: close
+    /// <summary>What Back to Maru in the quick menu does to the app: close
     /// it, or minimise it.</summary>
-    [SettingInfo(SettingGroup.GamesAndApps, "When you leave an app", "What happens to the app when you hold View and Start to come back.", Choices = ["close|Close the app", "minimise|Keep it open in the background"], Tier = SettingTier.More)]
+    [SettingInfo(SettingGroup.GamesAndApps, "When you leave an app", "What happens to the app when you choose Back to Maru in the quick menu.", Choices = ["close|Close the app", "minimise|Keep it open in the background"], Tier = SettingTier.More)]
     public string WebAppReturn { get; init; } = "close";
 
     /// <summary>
@@ -75,7 +75,7 @@ public sealed partial class CouchSettings
     /// this long after, once the shell covers the screen; at 0 the desk showed in one picture.
     /// 0: at once.
     /// </summary>
-    [SettingInfo(SettingGroup.GamesAndApps, "Wait before closing an app", "Workaround: after Guide, the app is closed only once the library covers the screen, so the desk never shows in between.", Min = 0, Max = 2000, Step = 50, Unit = "ms", Workaround = true, Tier = SettingTier.Tester)]
+    [SettingInfo(SettingGroup.GamesAndApps, "Wait before closing an app", "Workaround: after Back to Maru, the app is closed only once the library covers the screen, so the desk never shows in between.", Min = 0, Max = 2000, Step = 50, Unit = "ms", Workaround = true, Tier = SettingTier.Tester)]
     public int WebAppReturnSettleMs { get; init; } = 400;
 
     // ---- Mouse mode ----

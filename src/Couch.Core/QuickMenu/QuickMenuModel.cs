@@ -11,7 +11,7 @@ public enum QuickMenuItem
     Mute,
     BackToDesk,
     QuitGame,
-    /// <summary>The Power menu (PowerMenuModel), as in the main menu.</summary>
+    /// <summary>The Power menu (PowerMenuModel).</summary>
     Power,
     /// <summary>Mouse mode on or off, when the agent has it.</summary>
     MouseMode,
@@ -28,6 +28,10 @@ public enum QuickMenuItem
     ChannelSurroundLeft,
     ChannelSurroundRight,
     ChannelSubwoofer,
+    /// <summary>In Maru: the list of its spaces (QuickMenuModel.Places).</summary>
+    GoTo,
+    /// <summary>Over a web app: Maru comes back and the app closes or is minimised (WebAppReturn).</summary>
+    BackToMaru,
 }
 
 public enum QuickMenuView
@@ -45,16 +49,20 @@ public enum QuickMenuView
     /// <summary>The playback devices (SoundDevices), the one in use ticked.</summary>
     Sound,
     /// <summary>
-    /// "Exit to desktop?" with Stay and Exit to desktop, as the main menu asks it.
+    /// "Exit to desktop?" with Stay and Exit to desktop, as B on Home asks it.
     /// </summary>
     ConfirmDesk,
     /// <summary>A slider per speaker, while surround plays (ShowsChannels).</summary>
     Speakers,
+    /// <summary>"Go to": Maru's spaces (Places), the one you are in ticked.</summary>
+    Places,
 }
 
 /// <summary>
 /// The quick menu's rules, without a window: what it lists, what each item does, and the
 /// confirmation before quitting a game. The shell's QuickMenuWindow shows it and feeds it input.
+/// It is Maru's one menu: over its own pages it has Go to, over a web app Back to Maru, over a
+/// game Quit game, and the rest is the same everywhere.
 ///
 /// Opening reads the running game and the volume once, so the menu describes the moment it was
 /// opened. Quit game is listed only while a game is running and always asks first. Back to the
@@ -164,8 +172,23 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
     /// not known yet).</summary>
     public bool? FpsCounterOn => fps?.IsOn();
 
-    /// <summary>The Power menu, when the shell has one (the same model as the main menu's).</summary>
+    /// <summary>The Power menu, when the shell has one.</summary>
     public PowerMenuModel? PowerMenu => power;
+
+    /// <summary>Where Go to leads; none (no Go to) while something else than Maru's pages is in front.</summary>
+    public IReadOnlyList<QuickMenuPlace> Places { get; init; } = [];
+
+    /// <summary>The web app in front, with the way back from it; null when there is none.</summary>
+    public WebAppChoice? App { get; init; }
+
+    /// <summary>"Switch profile" at the top of Power, on Maru's pages with more than one profile.</summary>
+    public ProfileChoice? Profile { get; init; }
+
+    /// <summary>Says what was asked for once the menu has closed ("Going to sleep"), where Maru's pages show it.</summary>
+    public Action<string>? Said { get; init; }
+
+    /// <summary>What the menu stands over: the game's name or the web app's, or null on Maru's own pages.</summary>
+    public string? Over => Game?.Name ?? App?.Name;
 
     /// <summary>The power action being asked about (View ConfirmPower).</summary>
     public PowerChoice? PendingPower { get; private set; }
@@ -216,6 +239,9 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
             // While surround plays the sound goes around Windows' volume (the TV's device is held for
             // Dolby Digital), so each channel gets its own slider instead.
             var items = ShowsChannels ? [.. ChannelItems] : new List<QuickMenuItem> { QuickMenuItem.VolumeUp, QuickMenuItem.VolumeDown, QuickMenuItem.Mute };
+            // The way on or back comes first, so it has the focus as the menu opens.
+            if (App is not null) items.Insert(0, QuickMenuItem.BackToMaru);
+            else if (Places.Count > 0) items.Insert(0, QuickMenuItem.GoTo);
             if (Game is not null) items.Add(QuickMenuItem.QuitGame);
             if (mouseMode is not null) items.Add(QuickMenuItem.MouseMode);
             if (sound is not null) items.Add(QuickMenuItem.Sound);
@@ -235,7 +261,7 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
         Volume = VolumeOnTv ? null : volume.Read();
         Message = null;
         View = QuickMenuView.Menu;
-        log.Line($"quick menu: opened ({why}); game: {(Game is { } g ? $"{g.Name} ({g.Id})" : "none")}; volume: {(VolumeOnTv ? "the TV's own" : Volume is { } v ? v.ToString() : "unknown")}");
+        log.Line($"quick menu: opened ({why}); game: {(Game is { } g ? $"{g.Name} ({g.Id})" : "none")}{(App is { } a ? $"; web app: {a.Name}" : "")}; volume: {(VolumeOnTv ? "the TV's own" : Volume is { } v ? v.ToString() : "unknown")}");
         Changed?.Invoke();
     }
 
@@ -268,6 +294,7 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
             case QuickMenuView.Power: Show(QuickMenuView.Menu, "quick menu: back from Power"); break;
             case QuickMenuView.Speakers: Show(QuickMenuView.Menu, "quick menu: back from the speakers"); break;
             case QuickMenuView.Sound: Show(QuickMenuView.Menu, "quick menu: back from Sound"); break;
+            case QuickMenuView.Places: Show(QuickMenuView.Menu, "quick menu: back from Go to"); break;
             default: Close("back"); break;
         }
     }
@@ -278,6 +305,24 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
         if (View != QuickMenuView.Menu || !ShowsChannels) return;
         Message = null;
         Show(QuickMenuView.Speakers, "quick menu: speakers");
+    }
+
+    // ---- Go to ----
+
+    /// <summary>A place in the Go to list: the menu closes, then Maru goes there.</summary>
+    public void ChoosePlace(QuickMenuPlace place)
+    {
+        if (View != QuickMenuView.Places || !Places.Contains(place)) return;
+        Close($"going to {place.Title}");
+        place.Go();
+    }
+
+    /// <summary>"Switch profile" in Power: the menu closes and "Who's watching?" opens.</summary>
+    public void SwitchProfile()
+    {
+        if (View != QuickMenuView.Power || Profile is null) return;
+        Close("switching profile");
+        Profile.Open();
     }
 
     // ---- Sound ----
@@ -369,6 +414,7 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
         }
         Message = said;
         Close($"power: {PowerMenuModel.Words(choice)} confirmed");
+        Said?.Invoke(said);
     }
 
     /// <summary>A sleep timer choice: started, changed or turned off; back to the Power rows with
@@ -410,6 +456,13 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
                 View = QuickMenuView.ConfirmQuit;
                 log.Line($"quick menu: asking before quitting {Game?.Name}");
                 break;
+            case QuickMenuItem.GoTo:
+                Show(QuickMenuView.Places, "quick menu: go to");
+                return;
+            case QuickMenuItem.BackToMaru when App is not null:
+                // Maru takes the screen under the menu first, so the app never shows in between.
+                Close(App.Return() ? $"back to {Couch.Core.Brand.AppName} from {App.Name}" : $"{App.Name} had already ended");
+                return;
             case QuickMenuItem.Power:
                 ShowPower("opened");
                 return;
@@ -478,6 +531,7 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
         if (sent)
         {
             Close("going back to the desk");
+            Said?.Invoke("Exiting to desktop");
             return true;
         }
         if (!IsOpen) return false; // closed meanwhile: the answer never opens it again
@@ -504,6 +558,15 @@ public sealed class QuickMenuModel(VolumeControl volume, IRunningGame game, Func
         Changed?.Invoke();
     }
 }
+
+/// <summary>One of Maru's spaces in Go to. Icon: the design system's name for it; Here: the space you are in.</summary>
+public sealed record QuickMenuPlace(string Title, string Icon, bool Here, Action Go);
+
+/// <summary>The web app under the menu, and bringing Maru back from it (false: it is no longer running).</summary>
+public sealed record WebAppChoice(string Name, Func<bool> Return);
+
+/// <summary>The profile in use, and what opens "Who's watching?".</summary>
+public sealed record ProfileChoice(string Current, Action Open);
 
 /// <summary>The quick menu's volume rows on the TV's own volume: a key pressed (false: the agent is
 /// not there).</summary>

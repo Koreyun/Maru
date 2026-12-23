@@ -15,13 +15,17 @@ namespace Couch.Core.QuickMenu;
 ///
 /// Pure: the caller sleeps for what <see cref="Step"/> returns and passes the time.
 /// </summary>
-public sealed class QuickMenuPoller(IGamepad pad, QuickMenuChord chord, Func<bool> shellConnected, Func<bool> inCouch)
+public sealed class QuickMenuPoller(IGamepad pad, QuickMenuChord chord, Func<bool> shellConnected, Func<bool> inCouch,
+    QuickMenuChord? desk = null, Func<bool>? deskSet = null)
 {
     /// <summary>How long to wait before looking again while the chord cannot matter (no shell, or at the desk).</summary>
     public static readonly TimeSpan IdleInterval = TimeSpan.FromMilliseconds(500);
 
     /// <summary>How many times the pad was read (tests count reads per minute).</summary>
     public long PadReads { get; private set; }
+
+    /// <summary>The last step's reading asked for the desk (DeskButtons). Works without a shell too: it is a way out.</summary>
+    public bool DeskAsked { get; private set; }
 
     /// <summary>Whether the last step read the pad (couch mode, shell connected).</summary>
     public bool Watching { get; private set; }
@@ -32,16 +36,20 @@ public sealed class QuickMenuPoller(IGamepad pad, QuickMenuChord chord, Func<boo
     /// </summary>
     public (bool Fired, TimeSpan Wait) Step(TimeSpan now)
     {
-        if (!shellConnected() || !inCouch())
+        DeskAsked = false;
+        bool menu = shellConnected();
+        if (!(menu || deskSet?.Invoke() == true) || !inCouch())
         {
-            if (Watching) chord.Reset();
+            if (Watching) { chord.Reset(); desk?.Reset(); }
             Watching = false;
             return (false, IdleInterval);
         }
-        if (!Watching) chord.Reset(); // a chord already held when watching starts must be pressed again
+        if (!Watching) { chord.Reset(); desk?.Reset(); } // a chord already held when watching starts must be pressed again
         Watching = true;
         PadReads++;
-        bool fired = chord.Update(pad.Read(), now);
+        var state = pad.Read();
+        bool fired = chord.Update(state, now) && menu;
+        DeskAsked = desk?.Update(state, now) == true;
         return (fired, QuickMenuChord.PollInterval);
     }
 }

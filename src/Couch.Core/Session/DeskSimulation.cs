@@ -30,5 +30,5 @@ public static class DeskSimulation
 
     /// <summary>The dry-run ports with the real loading screen and frontend.</summary>
     public static SessionPorts Wrap(SessionPorts real, ILogger log) =>
-        DryRun.Wrap(real, log) with { Curtain = real.Curtain, Frontend = real.Frontend };
+        DryRun.Wrap(real, log) with { Curtain = real.Curtain, Frontend = real.Frontend, PictureAnswer = real.PictureAnswer };
 }

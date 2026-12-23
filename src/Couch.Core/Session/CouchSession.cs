@@ -48,6 +48,12 @@ public sealed record SessionPorts(
     /// wires the real one.</summary>
     public IPower Power { get; init; } = NoQuiet.Instance;
 
+    /// <summary>The desktop's icons. None unless the agent wires the real ones.</summary>
+    public Couch.Core.Desktop.IDesktopIcons DesktopIcons { get; init; } = Couch.Core.Desktop.NoDesktopIcons.Instance;
+
+    /// <summary>Who answers "Can you see this?" on a new TV (PictureCheck); null: nobody can, so it is never asked.</summary>
+    public IPictureAnswer? PictureAnswer { get; init; }
+
     /// <summary>The TV's own volume keys. None unless the agent wires the TV driver.</summary>
     public Couch.Core.Audio.ITvVolume TvVolume { get; init; } = Couch.Core.Audio.NoTvVolume.Instance;
 }
@@ -68,6 +74,8 @@ public sealed class CouchSession
     private readonly IStateStore _state;
     private readonly ILogger _log;
     private readonly AudioSwitcher _audio;
+    private readonly Couch.Core.Desktop.IconKeeper _icons;
+    private readonly PictureCheck _picture;
 
     public CouchSession(CouchSettings settings, SessionPorts ports, SessionFiles files, IStateStore state, ILogger log)
     {
@@ -78,7 +86,13 @@ public sealed class CouchSession
         _log = log;
         _audio = new AudioSwitcher(ports.Audio, ports.Clock, log);
         Quiet = new CouchQuiet(settings, ports, log);
-        Displays = new DisplaySwitcher(settings, ports.Displays, ports.DisplaySteps, ports.Files, files, ports.Clock, log);
+        Displays = new DisplaySwitcher(settings, ports.Displays, ports.DisplaySteps, ports.Files, files, ports.Clock, log)
+        {
+            GiveUp = () => _deskWanted,
+            WaitsForTv = () => { EnterWaits = true; if (_s.ShowSplash) { _waitWords = true; _p.Curtain.Ask("Waiting for the TV", ""); } },
+        };
+        _icons = new Couch.Core.Desktop.IconKeeper(ports.DesktopIcons, ports.Files, files.Icons, log);
+        _picture = new PictureCheck(ports.Files, files.TvsSeen, ports.Curtain, ports.Clock, log);
         // Restores only (the shell's player makes the switch): no couch-mode condition on the way out.
         RefreshRate = new Couch.Core.Displays.RefreshRateSwitcher(() => _s, () => _p.DisplayModes, () => _state.Load().Couch, ports.Files, () => files.RefreshRate, log);
         // Likewise restores only (the shell applies a title's profile): no couch-mode condition on
@@ -118,6 +132,24 @@ public sealed class CouchSession
     /// back and the state says desk. Raised on the leaving thread, under the session lock: quick handlers.
     /// </summary>
     public event Action? Left;
+
+    /// <summary>Nobody answered "Can you see this?" on a new TV, and the desk is back: the tray says why.</summary>
+    public event Action? NobodyAnswered;
+
+    // An Enter that waits for a slow TV, or for an answer on a new one, and the desk asked for meanwhile.
+    private volatile bool _entering, _deskWanted;
+    private bool _waitWords;
+
+    /// <summary>Entering couch mode stands still: a slow TV is waited for, or a question is on the TV.</summary>
+    public bool EnterWaits { get; private set; }
+
+    /// <summary>The desk is wanted while couch mode is still being entered: its waits end, and it goes back by itself. False when nothing is being entered.</summary>
+    public bool StopEntering()
+    {
+        if (!_entering) return false;
+        _deskWanted = true;
+        return true;
+    }
 
     /// <summary>The shell's video player, as it last said (PlayerChanged); the desk-return rule waits
     /// for it.</summary>
@@ -177,6 +209,8 @@ public sealed class CouchSession
         CouchState? s = null;
         try
         {
+            _deskWanted = _waitWords = false;
+            _entering = true;
             s = _state.Load();
             if (!s.Couch && s.Entering)
             {
@@ -243,6 +277,7 @@ public sealed class CouchSession
                     try { _p.Files.Delete(_files.Windows); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Line("windows: could not remove an earlier session's list: " + ex.Message); }
                 }
+                RememberIcons(s);
                 long remembered = timer.ElapsedMilliseconds;
                 if (overlap) _p.Curtain.WaitShown(); // the screens change only under the loading screen
                 long covered = timer.ElapsedMilliseconds;
@@ -255,6 +290,14 @@ public sealed class CouchSession
                     // What was begun is undone; the curtain goes in the finally.
                     _log.Warn("couch: the TV did not come on as a display; staying at the desk (StayAtDeskWhenTvMissing)");
                     RollBack(s, "the TV did not come on as a display");
+                    return false;
+                }
+                EnterWaits = false;
+                if (_waitWords) { _waitWords = false; _p.Curtain.Ask(_s.SplashStartText, ""); }
+                if (!PictureSeen(s))
+                {
+                    RollBack(s, "nobody confirmed the picture on the TV");
+                    NobodyAnswered?.Invoke();
                     return false;
                 }
                 if (heldFrontend) _p.Frontend.ScreensReady();
@@ -317,6 +360,7 @@ public sealed class CouchSession
         }
         finally
         {
+            _entering = EnterWaits = false;
             _p.Curtain.Hide();
         }
     }
@@ -336,7 +380,74 @@ public sealed class CouchSession
         s.SessionPid = ProcessId;
         s.SessionBootTicks = _p.Clock.BootTimeUtc.Ticks;
         s.ShellRestarts = 0;
+        s.SavedPointer = _s.RestoreIconsAndPointer && _p.Desktop.PointerAt() is { } at ? FormattableString.Invariant($"{at.X},{at.Y}") : "";
         _state.Save(s);
+    }
+
+    /// <summary>
+    /// Asks "Can you see this?" on a TV nobody has answered on yet. True when it is known, answered on,
+    /// or cannot be asked about.
+    /// </summary>
+    private bool PictureSeen(CouchState s)
+    {
+        if (!_s.AskOnNewTv || _p.PictureAnswer is not { } answer || _s.TvMonitorId.Length == 0
+            || !string.Equals(_s.CouchDisplay, "tv", StringComparison.OrdinalIgnoreCase) || _picture.Knows(_s.TvMonitorId)) return true;
+        // Couch mode worked here before the question existed: that TV is known.
+        if (s.CouchSinceTicks > 0 && !_p.Files.FileExists(_files.TvsSeen))
+        {
+            _picture.Remember(_s.TvMonitorId, "couch mode was used before");
+            return true;
+        }
+        if (!_s.ShowSplash) _p.Curtain.Show(PictureCheck.Question);
+        EnterWaits = true;
+        if (!_picture.Ask(_s.TvMonitorId, answer, () => _deskWanted)) return false;
+        EnterWaits = false;
+        if (_s.ShowSplash) _p.Curtain.Ask(_s.SplashStartText, ""); else _p.Curtain.End();
+        return true;
+    }
+
+    private void RememberIcons(CouchState s)
+    {
+        try
+        {
+            if (!_s.RestoreIconsAndPointer) { _icons.Forget(); return; }
+            // Right after a leave whose settling was cut short, as with the windows: its list is the desk.
+            if (_iconsCutShortUtc is { } cut && _p.Clock.UtcNow - cut < ReuseWindowsAfterSkip && _icons.Saved)
+                _log.Line("icons: couch mode again right after leaving; keeping the places the leave just put back");
+            else if (!_icons.Remember()) return;
+            Mark(s, EnterStep.Icons);
+        }
+        catch (Exception ex) when (ex is not CrashTestException) { _log.Line("icons: could not remember them: " + ex.Message); }
+        finally { _iconsCutShortUtc = null; }
+    }
+
+    private DateTime? _iconsCutShortUtc;
+
+    private void RestoreIcons()
+    {
+        if (!_s.RestoreIconsAndPointer) return;
+        try
+        {
+            _icons.PutBack(ms =>
+            {
+                if (SleepUnlessEnterWaits(ms)) return true;
+                _iconsCutShortUtc = _p.Clock.UtcNow;
+                return false;
+            });
+        }
+        catch (Exception ex) { _log.Line("icons: could not put them back: " + ex.Message); }
+    }
+
+    /// <summary>The pointer where it was before couch mode, or in the middle of the main screen when that is not known or no longer on a screen.</summary>
+    private void RestorePointer(string saved)
+    {
+        var parts = saved.Split(',');
+        if (_s.RestoreIconsAndPointer && parts.Length == 2 && int.TryParse(parts[0], out int x) && int.TryParse(parts[1], out int y) && _p.Desktop.MovePointer(x, y))
+        {
+            _log.Line($"pointer: put back at {x}, {y}");
+            return;
+        }
+        _p.Desktop.CenterCursor();
     }
 
     /// <summary>Saved as the step starts: undoing a step that had not really begun only puts back
@@ -384,10 +495,12 @@ public sealed class CouchSession
         s.SavedAudioId = "";
         s.SavedCommsAudioId = "";
         s.SavedMinAnimate = -1;
+        string pointer = s.SavedPointer;
+        s.SavedPointer = "";
         // SavedDoNotDisturb, SavedActiveHours and SavedAutoHdr are cleared by their own restore, only when it worked.
         s.ShellRestarts = 0;
         _state.Save(s);
-        Guard("pointer", _p.Desktop.CenterCursor);
+        Guard("pointer", () => RestorePointer(pointer));
         _log.Line(screensLeft
             ? "rollback: done, but the desk monitors are still off; the state keeps the displays step so Desk mode or the next start tries again (KeepCouchWhenDeskNotBack)"
             : "rollback: done; the state says desk");
@@ -417,6 +530,9 @@ public sealed class CouchSession
                 break;
             case EnterStep.Windows:
                 RestoreWindows();
+                break;
+            case EnterStep.Icons:
+                RestoreIcons();
                 break;
             case EnterStep.DeskSound:
                 _log.Line($"rollback: sound: before {Dash(_audio.CurrentId())}; putting back {Dash(s.SavedAudioId)}");
@@ -610,6 +726,7 @@ public sealed class CouchSession
             LeaveStep("wake the desk screens", () => { _p.Desktop.WakeDisplay(); _log.Line("leave: screens: nudged the mouse so every desk screen wakes with its signal back"); });
             RefreshHdr();
             LeaveStep("windows", RestoreWindows);
+            LeaveStep("icons", RestoreIcons);
 
             if (s.SavedAudioId.Length > 0) _audio.Restore(s.SavedAudioId, _s.DeskAudioWaitSeconds);
             if (s.SavedCommsAudioId.Length > 0) _audio.RestoreCommunications(s.SavedCommsAudioId, _s.DeskAudioWaitSeconds);
@@ -624,6 +741,8 @@ public sealed class CouchSession
             s.SavedAudioId = "";
             s.SavedCommsAudioId = "";
             s.SavedMinAnimate = -1;
+            string pointer = s.SavedPointer;
+            s.SavedPointer = "";
             // SavedDoNotDisturb, SavedActiveHours and SavedAutoHdr are cleared by their own restore, only when it worked.
             s.Entering = false;
             s.EnterSteps = [];
@@ -631,7 +750,7 @@ public sealed class CouchSession
             _state.Save(s);
             try { Left?.Invoke(); }
             catch (Exception ex) { _log.Warn($"leave: after leaving: {ex.Message}"); }
-            _p.Desktop.CenterCursor();
+            RestorePointer(pointer);
             if (!SleepUnlessEnterWaits(1200)) _log.Line("leave: couch mode is asked for again; the last settle is cut short");
             return true;
         }

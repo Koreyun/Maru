@@ -614,11 +614,6 @@ public static partial class DesignTokens
         /// <summary>The wood bar at the left of the side list's current row.</summary>
         public const double SideMarkHeight = 28;
 
-        /// <summary>
-        /// A row of a menu one longer than a sheet holds (the main menu, since Music): eight rows
-        /// stand in the height of seven, all in view and evenly spaced, and nothing scrolls.
-        /// </summary>
-        public const double MenuRowHeight = 76;
         public const double RowMaxWidth = 880;
         /// <summary>A row's value (right side) is cut with an ellipsis past this, so the title always keeps its room.</summary>
         public const double RowValueMaxWidth = RowMaxWidth / 2;

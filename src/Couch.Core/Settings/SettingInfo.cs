@@ -113,6 +113,12 @@ public sealed class SettingInfoAttribute(SettingGroup group, string label, strin
     /// <summary>A controller's hardware ID: shown by name (PlainWords.Controller), the ID only in the log.</summary>
     public bool IsController { get; set; }
 
+    /// <summary>Controller buttons held together ("View+Menu", PadCombo): the TV's settings record them from the pad.</summary>
+    public bool IsPadCombo { get; set; }
+
+    /// <summary>What a couch session runs as it starts or ends (SessionActions): only the address's host or the file's name is shown or logged.</summary>
+    public bool IsSessionAction { get; set; }
+
     /// <summary>A command sent to a device: shown as "Set for this TV", the command only in the log and its editor.</summary>
     public bool IsCommand { get; set; }
 

@@ -65,13 +65,13 @@ public sealed class CouchCurtain : Form
     private long _audioStamp, _playedStamp;
 
     private volatile bool _want, _exitFlag;
-    private volatile string _pendingText = "";
+    private volatile string _pendingText = "", _pendingDetail = "";
     private long _autoUntil;
 
     private bool _shown, _ready;
     private string? _shownArt, _shownLogo;
     private float _opacity;
-    private string _text = "", _layoutKey = "";
+    private string _text = "", _detail = "", _layoutKey = "";
     private int _frame;
     private readonly CurtainPainter _painter;
 
@@ -199,7 +199,7 @@ public sealed class CouchCurtain : Form
                 {
                     string s = "";
                     try { s = File.ReadAllText(_onFile).Trim(); } catch { }
-                    if (s.Length > 0) _pendingText = s;
+                    if (s.Length > 0) (_pendingText, _pendingDetail) = Couch.Core.Design.LoadingLook.Lines(s);
                     Interlocked.Exchange(ref _autoUntil, 0);
                 }
                 if (_frontendName.Length > 0)
@@ -218,6 +218,7 @@ public sealed class CouchCurtain : Form
                             if (!on)
                             {
                                 _pendingText = _leaveText;
+                                _pendingDetail = "";
                                 Interlocked.Exchange(ref _autoUntil, DateTime.UtcNow.AddSeconds(25).Ticks);
                             }
                         }
@@ -492,6 +493,8 @@ public sealed class CouchCurtain : Form
         {
             string wantedText = file ? _pendingText : _director.AutoText;
             bool restack = false;
+            string wantedDetail = _pendingDetail;
+            if (wantedDetail != _detail) { _detail = wantedDetail; full = true; }
             if (wantedText != _text) { _text = wantedText; _textAt = now; full = true; }
             // The game's art and logo, while the wording is the one they were handed over with.
             bool forGame = _gameText.Length > 0 && _gameText == _text;
@@ -630,7 +633,7 @@ public sealed class CouchCurtain : Form
         int pw = Native.GetSystemMetrics(0), ph = Native.GetSystemMetrics(1);
         int ox = -_originX, oy = -_originY;
         _painter.Paint(e.Graphics, ox, oy, pw, ph,
-            new CurtainPainter.Frame(_clock.Elapsed.TotalSeconds, _shownAt, _textAt, _text, _artVisible));
+            new CurtainPainter.Frame(_clock.Elapsed.TotalSeconds, _shownAt, _textAt, _text, _artVisible, Detail: _detail));
     }
 
     private static class Native

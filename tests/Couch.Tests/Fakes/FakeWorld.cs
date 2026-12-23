@@ -50,6 +50,7 @@ public sealed class FakeWorld
         Flashes = new FakeFlashes(this);
         AutoHdr = new FakeAutoHdr(this);
         Power = new FakePower(this);
+        Icons = new FakeDesktopIcons(this);
         Files = new FakeFileSystem();
         Lock = new InProcessSessionLock(Log);
         Paths = new SessionFiles(@"C:\Users\test\AppData\Local\Couch");
@@ -75,12 +76,16 @@ public sealed class FakeWorld
     public FakeFlashes Flashes { get; }
     public FakeAutoHdr AutoHdr { get; }
     public FakePower Power { get; }
+    public FakeDesktopIcons Icons { get; }
+
+    /// <summary>Who answers "Can you see this?"; null: it is never asked.</summary>
+    public IPictureAnswer? Answer { get; set; }
     public FakeFileSystem Files { get; }
     public ISessionLock Lock { get; set; }
     public SessionFiles Paths { get; }
     public JsonStateStore State { get; }
 
-    public SessionPorts Ports => new(Displays, Steps, Hdr, Audio, Tv, Controller, Idle, Desktop, Frontend, Curtain, Clock, Lock, Files) { DisplayModes = Modes, DoNotDisturb = DoNotDisturb, UpdateRestarts = UpdateRestarts, Flashes = Flashes, Power = Power, AutoHdr = AutoHdr };
+    public SessionPorts Ports => new(Displays, Steps, Hdr, Audio, Tv, Controller, Idle, Desktop, Frontend, Curtain, Clock, Lock, Files) { DisplayModes = Modes, DoNotDisturb = DoNotDisturb, UpdateRestarts = UpdateRestarts, Flashes = Flashes, Power = Power, AutoHdr = AutoHdr, DesktopIcons = Icons, PictureAnswer = Answer };
 
     public CouchSession Session(SessionPorts? ports = null) => new(Settings, ports ?? Ports, Paths, State, Log);
 
@@ -322,6 +327,40 @@ public sealed class FakeDesktop(FakeWorld w) : IDesktop
     public void WakeDisplay() => w.Note("hw: wake display");
     public void ParkCursor() => w.Note("hw: park cursor");
     public void CenterCursor() => w.Note("hw: center cursor");
+
+    /// <summary>Where the pointer is; null: cannot be read (as before it was looked at).</summary>
+    public (int X, int Y)? Pointer { get; set; }
+    public bool PointerSpotGone { get; set; }
+    public (int X, int Y)? PointerAt() => Pointer;
+    public bool MovePointer(int x, int y)
+    {
+        if (PointerSpotGone) return false;
+        w.Note($"hw: pointer {x},{y}");
+        return true;
+    }
+}
+
+/// <summary>The desktop's icons, which Windows moves as the screens change.</summary>
+public sealed class FakeDesktopIcons(FakeWorld w) : Couch.Core.Desktop.IDesktopIcons
+{
+    public bool Arranged { get; set; }
+    public Dictionary<string, (int X, int Y)> Places { get; } = [];
+    public bool Throws { get; set; }
+
+    /// <summary>Explorer moves them once more after this many goes (it goes on shuffling for a moment).</summary>
+    public Action<int>? AfterPlace { get; set; }
+    private int _placed;
+
+    public Couch.Core.Desktop.DesktopIconsReading Read() => Throws ? throw new InvalidOperationException("Explorer is not there")
+        : new(Arranged, [.. Places.Select(p => new Couch.Core.Desktop.DesktopIcon(p.Key, p.Value.X, p.Value.Y))]);
+
+    public int Place(IReadOnlyList<Couch.Core.Desktop.DesktopIcon> icons)
+    {
+        w.Note($"hw: place {icons.Count} icons");
+        foreach (var i in icons) Places[i.Id] = (i.X, i.Y);
+        AfterPlace?.Invoke(++_placed);
+        return icons.Count;
+    }
 }
 
 public sealed class FakeFrontend(FakeWorld w) : IFrontend
@@ -379,6 +418,8 @@ public sealed class FakeCurtain(FakeWorld w) : ICurtain
     public bool Split { get; set; }
     public void Begin(string text) { if (Split) w.Note("hw: curtain begin " + text); else Show(text); }
     public void WaitShown() { if (Split) w.Note("hw: curtain shown"); }
+    public void Ask(string question, string detail) { w.Note($"hw: curtain ask {question}|{detail}"); OnAsk?.Invoke(detail); }
+    public Action<string>? OnAsk { get; set; }
     public void Hide() => w.Note("hw: curtain hide");
     public void End() => w.Note("hw: curtain end");
     public void AudioChanged() => w.Note("hw: curtain audio changed");

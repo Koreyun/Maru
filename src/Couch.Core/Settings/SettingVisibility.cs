@@ -71,6 +71,8 @@ public static class SettingVisibility
         [nameof(CouchSettings.TrickplayIntervalSeconds)] = (s, _) => s.Trickplay,
         [nameof(CouchSettings.TrickplayDiskBudgetMb)] = (s, _) => s.Trickplay,
         [nameof(CouchSettings.QuickMenuChordHoldMs)] = (s, _) => s.QuickMenuChord,
+        [nameof(CouchSettings.QuickMenuButtons)] = (s, _) => s.QuickMenuChord,
+        [nameof(CouchSettings.CouchButtons)] = (s, _) => s.CouchChord,
         [nameof(CouchSettings.EndLingeringAfterSeconds)] = (s, _) => s.EndLingeringGames.Length > 0,
         [nameof(CouchSettings.UpdateHoldHours)] = (s, _) => s.HoldUpdateRestartsInCouchMode,
         [nameof(CouchSettings.DoNotDisturbApplyLive)] = (s, _) => s.DoNotDisturbInCouchMode,

@@ -46,6 +46,7 @@ public class RollbackTests : SessionTestBase
     {
         HaveTvSnapshotFromThisBoot();
         W.Desktop.MinAnimate = minAnimate;
+        W.Icons.Places["bin"] = (10, 10);
         var windowsBefore = W.Desktop.Windows;
         var session = W.Session();
         session.CrashTestStep = step;

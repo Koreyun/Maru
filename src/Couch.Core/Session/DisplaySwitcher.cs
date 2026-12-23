@@ -31,6 +31,30 @@ public sealed class DisplaySwitcher(
     private string Tv => settings.TvMonitorId;
     private string[] Desk => settings.DeskMonitorIds;
 
+    /// <summary>Somebody wants the desk instead: a wait for a slow TV ends (TvWaitSeconds).</summary>
+    public Func<bool> GiveUp { get; init; } = () => false;
+
+    /// <summary>The wait for a slow TV begins (TvWaitSeconds), so the loading screen can say so.</summary>
+    public Action? WaitsForTv { get; init; }
+
+    /// <summary>When a TV that has not come on is given up on; the shortest waits still apply (TvWaitSeconds).</summary>
+    private DateTime _tvBy;
+    private bool _toldWaiting;
+
+    /// <summary>There is time left for a slow TV. Says so once, in the log and to WaitsForTv.</summary>
+    private bool TvMayStillCome()
+    {
+        if (settings.TvWaitSeconds <= 0 || clock.UtcNow >= _tvBy) return false;
+        if (GiveUp()) { log.Line("display: the desk was asked for; no longer waiting for the TV"); _tvBy = clock.UtcNow; return false; }
+        if (!_toldWaiting)
+        {
+            _toldWaiting = true;
+            log.Line($"display: the TV is not there yet; waiting up to {(_tvBy - clock.UtcNow).TotalSeconds:0} s more (TvWaitSeconds)");
+            WaitsForTv?.Invoke();
+        }
+        return true;
+    }
+
     // ---- reading ----
 
     private DisplayReport Report()
@@ -175,7 +199,7 @@ public sealed class DisplaySwitcher(
             var bytes = files.ReadAllBytes(paths.TvSnapshot);
             int r = -1, tries = 0;
             // The TV may still be waking up; give it a few seconds to be seen on the HDMI cable.
-            while (tries < 6)
+            while (tries < 6 || TvMayStillCome())
             {
                 tries++;
                 r = displays.Restore(bytes);
@@ -200,6 +224,8 @@ public sealed class DisplaySwitcher(
     public void SetCouchDisplay(CouchState s)
     {
         TvMissing = false;
+        _tvBy = clock.UtcNow.AddSeconds(settings.TvWaitSeconds);
+        _toldWaiting = false;
         string mode = settings.CouchDisplay;
         if (Is(mode, "none")) return;
         if (Is(mode, "tv"))
@@ -235,6 +261,12 @@ public sealed class DisplaySwitcher(
                 log.Line("display: loading the saved TV-only layout instead");
                 Mmt("LoadConfig", paths.TvOnlyLayout);
                 WaitDisplay(() => Active(Tv), 8);
+            }
+            while (Trusted() && !Active(Tv) && TvMayStillCome())
+            {
+                clock.Sleep(TimeSpan.FromSeconds(1));
+                MmtCmd($"/enable {Tv}");
+                if (WaitDisplay(() => Active(Tv), 2)) log.Line("display: the TV came on");
             }
             if (Trusted() && !Active(Tv))
             {

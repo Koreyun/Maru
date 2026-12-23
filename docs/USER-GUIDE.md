@@ -92,13 +92,33 @@ LG support is new and has not yet been tried on every model. If it does not work
 | B | Back. On Home it asks "Exit to desktop?" |
 | X | Options for the focused item: Play, Details, Favourite, Hide, Mark watched. |
 | Y | Search. In the player: "What did they say?" |
-| Menu (Start) | The main menu: Home, Games, Surprise me, Watch, Music, Settings, Power, Exit to desktop. |
-| View | The quick menu. Hold View + Start for the quick menu over a game. At the desk, hold them for 2 seconds to open Maru on the TV. |
+| Menu (Start) or View | The quick menu, on every screen and in a film: Go to, volume, sound, Power, Exit to desktop. |
+| View + Start, held | The quick menu anywhere, over games, YouTube, Netflix and other apps too. At the desk, hold them for 2 seconds to open Maru on the TV. |
 | LB, RB | The top tabs: Home, Games, Watch, Music, Search, Settings. On a show's page, the season before or after (Left and Right on an episode do the same). |
 | LT, RT | A page up or down in long lists. In the player: the chapter before or after. |
 | Right stick | Scroll long text. |
 
 The About screen (Settings, About) lists the same map.
+
+## The quick menu
+
+One menu at the foot of the screen, the same everywhere. Tap Menu (Start) or View in Maru; in a game or an
+app, where those buttons belong to the game, hold View + Start together for half a second. Left and Right
+move along it, A chooses, and B, Menu or View closes it.
+
+The first card depends on where you are:
+
+- **Go to**, in Maru: Home, Games, Watch, Music, Search, Settings and Surprise me.
+- **Back to Maru**, over YouTube, Netflix and other web apps.
+
+Then come the volume, where the sound plays, what is playing, mouse mode and the FPS counter, and at the
+end Quit game (over a game), Exit to desktop and Power. Power has the sleep timer, the TV, the PC and,
+with more than one profile, **Switch profile**. A card shows only when it can do something.
+
+While the on-screen keyboard is open, a tap on Menu (Start) means Done; hold View + Start for the menu.
+A few games run in exclusive full screen, where Windows lets nothing show over them. If the menu does not
+appear, choose borderless or windowed full screen in the game's own settings. Some games also keep reading
+the controller while the menu is open.
 
 ## Games
 
@@ -114,8 +134,8 @@ Sort and filter a grid with the chips at the top. Add a game to a collection wit
 
 The last row on Home, **Apps**, opens Netflix, YouTube, Disney+, Prime Video, Twitch and Plex full
 screen in Microsoft Edge, with the same loading screen as a game. Each app keeps its own sign-in,
-apart from your own Edge. To come back to Maru, hold View and Start.
-The app closes, or stays open in the background if you choose so in Settings (Games and apps,
+apart from your own Edge. To come back to Maru, hold View and Start and choose **Back to Maru**,
+the first card of the quick menu. B closes the menu and leaves you in the app. On the way back the app closes, or stays open in the background if you choose so in Settings (Games and apps,
 Web apps, "When you leave an app"). B always belongs to the app. Add your own sites, hide apps or change their
 pictures in the desk's Settings window, **Web apps**: a name and an address starting with https://.
 A tile shows the site's own icon, fetched from the site when you add it, or its first letter.
@@ -211,9 +231,28 @@ Move with the stick, change a value with A or Left and Right.
 The keyboard shortcut Win+Alt+C switches between TV and desk. Change it in Settings
 (Controllers and remote, More options).
 
+**Your own buttons.** Settings, Controllers and remote, **Button combinations**: choose what starts Maru
+on the TV, what opens the quick menu, and what goes straight back to the desktop. Pick View + Menu, the
+Xbox button (PS on PlayStation, Home on Switch) or **Off**, or choose **Press your own buttons** and hold the ones you want.
+A combination is two to four buttons; only the Xbox button works alone. If you choose the Xbox button,
+turn off its own actions in Windows' settings for controllers and in Steam, or both may answer.
+
 **Start with Windows** is off until you switch it on: on setup's controller step, or later in
 Settings, Controllers and remote. Maru then starts in the background when you sign in, so the controller
 works right after a restart. Switching it off takes Maru out of Windows' startup apps again.
+
+## Links and actions
+
+Settings, Controllers and remote, **Links and actions**, for a home automation system, a Stream Deck or a
+shortcut.
+
+- **Open links**, off until you turn it on. `maru://start` opens Maru on the TV, `maru://desk` goes back to the
+  desktop, `maru://toggle` does whichever applies. Maru must be running (its icon by the clock). Any
+  program or web page on this PC can open these links; a browser asks first.
+- **When the TV starts** and **When you exit to the desktop**: a web address, or the full path of a
+  program or script (.exe, .cmd, .bat, .ps1). Maru sends an address `{"event":"start"}` or `{"event":"stop"}`;
+  a script finds the same word in `MARU_EVENT`. Maru waits up to 10 seconds and carries on whatever
+  the answer is. The address may hold a password of its own, so it is never written in the log or in Send logs.
 
 ## Phone remote
 
@@ -229,7 +268,7 @@ keeps only a fingerprint of it (phone-remote.json), never the key, and the log n
 keys. Paired phones are listed under Pair a phone; choose one to remove it, and it stops working
 at its next press.
 
-The remote can do what the controller does and nothing more: move, A, B, X, Y, View, Menu, play
+The remote can do what the controller does and nothing more: move, A, B, X, Y, Menu, play
 and pause and 10 seconds in the player, typing into Search, the TV's volume (only when the quick menu offers it too), and asking "Exit to desktop?". It
 cannot open files, change settings or reach the PC itself.
 
@@ -283,6 +322,7 @@ Any of these puts the desk back exactly as it was:
   opened on the TV, and not while a film is open, so a bumped mouse does not end it.
 - Close the library (or quit the game and then the library).
 - The tray's **Desk mode**, or Win+Alt+C.
+- Buttons of your own on the controller, also in a game (Settings, Controllers and remote, Button combinations).
 
 If Maru or the PC stopped while on the TV, Maru puts the desk back the next time it starts.
 
@@ -301,6 +341,17 @@ It puts the screens, sound, HDR and windows back from what was saved before couc
 Settings and check its address. Network standby must be on in the TV's
 settings. On an LG, turn on "Turn on via Wi-Fi" or "Wake on LAN" so the PC can wake it, and if
 the TV forgot Maru (after a reset), choose **Pair again** in setup's TV step.
+
+**"Can you see this?"** The first time Maru uses a TV it asks this for 20 seconds. Press A (or Enter). If
+nobody answers, the desk comes back by itself, and Maru asks again next time. Switch it off in
+Settings, Picture and TV, **Screens**.
+
+**A projector or TV that takes long to start.** Settings, Picture and TV, Screens, **Wait for a slow TV**
+gives it up to 2 minutes more before Maru goes back to the desk.
+
+**Desktop icons are in the wrong place.** Maru remembers the icons and the mouse pointer before the TV and puts
+them back after it (Settings, Picture and TV, **Windows and icons**). Windows places the icons itself
+when "Auto arrange icons" is on, and Maru then leaves them alone.
 
 **The TV goes black or freezes when a game starts.** Some TVs do this when a game without HDR
 starts on a TV in HDR. Turn on Settings, Picture and TV, More options, **Auto HDR on the TV**: Maru then turns on

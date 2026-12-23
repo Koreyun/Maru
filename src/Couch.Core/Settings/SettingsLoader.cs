@@ -359,7 +359,10 @@ public sealed class SettingsLoader(IFileSystem files, IAppPaths paths)
         int width = Properties.Max(p => p.Name.Length);
         foreach (var prop in Properties)
         {
-            string value = JsonSerializer.Serialize(prop.GetValue(result.Settings), prop.PropertyType, WriteOptions)
+            var d = SettingsCatalog.Get(prop.Name);
+            // What a session runs is shown as in the log: its address often holds its own password.
+            object? held = d.Info.IsSessionAction ? d.LogText(prop.GetValue(result.Settings)) : prop.GetValue(result.Settings);
+            string value = JsonSerializer.Serialize(held, prop.PropertyType, WriteOptions)
                 .ReplaceLineEndings(" ");
             value = System.Text.RegularExpressions.Regex.Replace(value, @"\s+", " ");
             string source = result.Sources[prop.Name] switch

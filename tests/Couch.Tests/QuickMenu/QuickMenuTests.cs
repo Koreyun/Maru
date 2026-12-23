@@ -130,12 +130,70 @@ public class QuickMenuChordTests
         Assert.True(c.Update(Pad(Chord), Ms(1100)));
     }
 
+    private static QuickMenuChord GuideChord()
+    {
+        var c = new QuickMenuChord(buttons: () => GamepadButtons.Guide);
+        c.Update(Pad(GamepadButtons.None), Ms(0));
+        return c;
+    }
+
     [Fact]
-    public void Guide_opens_at_once_when_it_is_ever_reported()
+    public void The_Xbox_button_does_nothing_unless_it_is_chosen()
     {
         var c = Primed();
+        Assert.False(c.Update(Pad(GamepadButtons.Guide), Ms(10)));
+        Assert.False(c.Update(Pad(GamepadButtons.Guide), Ms(5000)));
+    }
+
+    private sealed class HeldPad : IGamepad
+    {
+        public GamepadButtons Held { get; set; }
+        public GamepadState Read() => Pad(Held);
+    }
+
+    [Fact]
+    public void The_buttons_for_the_desk_work_without_a_shell_and_only_in_couch_mode()
+    {
+        var pad = new HeldPad();
+        const GamepadButtons sticks = GamepadButtons.LeftThumb | GamepadButtons.RightThumb;
+        bool couch = true;
+        var p = new QuickMenuPoller(pad, new QuickMenuChord(), () => false, () => couch, new QuickMenuChord(Ms(2000), () => sticks), () => true);
+        p.Step(Ms(0));
+        pad.Held = sticks | Chord;
+        Assert.False(p.Step(Ms(100)).Fired);
+        Assert.False(p.DeskAsked);
+        Assert.False(p.Step(Ms(1000)).Fired); // the quick menu needs the shell
+        p.Step(Ms(2100));
+        Assert.True(p.DeskAsked);
+        p.Step(Ms(2200));
+        Assert.False(p.DeskAsked); // once per hold
+        couch = false;
+        p.Step(Ms(9000));
+        Assert.False(p.DeskAsked);
+        Assert.False(p.Watching);
+    }
+
+    [Fact]
+    public void Buttons_changed_while_watching_count_from_a_fresh_press()
+    {
+        var buttons = Chord;
+        var c = new QuickMenuChord(buttons: () => buttons);
+        c.Update(Pad(GamepadButtons.None), Ms(0));
+        buttons = GamepadButtons.LeftShoulder | GamepadButtons.RightShoulder;
+        Assert.False(c.Update(Pad(buttons), Ms(100)));
+        Assert.False(c.Update(Pad(buttons), Ms(2000))); // held while it was being changed
+        c.Update(Pad(GamepadButtons.None), Ms(2100));
+        c.Update(Pad(buttons), Ms(2200));
+        Assert.True(c.Update(Pad(buttons), Ms(2700)));
+        Assert.Equal("LB + RB held 500 ms", c.LastTrigger);
+    }
+
+    [Fact]
+    public void The_Xbox_button_opens_at_once_when_it_is_chosen()
+    {
+        var c = GuideChord();
         Assert.True(c.Update(Pad(GamepadButtons.Guide), Ms(10)));
-        Assert.Equal("Guide", c.LastTrigger);
+        Assert.Equal("the Xbox button pressed", c.LastTrigger);
         Assert.False(c.Update(Pad(GamepadButtons.Guide), Ms(1000)));
         Assert.False(c.Update(Pad(GamepadButtons.None), Ms(1010)));
         Assert.True(c.Update(Pad(GamepadButtons.Guide), Ms(1020)));
@@ -144,7 +202,7 @@ public class QuickMenuChordTests
     [Fact]
     public void The_Guide_press_that_switches_a_pad_on_does_not_open_the_menu()
     {
-        var c = Primed();
+        var c = GuideChord();
         c.Update(GamepadState.None, Ms(10)); // the pad went to sleep
         Assert.False(c.Update(Pad(GamepadButtons.Guide), Ms(5000))); // switched on with Guide, still held
         Assert.False(c.Update(Pad(GamepadButtons.None), Ms(5200)));
@@ -154,11 +212,11 @@ public class QuickMenuChordTests
     [Fact]
     public void The_chord_can_be_switched_off_and_the_hold_changed()
     {
-        var off = new QuickMenuChord(chordEnabled: false);
+        var off = new QuickMenuChord(buttons: () => GamepadButtons.None);
         off.Update(Pad(GamepadButtons.None), Ms(0));
         Assert.False(off.Update(Pad(Chord), Ms(10)));
         Assert.False(off.Update(Pad(Chord), Ms(5000)));
-        Assert.True(off.Update(Pad(Chord | GamepadButtons.Guide), Ms(5010))); // Guide still works
+        Assert.False(off.Update(Pad(Chord | GamepadButtons.Guide), Ms(5010)));
 
         var slow = new QuickMenuChord(Ms(1000));
         slow.Update(Pad(GamepadButtons.None), Ms(0));

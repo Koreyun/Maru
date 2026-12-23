@@ -15,6 +15,12 @@ public sealed class SessionFiles(string directory)
     public string TvOnlyLayout => Path.Combine(Directory, "tv-only.cfg");
     public string CouchLayout => Path.Combine(Directory, "couch-layout.cfg");
     public string Windows => Path.Combine(Directory, "windows.txt");
+
+    /// <summary>Where the desktop's icons were before couch mode (IconKeeper).</summary>
+    public string Icons => Path.Combine(Directory, "icons.json");
+
+    /// <summary>The TVs somebody has answered "Can you see this?" on, one ID per line (PictureCheck).</summary>
+    public string TvsSeen => Path.Combine(Directory, "tvs-seen.txt");
     public string AudioMarker => Path.Combine(Directory, "audio.changed");
     public string SplashMarker => Path.Combine(Directory, "splash.on");
     public string SplashShown => Path.Combine(Directory, "splash.shown");

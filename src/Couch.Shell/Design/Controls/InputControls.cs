@@ -415,7 +415,7 @@ public sealed class CouchSheet : ContentControl, Couch.Shell.Input.INavActionHan
     // (the panel's padding plus the eyebrow's leading, about Space.S), with room for its lift:
     // "Back to the desk" sat tight on the edge.
     // Rows Space.Xs apart (the player's panel's spacing): at Space.S the seventh row of a full
-    // sheet (the main menu's "Back to the desk") was cut by the panel's foot. Sheets.MaxRows rows fit
+    // sheet was cut by the panel's foot. Sheets.MaxRows rows fit
     // under a one-line title.
     private readonly StackPanel _body = new() { Spacing = T.Space.Xs, Margin = new Thickness(LiftRoom, 0, LiftRoom, T.Space.S) };
 
@@ -445,7 +445,7 @@ public sealed class CouchSheet : ContentControl, Couch.Shell.Input.INavActionHan
         VerticalAlignment = VerticalAlignment.Top;
         Margin = new Thickness(0, T.SafeArea.Vertical, T.SafeArea.Horizontal, T.Size.HintBarReserve);
         // The eyebrow over the sheet's title ("Menu", "Options"): sentence case like every label on screen.
-        // No eyebrow when there is no label (the main menu: its title says Menu, never the app's name).
+        // No eyebrow when there is no label.
         var caption = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, IsVisible = label.Length > 0 };
         caption.Classes.Add("body");
         caption.Classes.Add("secondary");
@@ -462,8 +462,6 @@ public sealed class CouchSheet : ContentControl, Couch.Shell.Input.INavActionHan
             row.Title = c.Title;
             row.Icon = c.Icon is { } icon && Application.Current?.TryGetResource(icon, null, out var g) == true ? g as Geometry : null;
             if (row is CouchRatingRow stars && c.Rating is { } r) stars.NumberChanged += r.Changed;
-            // One more than a sheet holds (the main menu): shorter rows, so all of it is in view.
-            if (choices.Count > Couch.Shell.Host.Sheets.MaxRows) row.Classes.Add("menu");
             row.Click += (_, _) => c.Choose();
             Rows.Add(row);
             _body.Children.Add(row);
