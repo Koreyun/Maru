@@ -1,5 +1,6 @@
 using System.Linq;
 using System;
+using System.Threading.Tasks;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -126,6 +127,7 @@ public sealed class QuickMenuHost
             Said = own ? text => _host.Frame.ShowToast(text) : null,
             App = app is null ? null : new WebAppChoice(app.Name, () =>
             {
+                _keepsFront = 0; // Maru takes the front on purpose now
                 if (!apps.TryReturn($"{QuickMenuPanel.BackToMaruTitle} in the quick menu")) return false;
                 _previous = 0; // the shell has the front now: the focus does not go back to the app
                 return true;
@@ -171,6 +173,8 @@ public sealed class QuickMenuHost
             bool front = _foreground.BringToFront(window.Handle);
             _log.Line($"quick menu: asked Windows for the focus: {(front ? "given" : "refused")}");
         }
+        // Over a game or an app only: over Maru's own pages the main window may have the front.
+        _keepsFront = _previous != 0 && _previous != MainHandle ? FrontTries : 0;
         _log.Line($"quick menu: focus before {before}; now {_foreground?.Describe(_foreground.Foreground()) ?? "?"}");
         // Where the open's time went on the interface thread (the first open was 60 to 80 ms in the
         // navigation profile, over the 50 ms budget).
@@ -181,6 +185,32 @@ public sealed class QuickMenuHost
         AskWhatPlays("the quick menu opened");
         _musicLook ??= new DispatcherTimer(MusicLookEvery, DispatcherPriority.Background, (_, _) => AskWhatPlays(null));
         _musicLook.Start();
+    }
+
+    /// <summary>How many times an open menu takes the front back from Maru's main window: enough for a game that minimizes, never a tug of war.</summary>
+    private const int FrontTries = 3;
+    private int _keepsFront;
+
+    private nint MainHandle => _host.Window.TryGetPlatformHandle()?.Handle ?? 0;
+
+    /// <summary>
+    /// A full-screen game may minimize as the menu takes the front, and Windows then activates Maru's main
+    /// window, which covers the menu with the loading screen (Overcooked, 2026-12-23). The menu goes back on top.
+    /// </summary>
+    private void MainWindowActivated()
+    {
+        if (!IsOpen || _keepsFront <= 0) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!IsOpen || _keepsFront <= 0 || _window is not { } window) return;
+            _keepsFront--;
+            string before = _foreground?.Describe(_foreground.Foreground()) ?? "?";
+            window.Topmost = false;
+            window.Topmost = true;
+            window.Activate();
+            if (_foreground is { } fg && fg.Foreground() != window.Handle) fg.BringToFront(window.Handle);
+            _log.Line($"quick menu: Maru's own window came over the menu (the game under it minimized?): in front was {before}; menu back on top, now {_foreground?.Describe(_foreground.Foreground()) ?? "?"}");
+        }, DispatcherPriority.Input);
     }
 
     /// <summary>How long after the first frame the quick menu warms up: past the start's own work.</summary>
@@ -383,6 +413,13 @@ public sealed class QuickMenuHost
         }
         bool back = _foreground.BringToFront(_previous);
         _log.Line($"quick menu: focus back to {_foreground.Describe(_previous)}: {(back ? "done" : "refused")}; now {_foreground.Describe(_foreground.Foreground())}");
+        // The window in front is not yet the page listening: what the page itself says, for the log.
+        if (Couch.Library.Windows.WindowsWebAppHost.Showing is { } link)
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(500).ConfigureAwait(false);
+                _log.Line($"quick menu: the app's page after the menu: {link.Focus(TimeSpan.FromSeconds(2)) ?? "no answer"}");
+            });
     }
 
     // The panel on its way out: its window hides when this runs.
@@ -402,6 +439,7 @@ public sealed class QuickMenuHost
         if (_window is not null) return _window;
         _window = new QuickMenuWindow();
         _window.Activated += (_, _) => Activated?.Invoke();
+        _host.Window.Activated += (_, _) => MainWindowActivated();
         _window.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
             // The key that opened the menu may still be held: its repeats closed it again (KeyHold).

@@ -689,6 +689,31 @@ public class CurtainDirectorTests
         Assert.DoesNotContain(GameWin, _w.BroughtForward);
     }
 
+    /// <summary>
+    /// the owner, 2026-12-23: over Overcooked the menu opened, the game minimized, Windows handed the front
+    /// to Maru's main window and the curtain lifted that over the menu: only the loading screen was seen.
+    /// </summary>
+    [Fact]
+    public void Maru_is_not_lifted_over_the_quick_menu_when_the_game_under_it_minimizes()
+    {
+        const nint QuickMenuWin = 21;
+        var d = Director();
+        _w.Window(GameWin, GamePid, "UnityWndClass", new(0, 0, W, H));
+        _w.Foreground = GameWin;
+        d.Update(0, W, H);
+        _w.Window(QuickMenuWin, ShellPid, "Avalonia-quick-menu", new(0, 0, W, H));
+        _w.Titled(QuickMenuWin, Couch.Core.Brand.QuickMenuTitle);
+        _w.Minimize(GameWin);
+        _w.Foreground = ShellWin;
+        d.Update(0.1, W, H);
+        Assert.True(d.QuickMenuInFront);
+        Assert.Equal(0, d.PendingTopmost);
+
+        _w.Close(QuickMenuWin); // Back to Maru, or the game quit: Maru is in front for real
+        d.Update(0.3, W, H);
+        Assert.Equal(ShellWin, d.PendingTopmost);
+    }
+
     [Fact]
     public void The_quick_menu_over_maru_leaves_the_screen_under_maru()
     {

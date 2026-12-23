@@ -18,6 +18,8 @@ public sealed record WebAppRunSettings
     public WebAppReturnMode Return { get; init; } = WebAppReturnMode.Close;
     public string EdgePath { get; init; } = "";
     public bool HideFullScreenBox { get; init; } = true;
+    public bool KeepSignedOut { get; init; } = true;
+    public bool AwakeUnderMenu { get; init; } = true;
     public bool TvUserAgent { get; init; } = true;
     public bool TvFullPicture { get; init; } = true;
     public bool HideDeviceNotice { get; init; } = true;
@@ -37,6 +39,8 @@ public sealed record WebAppRunSettings
         Return = string.Equals(s.WebAppReturn, "minimise", StringComparison.OrdinalIgnoreCase) ? WebAppReturnMode.Minimise : WebAppReturnMode.Close,
         EdgePath = s.EdgePath,
         HideFullScreenBox = s.WebAppHideFullScreenBox,
+        KeepSignedOut = s.WebAppKeepsEdgeSignedOut,
+        AwakeUnderMenu = s.WebAppAwakeUnderMenu,
         TvUserAgent = s.WebAppTvUserAgent,
         TvFullPicture = s.WebAppTvFullPicture,
         HideDeviceNotice = s.WebAppHideDeviceNotice,
@@ -178,6 +182,8 @@ public sealed class WebAppRun : IGameRun
                 {
                     Window = s.Window,
                     HideFullScreenBox = s.HideFullScreenBox,
+                    KeepSignedOut = s.KeepSignedOut,
+                    AwakeUnderMenu = s.AwakeUnderMenu,
                     TvUserAgent = s.TvUserAgent,
                     TvPage = tv is not null,
                     Muted = s.Muted,

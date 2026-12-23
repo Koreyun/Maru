@@ -135,6 +135,12 @@ public sealed class AppKeysTests
         pad.State = Held(GamepadButtons.DPadRight);
         poller.Step(Ms(32));
         Assert.Equal([AppKey.Right], keys.Taps);
+        pad.State = Held(GamepadButtons.None);
+        poller.Step(Ms(36));
+        pad.State = Held(GamepadButtons.DPadLeft);
+        poller.Step(Ms(40));
+        Assert.Equal([AppKey.Right, AppKey.Left], keys.Taps);
+        Assert.Single(lines, l => l.Contains("first key sent to youtube", StringComparison.Ordinal)); // once, not every press
 
         c = c with { AppInFront = false }; // Guide brought Maru back
         poller.Step(Ms(48));

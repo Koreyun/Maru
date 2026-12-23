@@ -653,11 +653,15 @@ public static class HomeRoutes
             _watch = WaitingTimer.Every(TimeSpan.FromMilliseconds(50), DispatcherPriority.Normal, Check);
             host.Window.Activated += (_, _) => Check();
             host.Window.Deactivated += (_, _) => Check();
+            // The menu over a game that minimizes shows this screen behind it: not "Starting" then.
+            host.QuickMenu.Activated += () => { if (_behind) _starting?.ShowRunning(); };
         }
 
         private nint Handle => _host.Window.TryGetPlatformHandle()?.Handle ?? 0;
 
-        public bool InFront => _foreground is { } fg && Handle != 0 ? fg.Foreground() == Handle : _host.Window.IsActive;
+        // While the quick menu is open the game is only waiting: one that minimizes under it leaves the shell's
+        // window in front for a moment, which is not a return from the game.
+        public bool InFront => !_host.QuickMenu.IsOpen && _foreground is { } fg && Handle != 0 ? fg.Foreground() == Handle : !_host.QuickMenu.IsOpen && _host.Window.IsActive;
 
         public bool TakeFront() => _foreground is { } fg && Handle != 0 && fg.BringToFront(Handle);
 
@@ -803,16 +807,28 @@ public sealed class GameStartingPage : UserControl, IHidesHintBar, Couch.Shell.I
     /// <summary>The logo's file once it is known to read on the dark, or null.</summary>
     public string? LogoFile { get; private set; }
 
+    /// <summary>The game runs, minimized under the quick menu: "Overcooked is running".</summary>
+    public void ShowRunning()
+    {
+        _screen.Text = GamePlayController.RunningText(Game);
+        _screen.Busy = false;
+        _screen.Detail = null;
+    }
+
     /// <summary>The game is closing: "Closing …" instead of "Starting …", and no "last played" line.</summary>
     public void ShowClosing()
     {
         _screen.Text = GamePlayController.ClosingText(Game);
+        _screen.Busy = true;
         _screen.Detail = null;
         _screen.Paused = false;
     }
 
     /// <summary>The game is in front of it: it holds still until it can be seen again.</summary>
     public void Pause(bool paused) => _screen.Paused = paused;
+
+    /// <summary>What it says (tests).</summary>
+    public string Says => _screen.Text;
 
     /// <summary>It is moving (tests).</summary>
     public bool Moving => _screen.Moving;

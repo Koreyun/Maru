@@ -71,6 +71,20 @@ public sealed partial class CouchSettings
     public bool WebAppHideFullScreenBox { get; init; } = true;
 
     /// <summary>
+    /// Workaround: Edge took an app for covered when the quick menu opened over it, and went on telling the
+    /// page it was hidden after the menu had closed; YouTube then ignored every press (2026-12-23).
+    /// </summary>
+    [SettingInfo(SettingGroup.GamesAndApps, "Keep apps awake under the quick menu", "Workaround: Edge tells an app it is hidden when the quick menu opens, and not that it can be seen again, so YouTube stops answering the controller. On: the app is not told.", Workaround = true, Tier = SettingTier.Tester)]
+    public bool WebAppAwakeUnderMenu { get; init; } = true;
+
+    /// <summary>
+    /// Workaround: Edge signs each app's new profile in to the Windows account by itself, starts syncing it and says so
+    /// in a box over the page that a controller cannot answer (seen on a TV, 2026-12-23).
+    /// </summary>
+    [SettingInfo(SettingGroup.GamesAndApps, "Keep Edge signed out in apps", "Workaround: Edge signs itself in with your Windows account in each app, syncs it, and shows a message a controller cannot close. On: it does not. Your sign-in to the app itself is separate.", Workaround = true, Tier = SettingTier.Tester)]
+    public bool WebAppKeepsEdgeSignedOut { get; init; } = true;
+
+    /// <summary>
     /// Workaround: after Guide, the shell is shown again and the app is closed or minimised only
     /// this long after, once the shell covers the screen; at 0 the desk showed in one picture.
     /// 0: at once.

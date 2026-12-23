@@ -139,6 +139,21 @@ public sealed class AppKeysPoller(IGamepad pad, AppKeysMapper mapper, IKeyOutput
 
     private bool _on;
     private string? _app;
+    private Heard? _heard;
+
+    /// <summary>Passes the taps on and says the first one after a start in the log: the log then shows whether keys were sent at all.</summary>
+    private sealed class Heard(IKeyOutput keys, ILogger log, string? app) : IKeyOutput
+    {
+        private bool _said;
+
+        public void Tap(AppKey key)
+        {
+            keys.Tap(key);
+            if (_said) return;
+            _said = true;
+            log.Line($"app keys: first key sent to {app} since they came on: {key}");
+        }
+    }
 
     public bool On => _on;
 
@@ -158,9 +173,10 @@ public sealed class AppKeysPoller(IGamepad pad, AppKeysMapper mapper, IKeyOutput
             log.Line($"app keys: off -> on for {c.App}: stick and D-pad are the arrows, A is Enter, B is Escape, X is Space");
             _on = true;
             _app = c.App;
+            _heard = new Heard(keys, log, c.App);
             mapper.Release(); // whatever is held now (the A that opened it) waits to be let go
         }
-        mapper.Step(pad.Read(), now, keys);
+        mapper.Step(pad.Read(), now, _heard ?? keys);
         return ActiveInterval;
     }
 }

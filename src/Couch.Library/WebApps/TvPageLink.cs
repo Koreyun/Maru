@@ -52,6 +52,12 @@ public sealed class TvPageLink : IDisposable
     /// <summary>The host and path the page is on now (nothing after them: that can say what is watched), or null.</summary>
     public string? Where(TimeSpan limit) => Evaluate("location.host + location.pathname", limit);
 
+    /// <summary>
+    /// Whether the page itself hears the keys ("focus true, visible, on BODY"), for the log: its window can be in
+    /// front while Edge's page is not listening. Null when Edge did not answer.
+    /// </summary>
+    public string? Focus(TimeSpan limit) => Evaluate("'focus ' + document.hasFocus() + ', ' + document.visibilityState + ', on ' + (document.activeElement ? document.activeElement.tagName : 'nothing')", limit);
+
     /// <summary>Runs <paramref name="expression"/> in the page; its value as text, or null when Edge did not answer or the value is not text.</summary>
     public string? Evaluate(string expression, TimeSpan limit)
     {

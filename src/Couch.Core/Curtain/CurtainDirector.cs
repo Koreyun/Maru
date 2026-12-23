@@ -274,6 +274,13 @@ public sealed class CurtainDirector
     /// </summary>
     public bool QuickMenuInFront { get; private set; }
 
+    private bool QuickMenuOpen()
+    {
+        foreach (var h in _w.TopLevelWindows())
+            if (IsQuickMenu(h) && _w.IsVisible(h)) return true;
+        return false;
+    }
+
     // ---- the decision ----
 
     public void Update(double now, int pw, int ph)
@@ -285,7 +292,10 @@ public sealed class CurtainDirector
         // Before, it counted as the frontend, so this screen
         // went directly under the menu and over the game; and a game that minimizes when it
         // loses the focus counted as gone, so this screen covered and Maru came up under the menu.
-        QuickMenuInFront = IsQuickMenu(fg);
+        // A game that minimizes under the menu makes Windows hand the front to the frontend's main window for a
+        // moment (Overcooked, 2026-12-23): it is still the menu's turn, not a return from the game. Before, Maru
+        // went to the top of the always-on-top band, over the menu.
+        QuickMenuInFront = IsQuickMenu(fg) || (_gameWindow != 0 && fg != 0 && _w.ProcessId(fg) == FrontendPid && QuickMenuOpen());
         if (QuickMenuInFront) return;
         int kind = Classify(fg, pw, ph);
         if (_gameWindow != 0 && !Showing(_gameWindow))

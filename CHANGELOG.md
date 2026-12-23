@@ -1,26 +1,32 @@
 # Changes
 
-## 1.0.5-beta.5: test version, small fixes on the couch
+## 1.0.5-beta.6: test version, small fixes on the couch
 
 This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
 steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
 
-**Not tried yet:** nobody has used what is new since the last test version on a real TV or with a real
-controller. It has only been through automatic tests.
+**Not tried on a TV yet:** what is new since the last test version was tried on a desk monitor, in
+YouTube itself and with a pretend game. Nobody has used it on a real TV or with a real controller.
 
 **New since the last test version**
 
-- **The controller works again after the menu closes.** Over YouTube, closing the quick menu could leave
-  the app ignoring the controller. Maru now hands the focus back in a gentler way, over every app and
-  game. The cause is not confirmed yet, so please say if it still happens.
+- **YouTube listens again after the menu closes.** Closing the quick menu left YouTube ignoring the
+  controller, because Microsoft Edge went on telling it that it was hidden.
+- **The menu shows over games that minimise themselves.** In some full-screen games Maru's loading
+  screen covered the menu. The menu now stays on top, with "... is running" behind it, and closing it
+  brings the game back.
+- **No Edge message over Netflix, Disney+ and other apps.** Edge signed itself in with your Windows
+  account inside each app, synced your browsing data there and put a message on top that a controller
+  could not close. New apps now stay signed out of Edge, and ones it had signed in no longer sync. Your
+  sign-in to the app itself is kept.
+
+**New in 1.0.5**
+
 - **More under Options in Continue watching.** An episode has **Go to show** for its seasons and
   episodes, Play from start, Mark as watched and Remove from Continue. Films can be removed there too,
   and what you remove on Home is gone from Watch as well, until you play it again.
 - **Small words over a film are all there.** The age rating in the player's Info could be an empty box
   with a few specks in it. The rating and the other small words in the player's menus now show whole.
-
-**New in 1.0.5**
-
 - **One menu, everywhere.** The bar at the foot of the screen now does everything. Tap Menu or View in
   Maru, also in a film; hold View + Menu together in a game, YouTube, Netflix or any other app. It is the
   same menu each time: **Go to** in Maru, **Back to Maru** over an app, then volume, sound, power and Exit

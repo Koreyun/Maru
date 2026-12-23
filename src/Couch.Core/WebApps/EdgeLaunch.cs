@@ -48,6 +48,12 @@ public sealed record EdgeLaunchOptions
     /// </summary>
     public bool HideFullScreenBox { get; init; } = true;
 
+    /// <summary>Edge does not work out whether the app is covered by another window (setting WebAppAwakeUnderMenu, a workaround).</summary>
+    public bool AwakeUnderMenu { get; init; } = true;
+
+    /// <summary>Edge does not sign the app's profile in to the Windows account (setting WebAppKeepsEdgeSignedOut, a workaround).</summary>
+    public bool KeepSignedOut { get; init; } = true;
+
     /// <summary>No sound from the page (--mute-audio). Only the desk tests set it.</summary>
     public bool Muted { get; init; }
 
@@ -81,6 +87,24 @@ public static class EdgeLaunch
     public const string TvUserAgent =
         "Mozilla/5.0 (SMART-TV; Linux; Tizen 9.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/8.0 Chrome/120.0.6099.5 TV Safari/537.36";
 
+    /// <summary>
+    /// Turns off Edge's own sign-in with the Windows account, and with it the "We are now syncing your
+    /// browsing data" box. The feature's name is Edge's own (msedge.dll, Edge 160), not documented.
+    /// </summary>
+    public const string SignInFeature = "msImplicitSignin";
+
+    /// <summary>
+    /// Chromium's check for windows covered by others. The quick menu's see-through window counted as
+    /// covering, and the page stayed document.visibilityState "hidden" after it closed (seen with Edge 160).
+    /// </summary>
+    public const string CoveredFeature = "CalculateNativeWinOcclusion";
+
+    /// <summary>One switch for every feature turned off: Edge only heeds the last --disable-features.</summary>
+    public const string DisableFeatures = "--disable-features=";
+
+    /// <summary>Chromium's switch for no syncing at all: also for a profile Edge signed in before.</summary>
+    public const string NoSync = "--disable-sync";
+
     public const string ProfileSwitch = "--user-data-dir=";
 
     /// <summary>The arguments, one per item, unquoted (<see cref="CommandLine"/> joins them for Windows).</summary>
@@ -93,6 +117,11 @@ public static class EdgeLaunch
             "--no-first-run",
             "--no-default-browser-check",
         };
+        var off = new List<string>();
+        if (options.KeepSignedOut) off.Add(SignInFeature);
+        if (options.AwakeUnderMenu) off.Add(CoveredFeature);
+        if (off.Count > 0) args.Add(DisableFeatures + string.Join(',', off));
+        if (options.KeepSignedOut) args.Add(NoSync);
         if (options.Window == WebAppWindow.Kiosk)
         {
             args.Add("--kiosk");

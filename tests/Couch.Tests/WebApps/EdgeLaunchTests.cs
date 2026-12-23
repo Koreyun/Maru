@@ -18,6 +18,8 @@ public sealed class EdgeLaunchTests
             "--user-data-dir=" + Profile,
             "--no-first-run",
             "--no-default-browser-check",
+            "--disable-features=msImplicitSignin,CalculateNativeWinOcclusion",
+            "--disable-sync",
             "--kiosk",
             "--app=https://www.netflix.com/browse",
         ], args);
@@ -30,7 +32,19 @@ public sealed class EdgeLaunchTests
     public void With_the_box_setting_off_the_app_window_starts_full_screen_as_before()
     {
         var args = EdgeLaunch.Arguments(Netflix, Profile, new EdgeLaunchOptions { HideFullScreenBox = false });
-        Assert.Equal(["--app=https://www.netflix.com/browse", "--start-fullscreen"], args.Skip(3));
+        Assert.Equal(["--app=https://www.netflix.com/browse", "--start-fullscreen"], args.Skip(5));
+    }
+
+    [Fact]
+    public void Each_edge_feature_is_left_on_when_its_setting_is_off()
+    {
+        var args = EdgeLaunch.Arguments(Netflix, Profile, new EdgeLaunchOptions { KeepSignedOut = false });
+        Assert.Contains("--disable-features=CalculateNativeWinOcclusion", args);
+        Assert.DoesNotContain("--disable-sync", args);
+        args = EdgeLaunch.Arguments(Netflix, Profile, new EdgeLaunchOptions { AwakeUnderMenu = false });
+        Assert.Contains("--disable-features=msImplicitSignin", args);
+        args = EdgeLaunch.Arguments(Netflix, Profile, new EdgeLaunchOptions { AwakeUnderMenu = false, KeepSignedOut = false });
+        Assert.DoesNotContain(args, a => a.StartsWith("--disable-", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -50,6 +64,8 @@ public sealed class EdgeLaunchTests
             "--user-data-dir=" + Profile,
             "--no-first-run",
             "--no-default-browser-check",
+            "--disable-features=msImplicitSignin,CalculateNativeWinOcclusion",
+            "--disable-sync",
             "--kiosk",
             "https://www.netflix.com/browse",
             "--edge-kiosk-type=fullscreen",

@@ -41,6 +41,10 @@ public sealed class LoadingScreen : Control
     public static readonly StyledProperty<string?> DetailProperty =
         AvaloniaProperty.Register<LoadingScreen, string?>(nameof(Detail));
 
+    /// <summary>Something is loading: the spinner is drawn. Off for a screen that only says how things are.</summary>
+    public static readonly StyledProperty<bool> BusyProperty =
+        AvaloniaProperty.Register<LoadingScreen, bool>(nameof(Busy), true);
+
     /// <summary>Draw this moment (seconds) instead of animating: for screenshots and tests.</summary>
     public static readonly StyledProperty<double?> FrozenTimeProperty =
         AvaloniaProperty.Register<LoadingScreen, double?>(nameof(FrozenTime));
@@ -52,10 +56,11 @@ public sealed class LoadingScreen : Control
 
     static LoadingScreen()
     {
-        AffectsRender<LoadingScreen>(TextProperty, DetailProperty, ArtProperty, LogoProperty, FrozenTimeProperty, BackdropScaleProperty);
+        AffectsRender<LoadingScreen>(TextProperty, BusyProperty, DetailProperty, ArtProperty, LogoProperty, FrozenTimeProperty, BackdropScaleProperty);
     }
 
     public string Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
+    public bool Busy { get => GetValue(BusyProperty); set => SetValue(BusyProperty, value); }
     public string? Detail { get => GetValue(DetailProperty); set => SetValue(DetailProperty, value); }
     public IImage? Art { get => GetValue(ArtProperty); set => SetValue(ArtProperty, value); }
     public IImage? Logo { get => GetValue(LogoProperty); set => SetValue(LogoProperty, value); }
@@ -87,7 +92,8 @@ public sealed class LoadingScreen : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == TextProperty) _textAt = _clock.Elapsed.TotalSeconds;
+        // Paused, no frame comes to fade new wording in: it is there at once.
+        if (change.Property == TextProperty) _textAt = _paused ? double.NegativeInfinity : _clock.Elapsed.TotalSeconds;
         if (change.Property == ArtProperty) _artAt = _clock.Elapsed.TotalSeconds;
         if (change.Property == FrozenTimeProperty && change.GetNewValue<double?>() is null) RequestFrame();
     }
@@ -193,6 +199,14 @@ public sealed class LoadingScreen : Control
                 ctx.DrawImage(logo, new Rect(logo.Size), new Rect(lay.Logo.X, lay.Logo.Y, lay.Logo.Width, lay.Logo.Height));
 
         // The design system's spinner: a quiet track and the accent's arc going round.
+        if (Busy) DrawSpinner(ctx, lay, theme, t, fade);
+
+        // The wording, rising slightly into place, on one line inside the safe area.
+        DrawWording(ctx, w, lay, t, still);
+    }
+
+    private static void DrawSpinner(DrawingContext ctx, LoadingLayout lay, T.ThemePalette theme, double t, double fade)
+    {
         var centre = new Point(lay.CenterX, lay.SpinnerCenterY);
         double r = lay.SpinnerRadius;
         ctx.DrawEllipse(null, new Pen(new SolidColorBrush(WithFade(L.SpinnerTrack, fade)), lay.SpinnerStroke), centre, r, r);
@@ -206,8 +220,11 @@ public sealed class LoadingScreen : Control
             g.EndFigure(false);
         }
         ctx.DrawGeometry(null, new Pen(new SolidColorBrush(WithFade(L.SpinnerArcFor(theme), fade)), lay.SpinnerStroke, lineCap: PenLineCap.Round), arc);
+    }
 
-        // The wording, rising slightly into place, on one line inside the safe area.
+    private void DrawWording(DrawingContext ctx, double w, LoadingLayout lay, double t, bool still)
+    {
+        bool reduced = ShellAccessibility.Current.ReduceMotion;
         double textFade = still ? 1 : L.TextFade(t, _shownAt, _textAt);
         string words = L.Wording(Text);
         if (words.Length > 0 && textFade > 0)

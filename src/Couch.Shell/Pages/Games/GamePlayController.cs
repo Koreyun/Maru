@@ -179,6 +179,9 @@ public sealed class GamePlayController
     /// <summary>The wording of a game's loading screen, on the shell's and on the agent's.</summary>
     public static string StartingText(Game game) => "Starting " + game.Name;
 
+    /// <summary>The same screen's wording while the quick menu is open over a game that has minimized.</summary>
+    public static string RunningText(Game game) => game.Name + " is running";
+
     /// <summary>The loading screen's wording once the game is closing and the shell is on its way back.</summary>
     public static string ClosingText(Game game) => "Closing " + game.Name;
 
