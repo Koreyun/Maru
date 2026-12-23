@@ -74,27 +74,27 @@ public class SpectralUpmixTests
     }
 
     [Fact]
-    public void Sound_the_sides_do_not_share_goes_to_the_surrounds_and_out_of_the_front()
+    public void Sound_the_sides_do_not_share_is_copied_to_the_surrounds_and_kept_in_front()
     {
         var rng = new Random(7);
         var room = Tone(Rate, _ => Noise(rng));
         var dest = Run(new SpectralUpmix(Rate), room, 441);
         int from = Rate / 4, to = Rate;
         double front = Power(dest, 0, from, to) + Power(dest, 1, from, to), back = Power(dest, 4, from, to) + Power(dest, 5, from, to);
-        Assert.True(back > front * 3, $"front {front}, back {back}");
-        Assert.True(Power(dest, 2, from, to) < back * 0.1, "the centre took the room");
-        // Split by power: about as loud as it came (bass below 150 Hz stays in front).
-        Assert.Equal(2.0 / 3, front + back + Power(dest, 2, from, to), 0.08);
+        // The front keeps the song whole (about as loud as it came); the surrounds play the room 3 dB down.
+        Assert.Equal(2.0 / 3, front, 0.08);
+        Assert.True(back > front * 0.3 && back < front * 0.6, $"front {front}, back {back}");
+        Assert.True(Power(dest, 2, from, to) < back * 0.2, "the centre took the room");
     }
 
     [Fact]
-    public void Sound_in_opposite_step_goes_behind()
+    public void Sound_in_opposite_step_is_copied_behind()
     {
         var wide = Tone(Rate, i => { float v = 0.5f * MathF.Sin(i * 2 * MathF.PI * 700 / Rate); return (v, -v); });
         var dest = Run(new SpectralUpmix(Rate), wide, 480);
         int from = Rate / 4, to = Rate;
         double back = Power(dest, 4, from, to) + Power(dest, 5, from, to);
-        Assert.True(back > 0.2, $"back {back}");
+        Assert.True(back > 0.1, $"back {back}");
         Assert.True(Power(dest, 2, from, to) < back * 0.01);
     }
 

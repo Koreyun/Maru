@@ -17,6 +17,7 @@ public sealed record WebAppRunSettings
     public WebAppWindow Window { get; init; } = WebAppWindow.App;
     public WebAppReturnMode Return { get; init; } = WebAppReturnMode.Close;
     public string EdgePath { get; init; } = "";
+    public bool HideFullScreenBox { get; init; } = true;
     public bool TvUserAgent { get; init; } = true;
     public bool TvFullPicture { get; init; } = true;
 
@@ -34,6 +35,7 @@ public sealed record WebAppRunSettings
         Window = string.Equals(s.WebAppWindow, "kiosk", StringComparison.OrdinalIgnoreCase) ? WebAppWindow.Kiosk : WebAppWindow.App,
         Return = string.Equals(s.WebAppReturn, "minimise", StringComparison.OrdinalIgnoreCase) ? WebAppReturnMode.Minimise : WebAppReturnMode.Close,
         EdgePath = s.EdgePath,
+        HideFullScreenBox = s.WebAppHideFullScreenBox,
         TvUserAgent = s.WebAppTvUserAgent,
         TvFullPicture = s.WebAppTvFullPicture,
         TvHoldPicture = Couch.Core.Audio.Surround.SurroundAuto.ForYouTube(s) is not null,
@@ -154,7 +156,7 @@ public sealed class WebAppRun : IGameRun
             // to restore: that waited 60 s for nothing and said "did not open". Starting Edge again
             // with the same profile opens a window in the running Edge.
             var command = session.Launch(before.Any(p => p.HasWindow), 0);
-            _log.Line($"webapps: launch {app.Name} ({app.Id}, {app.Url}) as {(s.Window == WebAppWindow.Kiosk ? "Edge kiosk" : "an Edge app window")}; profile {profile}; " +
+            _log.Line($"webapps: launch {app.Name} ({app.Id}, {app.Url}) as {(s.Window == WebAppWindow.Kiosk ? "Edge kiosk" : s.HideFullScreenBox ? "an Edge app window without its full screen message (WebAppHideFullScreenBox)" : "an Edge app window")}; profile {profile}; " +
                       $"before: {(before.Count == 0 ? "not running" : $"{before.Count} Edge processes of it already running, {before.Count(p => p.HasWindow)} with a window")}");
             if (command == WebAppCommand.Restore)
             {
@@ -173,6 +175,7 @@ public sealed class WebAppRun : IGameRun
                 string args = EdgeLaunch.CommandLine(EdgeLaunch.Arguments(app, profile, new EdgeLaunchOptions
                 {
                     Window = s.Window,
+                    HideFullScreenBox = s.HideFullScreenBox,
                     TvUserAgent = s.TvUserAgent,
                     TvPage = tv is not null,
                     Muted = s.Muted,

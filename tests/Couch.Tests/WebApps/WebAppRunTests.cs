@@ -228,7 +228,7 @@ public sealed class WebAppRunTests
         string start = Assert.Single(edge.Calls, c => c.StartsWith("start ", StringComparison.Ordinal));
         Assert.Contains("--user-data-dir=" + Profile, start);
         Assert.Contains("--app=https://www.netflix.com/browse", start);
-        Assert.Contains("--start-fullscreen", start);
+        Assert.Contains("--kiosk --app=", start);
         Assert.DoesNotContain("--mute-audio", start);
         Assert.Equal([GameRunState.Starting, GameRunState.Running], states);
         Assert.Equal(GameEndReason.Exited, result.Reason);

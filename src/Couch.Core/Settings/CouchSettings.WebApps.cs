@@ -55,6 +55,14 @@ public sealed partial class CouchSettings
     public bool WebAppTvFullPicture { get; init; } = true;
 
     /// <summary>
+    /// Workaround: Edge puts a "To exit full screen, press and hold Esc" box over every app that
+    /// opens full screen. On: the app window is opened the way Edge opens a kiosk (Core EdgeLaunch,
+    /// --kiosk with --app), which has no box and still keeps the sign-in. Off: --start-fullscreen.
+    /// </summary>
+    [SettingInfo(SettingGroup.GamesAndApps, "Hide Edge's full screen message", "Workaround: Edge shows how to leave full screen with a keyboard each time an app opens. On: the app opens in a way that leaves the message out.", Workaround = true, Tier = SettingTier.Tester)]
+    public bool WebAppHideFullScreenBox { get; init; } = true;
+
+    /// <summary>
     /// Workaround: after Guide, the shell is shown again and the app is closed or minimised only
     /// this long after, once the shell covers the screen; at 0 the desk showed in one picture.
     /// 0: at once.

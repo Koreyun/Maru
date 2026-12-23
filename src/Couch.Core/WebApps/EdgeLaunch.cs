@@ -6,7 +6,7 @@ namespace Couch.Core.WebApps;
 public enum WebAppWindow
 {
     /// <summary>
-    /// An app window (--app) started full screen (--start-fullscreen) with the app's own profile
+    /// An app window (--app) started full screen (--kiosk, or --start-fullscreen) with the app's own profile
     /// folder (--user-data-dir): no tabs or address bar, and the sign-in is kept. The default.
     /// </summary>
     App,
@@ -42,6 +42,12 @@ public sealed record EdgeLaunchOptions
     /// </summary>
     public bool TvPage { get; init; }
 
+    /// <summary>
+    /// The app window is opened with --kiosk instead of --start-fullscreen, so Edge leaves out its
+    /// "To exit full screen, press and hold Esc" box (setting WebAppHideFullScreenBox, a workaround).
+    /// </summary>
+    public bool HideFullScreenBox { get; init; } = true;
+
     /// <summary>No sound from the page (--mute-audio). Only the desk tests set it.</summary>
     public bool Muted { get; init; }
 
@@ -59,6 +65,9 @@ public sealed record EdgeLaunchOptions
 ///     `--start-fullscreen`, `--user-data-dir=DIR` (the profile; a second start with the same folder
 ///     hands its URL to the running one), `--no-default-browser-check`, `--window-position=X,Y`,
 ///     `--mute-audio` and `--user-agent=`.
+///   - `--kiosk --app=URL` together (seen with Edge 160, December 2026): the same full-screen app
+///     window without Edge's "To exit full screen" box. Unlike `--kiosk URL` it is not InPrivate:
+///     cookies and the site's own storage were still there after closing and opening it again.
 /// </summary>
 public static class EdgeLaunch
 {
@@ -66,9 +75,11 @@ public static class EdgeLaunch
     /// What Edge says it is to an app that only shows its TV screens to TVs (YouTube's
     /// youtube.com/tv). A workaround (setting WebAppTvUserAgent). Edge ignores its own
     /// --user-agent on youtube.com, so it is said again over the DevTools pipe (<see cref="TvPage"/>).
+    /// A 2025 Samsung TV, as Samsung writes it (developer.samsung.com, "User-Agent String Format"):
+    /// YouTube tells old TVs that they are no longer fully supported, so this needs a newer year now and then.
     /// </summary>
     public const string TvUserAgent =
-        "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.0 TV Safari/537.36";
+        "Mozilla/5.0 (SMART-TV; Linux; Tizen 9.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/8.0 Chrome/120.0.6099.5 TV Safari/537.36";
 
     public const string ProfileSwitch = "--user-data-dir=";
 
@@ -90,8 +101,9 @@ public static class EdgeLaunch
         }
         else
         {
+            if (options.HideFullScreenBox) args.Add("--kiosk");
             args.Add("--app=" + url);
-            args.Add("--start-fullscreen");
+            if (!options.HideFullScreenBox) args.Add("--start-fullscreen");
         }
         if (options.Position is { } at) args.Add($"--window-position={at.X},{at.Y}");
         if (app.WantsTvUserAgent && options.TvUserAgent) args.Add("--user-agent=" + TvUserAgent);

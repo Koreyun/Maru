@@ -18,11 +18,27 @@ public sealed class EdgeLaunchTests
             "--user-data-dir=" + Profile,
             "--no-first-run",
             "--no-default-browser-check",
+            "--kiosk",
             "--app=https://www.netflix.com/browse",
-            "--start-fullscreen",
         ], args);
-        Assert.DoesNotContain(args, a => a.StartsWith("--kiosk", StringComparison.Ordinal));
+        // Microsoft's kiosk types are InPrivate, which would sign the person out.
+        Assert.DoesNotContain(args, a => a.StartsWith("--edge-kiosk-type", StringComparison.Ordinal));
         Assert.DoesNotContain("--mute-audio", args);
+    }
+
+    [Fact]
+    public void With_the_box_setting_off_the_app_window_starts_full_screen_as_before()
+    {
+        var args = EdgeLaunch.Arguments(Netflix, Profile, new EdgeLaunchOptions { HideFullScreenBox = false });
+        Assert.Equal(["--app=https://www.netflix.com/browse", "--start-fullscreen"], args.Skip(3));
+    }
+
+    [Fact]
+    public void The_tv_it_says_it_is_is_not_one_youtube_calls_too_old()
+    {
+        var tizen = System.Text.RegularExpressions.Regex.Match(EdgeLaunch.TvUserAgent, @"Tizen (\d+)\.");
+        Assert.True(int.Parse(tizen.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) >= 9);
+        Assert.Contains(" TV Safari/", EdgeLaunch.TvUserAgent);
     }
 
     [Fact]

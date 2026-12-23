@@ -70,7 +70,7 @@ public class SettingsLoaderTests
         // The screensaver (CouchSettings.ArtMode.cs).
         string[] artMode = ["ScreensaverMinutes", "ScreensaverDimMinutes", "ScreensaverDimPercent", "ScreensaverTvOffMinutes"];
         // Web apps and mouse mode (CouchSettings.WebApps.cs).
-        string[] webApps = ["WebAppsOnHome", "WebAppWindow", "WebAppReturn", "EdgePath", "WebAppTvUserAgent", "WebAppTvFullPicture", "WebAppReturnSettleMs", "WebAppIconsAuto", "WebAppControllerKeys",
+        string[] webApps = ["WebAppsOnHome", "WebAppWindow", "WebAppReturn", "EdgePath", "WebAppTvUserAgent", "WebAppTvFullPicture", "WebAppHideFullScreenBox", "WebAppReturnSettleMs", "WebAppIconsAuto", "WebAppControllerKeys",
             "MouseModeShortcut", "MouseModeStick", "MouseModeSpeed", "MouseModeAcceleration", "MouseModeDeadZone"];
         // Network shares as media folders (CouchSettings.Shares.cs).
         string[] shares = ["ShareTimeoutSeconds", "ShareScanTimeoutMinutes", "WatchSharesByTimer", "ShareLookMinutes"];

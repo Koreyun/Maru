@@ -7,17 +7,18 @@ namespace Couch.Core.Audio.Surround;
 /// <list type="bullet">
 /// <item>What both sides share, in step, is a sound with a place between the front speakers. A
 /// sound in the middle (a voice, most often) moves to the centre speaker and out of the front left and
-/// right; one panned to a side stays in front where it was, partly in the centre in between.</item>
+/// right; one panned to a side stays in front where it was.</item>
 /// <item>What the sides do not share (the room, the reverb, the width of a wide mix), and what they
-/// share in opposite step (a surround encoded the old matrix way), moves to the surround of its own
-/// side.</item>
+/// share in opposite step, is copied to the surround of its own side, 3 dB down. The front keeps it:
+/// the song in front stays whole.</item>
 /// <item>The bass (below <see cref="SteerFromHz"/>) stays in front as it was; the subwoofer plays the
 /// shared bass as before.</item>
 /// </list>
-/// Each part goes to one place: nothing plays from the front and the surrounds both, so a surround
-/// that is a little out of step with the front is never heard as an echo (the AI split's and the plain
-/// spread's sides played copies of the front's sound). The parts are split by power, so the whole is
-/// as loud as the song.
+/// Each band's place changes smoothly, over neighbouring bands and over <see cref="TurnMs"/>. The first
+/// version (rc.62) moved each band whole between front and surrounds slice by slice, and took the room
+/// out of the front: on dense music the front's bands came and went, which sounded like low-quality,
+/// watery sound (2026-12-22: "it sounds way better off"; UpmixMusicQualityTests measures it). A
+/// centred voice is never copied to the surrounds, so a surround a little out of step does not echo it.
 /// <para>
 /// Everything plays <see cref="LatencySamples"/> later than it came in (one slice, 21 ms at 48 kHz).
 /// Switched off, it is <see cref="StereoUpmix"/> just as late, so a held picture stays in step; switching
@@ -36,7 +37,7 @@ public sealed class SpectralUpmix
     public const int Overlap = 4;
 
     /// <summary>How long the two sides are compared over: long enough to tell a shared sound from a passing match, short enough to follow the music.</summary>
-    public const double CompareMs = 40;
+    public const double CompareMs = 80;
 
     /// <summary>Below this the sound stays in front as it came (bass has no direction, and its bands are too few to compare); full steering from <see cref="SteerFullHz"/>.</summary>
     public const double SteerFromHz = 150, SteerFullHz = 250;
@@ -47,8 +48,11 @@ public sealed class SpectralUpmix
     /// <summary>How alike counts as fully shared.</summary>
     public const float Shared = 0.9f;
 
-    /// <summary>The most of a band's power that goes to the surrounds (a little of the room stays in front so the front never sounds dry).</summary>
-    public const float MostToSurround = 0.9f;
+    /// <summary>The room's level in the surrounds against its level in the front (-3 dB): added around the song, not taken from it.</summary>
+    public const float RoomLevel = 0.7f;
+
+    /// <summary>How quickly a band's place may change: slow enough that nothing flutters, quick enough to follow a song.</summary>
+    public const double TurnMs = 120;
 
     private readonly int _n, _hop, _bins, _lowBin, _fullBin;
     private readonly float _keep; // how much of the last comparison stays each slice
@@ -58,6 +62,10 @@ public sealed class SpectralUpmix
     private int _pos, _gathered;
     private readonly float[] _re, _im, _re2, _im2, _re3, _im3;
     private readonly float[] _pll, _prr, _plrRe, _plrIm; // the comparison, per band
+    private readonly float[] _lr, _li, _rr, _ri; // this slice's left and right, per band
+    private readonly float[] _centreRaw, _roomRaw, _centre, _room; // where each band wants to go, and the smoothed gains
+    private readonly double[] _centreSum, _roomSum;
+    private readonly float _turn; // how far a gain moves toward its wish each slice
     private readonly float[][] _acc, _ready; // overlap-add per output (FL FR C SL SR), and the part ready to play
     private int _read;
     private readonly StereoUpmix _plain;
@@ -90,6 +98,10 @@ public sealed class SpectralUpmix
         _re2 = new float[n]; _im2 = new float[n];
         _re3 = new float[n]; _im3 = new float[n];
         _pll = new float[_bins]; _prr = new float[_bins]; _plrRe = new float[_bins]; _plrIm = new float[_bins];
+        _lr = new float[_bins]; _li = new float[_bins]; _rr = new float[_bins]; _ri = new float[_bins];
+        _centreRaw = new float[_bins]; _roomRaw = new float[_bins]; _centre = new float[_bins]; _room = new float[_bins];
+        _centreSum = new double[_bins + 1]; _roomSum = new double[_bins + 1];
+        _turn = 1 - (float)Math.Exp(-_hop / (TurnMs / 1000 * sampleRate));
         _acc = new float[5][];
         _ready = new float[5][];
         for (int c = 0; c < 5; c++) { _acc[c] = new float[n]; _ready[c] = new float[_hop]; }
@@ -168,7 +180,7 @@ public sealed class SpectralUpmix
         }
         _fft.Run(_re, _im, inverse: false);
 
-        // Outputs as pairs for the way back: (FL, FR) in _re/_im, (C, SL) in _re2/_im2, (SR, -) in _re3/_im3.
+        // First, each band: left and right, the comparison, and where it wants to go.
         for (int b = 0; b < _bins; b++)
         {
             int nb = (n - b) % n;
@@ -176,6 +188,7 @@ public sealed class SpectralUpmix
             float zr = _re[b], zi = _im[b], wr = _re[nb], wi = _im[nb];
             float lr = 0.5f * (zr + wr), li = 0.5f * (zi - wi);
             float rr = 0.5f * (zi + wi), ri = -0.5f * (zr - wr);
+            _lr[b] = lr; _li[b] = li; _rr[b] = rr; _ri[b] = ri;
 
             float k = _keep, fresh = 1 - k;
             _pll[b] = k * _pll[b] + fresh * (lr * lr + li * li);
@@ -185,7 +198,7 @@ public sealed class SpectralUpmix
             _plrIm[b] = k * _plrIm[b] + fresh * (li * rr - lr * ri);
 
             float steer = b <= _lowBin ? 0 : b >= _fullBin ? 1 : (float)(b - _lowBin) / (_fullBin - _lowBin);
-            float toBack = 0, centre = 0;
+            float centre = 0, room = 0;
             if (steer > 0)
             {
                 float both = MathF.Sqrt(_pll[b] * _prr[b]) + 1e-20f;
@@ -194,22 +207,40 @@ public sealed class SpectralUpmix
                 float inStep = cross > 1e-20f ? Math.Max(0, _plrRe[b] / cross) : 0;
                 float sum = _pll[b] + _prr[b] + 1e-20f;
                 float place = (_prr[b] - _pll[b]) / sum; // -1 left .. 1 right
-                // Shared and in step: a placed sound, in front. So is one on one side only (nothing on
-                // the other to share with). Anything else: the room, behind.
+                // Shared and in step: a placed sound. So is one on one side only (nothing on the
+                // other to share with). Anything else: the room.
                 float placed = Math.Max(alike * inStep, Math.Abs(place));
                 float front = Math.Clamp((placed - NotShared) / (Shared - NotShared), 0, 1);
-                toBack = steer * MostToSurround * (1 - front * front);
-                centre = steer * Math.Max(0, 1 - Math.Abs(place));
+                centre = steer * Math.Clamp((alike * inStep - NotShared) / (Shared - NotShared), 0, 1) * Math.Max(0, 1 - Math.Abs(place));
+                room = steer * MathF.Sqrt(1 - front * front);
             }
-            float keepFront = MathF.Sqrt(1 - toBack), back = MathF.Sqrt(toBack);
-            float plr = keepFront * lr, pli = keepFront * li, prr = keepFront * rr, pri = keepFront * ri;
-            // The middle of what stays in front: half of what both sides have, as much as the place says.
-            float cr = centre * 0.5f * (plr + prr), ci = centre * 0.5f * (pli + pri);
-            float flr = plr - cr, fli = pli - ci, frr = prr - cr, fri = pri - ci;
+            _centreRaw[b] = centre;
+            _roomRaw[b] = room;
+        }
+
+        // Then the wishes smoothed over neighbouring bands (about a sixth of an octave) and over time
+        // (TurnMs), so no band jumps between the speakers from one slice to the next: those jumps
+        // were holes coming and going in the front's sound, heard as watery, low-quality music.
+        Smooth(_centreRaw, _centreSum, _centre);
+        Smooth(_roomRaw, _roomSum, _room);
+        Measure(_centreRaw, _centre, 0);
+        Measure(_roomRaw, _room, 1);
+
+        // Outputs as pairs for the way back: (FL, FR) in _re/_im, (C, SL) in _re2/_im2, (SR, -) in _re3/_im3.
+        for (int b = 0; b < _bins; b++)
+        {
+            int nb = (n - b) % n;
+            float lr = _lr[b], li = _li[b], rr = _rr[b], ri = _ri[b];
+            float centre = _centre[b], room = _room[b] * RoomLevel;
+            // The front keeps the song whole but for its middle: half of what both sides have, as much
+            // as the place says, which the centre speaker plays instead.
+            float cr = centre * 0.5f * (lr + rr), ci = centre * 0.5f * (li + ri);
+            float flr = lr - cr, fli = li - ci, frr = rr - cr, fri = ri - ci;
             // From one speaker as loud as from two: the two added up in the room.
             const float Root2 = 1.41421356f;
             float ccr = Root2 * cr, cci = Root2 * ci;
-            float slr = back * lr, sli = back * li, srr = back * rr, sri = back * ri;
+            // The surrounds play a copy of the room alone: what the two sides do not share.
+            float slr = room * lr, sli = room * li, srr = room * rr, sri = room * ri;
 
             // Two real signals in one inverse transform: Y = A + iB at b, conj(A) + i conj(B) at n - b.
             Pack(_re, _im, b, nb, flr, fli, frr, fri);
@@ -238,6 +269,44 @@ public sealed class SpectralUpmix
             Array.Copy(acc, 0, _ready[c], 0, _hop);
             Array.Copy(acc, _hop, acc, 0, n - _hop);
             Array.Clear(acc, n - _hop, _hop);
+        }
+    }
+
+    private double _rawMoved, _smoothMoved;
+    private long _moves;
+
+    /// <summary>
+    /// For tests: the average change, slice to slice, of each band's centre and room gains as wished
+    /// (what rc.62 applied) and as applied now. Steadier gains are fewer holes coming and going.
+    /// </summary>
+    public (double Wished, double Applied) GainMovement => _moves == 0 ? (0, 0) : (_rawMoved / _moves, _smoothMoved / _moves);
+
+    private readonly float[] _lastRaw = new float[2 * (SliceAt48k * 4 + 1)], _lastGain = new float[2 * (SliceAt48k * 4 + 1)];
+
+    private void Measure(float[] raw, float[] gain, int slot)
+    {
+        int at = slot * _bins;
+        for (int b = 0; b < _bins; b++)
+        {
+            _rawMoved += Math.Abs(raw[b] - _lastRaw[at + b]);
+            _smoothMoved += Math.Abs(gain[b] - _lastGain[at + b]);
+            _lastRaw[at + b] = raw[b];
+            _lastGain[at + b] = gain[b];
+        }
+        _moves += _bins;
+    }
+
+    /// <summary>Averages each band's wish with its neighbours (wider up high, as hearing is), then moves the gain a step toward it.</summary>
+    private void Smooth(float[] raw, double[] sum, float[] gain)
+    {
+        sum[0] = 0;
+        for (int b = 0; b < _bins; b++) sum[b + 1] = sum[b] + raw[b];
+        for (int b = 0; b < _bins; b++)
+        {
+            int half = Math.Max(1, b / 12);
+            int lo = Math.Max(0, b - half), hi = Math.Min(_bins - 1, b + half);
+            float target = (float)((sum[hi + 1] - sum[lo]) / (hi - lo + 1));
+            gain[b] += _turn * (target - gain[b]);
         }
     }
 

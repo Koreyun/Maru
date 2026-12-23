@@ -1,6 +1,6 @@
 # Changes
 
-## 1.0.5-beta.1: test version, quicker menus
+## 1.0.5-beta.2: test version, quicker menus
 
 This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
 steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
@@ -15,6 +15,13 @@ steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/
 - **A game, film or show you rest on is ready before you press A.** Nothing is prepared while you
   move along the covers, or while a game runs.
 - Preparing pages takes some memory while Maru is open. It is freed while a game runs.
+- **No "To exit full screen" message.** Netflix, YouTube and the other apps open without Edge's note
+  about the keyboard. You stay signed in.
+- **YouTube knows Maru as a newer TV.** This is meant to end the "This device no longer fully supports
+  YouTube" message.
+- **Clearer music on every speaker.** YouTube, Spotify and stereo films could sound watery and low
+  quality when spread over the surround speakers. The front now plays the song whole, with only voices
+  moved to the centre, and the room sound is added around you more gently.
 - **A smaller log.** After YouTube, Maru could write the same line about Edge's sound every five
   seconds. It now says it once.
 
@@ -22,6 +29,9 @@ steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/
 
 - LB and RB between the tabs, slowly and quickly, and B back from a page.
 - Rest on a cover for a moment, then press A.
+- With surround from several speakers: play music on YouTube with the mix on and off. Does it still
+  lose quality when it is on?
+- Open YouTube: are both messages gone, and are you still signed in?
 - Play a game or a film and come back: everything should be where you left it.
 
 Something off? Choose **Report a problem** in Maru's Settings.
