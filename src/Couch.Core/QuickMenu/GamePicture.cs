@@ -6,6 +6,9 @@ namespace Couch.Core.QuickMenu;
 /// </summary>
 public sealed record GamePicture(int Width, int Height, byte[] Pixels)
 {
+    /// <summary>How it was taken, for the log.</summary>
+    public string How { get; init; } = "";
+
     /// <summary>
     /// Nothing but black: Windows would not give the picture (a game drawing straight to the screen).
     /// Looks at about 4,000 pixels spread over it; one that is clearly not black is enough.
@@ -22,7 +25,7 @@ public sealed record GamePicture(int Width, int Height, byte[] Pixels)
     }
 }
 
-/// <summary>The game's window under the quick menu. Implemented with GDI; tests fake it.</summary>
+/// <summary>The game's window under the quick menu. Implemented with DXGI (HDR) and GDI; tests fake it.</summary>
 public interface IGameWindow
 {
     /// <summary>What the screen shows where this window is, when it covers the whole main screen; null otherwise.</summary>

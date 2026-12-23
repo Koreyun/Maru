@@ -175,10 +175,10 @@ public class HomeLayoutTests
         foreach (var block in layout.RowBlocks)
             Assert.All(block.GetVisualDescendants().OfType<CouchTile>(), t => Assert.Equal(new Size(T.Floor.Home.Width, T.Floor.Home.Height), t.Bounds.Size));
 
-        void NothingCut()
+        void NothingCut(int? shown = null)
         {
             // The shown shelf stands on Home's one floor, whole; the others are out of the band.
-            Assert.Equal(Math.Max(0, layout.FocusedRow), layout.ShownRow);
+            Assert.Equal(shown ?? Math.Max(0, layout.FocusedRow), layout.ShownRow);
             var band = OnScreen(layout.RowsScroller, page);
             for (int i = 0; i < layout.RowBlocks.Count; i++)
             {
@@ -201,6 +201,9 @@ public class HomeLayoutTests
         Assert.DoesNotContain(layout.RowBlocks[0].GetVisualDescendants().OfType<CouchTile>(), t => t.Title == "See all");
         for (int row = 1; row >= 0; row--)
         {
+            ui.Press(NavAction.Up); // the buttons, over the same shelf
+            Assert.Equal(-1, layout.FocusedRow);
+            NothingCut(row + 1);
             ui.Press(NavAction.Up);
             Assert.Equal(row, layout.FocusedRow);
             NothingCut();

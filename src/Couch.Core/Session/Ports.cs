@@ -124,8 +124,11 @@ public interface IDesktop
     /// <summary>One line per window, front-most first: handle|state|left|top|right|bottom.</summary>
     IReadOnlyList<string> SaveWindows();
 
-    /// <summary>Puts the windows back; returns how many.</summary>
+    /// <summary>Puts the windows back; returns how many. A program that does not answer never holds this up.</summary>
     int RestoreWindows(IReadOnlyList<string> lines);
+
+    /// <summary>The programs whose windows the last RestoreWindows passed over because they did not answer.</summary>
+    IReadOnlyList<string> NotAnswering => [];
 
     /// <summary>1 on, 0 off, -1 unknown.</summary>
     int GetMinAnimate();

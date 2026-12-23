@@ -55,13 +55,15 @@ public class FocusEngineTests
         ui.Press(NavAction.Right, NavAction.Right);
         var row2Third = ui.Focused;
         Assert.NotSame(row2Tile, row2Third);
+        Assert.True(ui.Press(NavAction.Up)); // over the shelf's own buttons
+        Assert.IsType<CouchButton>(ui.Focused);
         Assert.True(ui.Press(NavAction.Up));
         Assert.Same(row1Tile, ui.Focused);
         // ...and down again: back to where we were in row 2.
         Assert.True(ui.Press(NavAction.Down));
         Assert.Same(row2Third, ui.Focused);
-        // Up twice more reaches the shelf's Play (the shelf shows the focused game, so its buttons are new ones).
-        ui.Press(NavAction.Up, NavAction.Up);
+        // Up to row 2's buttons, row 1, and row 1's Play.
+        ui.Press(NavAction.Up, NavAction.Up, NavAction.Up);
         Assert.Equal("Play", HintText.GetActivate((Control)ui.Focused!));
     });
 

@@ -816,6 +816,7 @@ public sealed class CouchSession
                 .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
             int n = _p.Desktop.RestoreWindows(lines);
             _log.Line($"windows: put {n} windows back where they were");
+            SayNotAnswering();
             RecheckWindows(lines);
         }
         catch (Exception ex) { _log.Line("windows: could not restore positions: " + ex.Message); }
@@ -848,9 +849,16 @@ public sealed class CouchSession
         var after = _p.Desktop.SaveWindows();
         var still = WindowLine.Moved(moved, after);
         _log.Line($"windows: put {again} back again; {(still.Count == 0 ? "all where they were" : still.Count + " still not as saved")}");
+        SayNotAnswering();
         // Which ones, so a desk left changed can be traced (December logs only said how many).
         foreach (var s in still)
             _log.Line($"windows: still not as saved: saved {s}, now {WindowLine.Current(s, after) ?? "gone"}");
+    }
+
+    private void SayNotAnswering()
+    {
+        if (_p.Desktop.NotAnswering is { Count: > 0 } stuck)
+            _log.Warn($"windows: passed over, the program does not answer: {string.Join(", ", stuck)}");
     }
 
     private void CloseFrontend()

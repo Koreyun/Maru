@@ -189,6 +189,7 @@ public sealed class WatchPage : UserControl, IKeepsPlace, IOptionsSource, IInkFo
     public bool HandleAction(NavAction action)
     {
         var focused = FocusController.Focused(this);
+        if (Current is MediaHomePage upNext && !OnLine(focused) && upNext.HandleAction(action)) return true;
         switch (action)
         {
             case NavAction.Back when View != WatchView.UpNext:

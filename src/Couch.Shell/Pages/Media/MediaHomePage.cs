@@ -16,7 +16,7 @@ namespace Couch.Shell.Pages.Media;
 /// line over it. Laid out and moved by Host/FloorHome, as Home is; the picture's swap waits while the
 /// stick is held (ShelfSettler). Rebuilt when a background scan finishes.
 /// </summary>
-public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHintBar
+public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHintBar, Input.INavActionHandler
 {
     private readonly MediaHomeViewModel _vm;
     private readonly TopShelf _shelf = new() { Ambient = true, Classes = { "under-places" } };
@@ -62,6 +62,9 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHi
     }
 
     public override Avalonia.Input.InputElement? Top => _floor.IsVisible && _buttons.Main.IsEffectivelyVisible ? _buttons.Main : base.Top;
+
+    /// <summary>Up between the covers and the buttons over them, on every shelf (FloorHome).</summary>
+    public bool HandleAction(Input.NavAction action) => _floor.IsVisible && _floor.HandleAction(action);
 
     public override void Arrive() => Design.CouchMotion.Arrive(_floor);
 
@@ -155,6 +158,8 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHi
         _floor.SetRows(sections.Select(s => (s.Title, (System.Collections.Generic.IReadOnlyList<Control>)[.. s.Tiles.Select(FloorTile)])), (hero.Kind, hero.Id));
         if (stage)
             for (int i = 0; i < _floor.RowBlocks.Count; i++) _staged.Hide(_floor.RowBlocks[i].Row, T.Floor.Home.Width, i == 0 ? 0 : Host.StagedTiles.RowsOnScreen);
+        // On the buttons of a lower shelf, they act for the cover that stands risen there.
+        if (_floor.BelowTop && ItemOf(_floor.CurrentCover) is { } risen) hero = risen;
         ShowHero(hero);
     }
 

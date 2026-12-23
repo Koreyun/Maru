@@ -1,6 +1,6 @@
 # Changes
 
-## 1.0.5-beta.7: test version, small fixes on the couch
+## 1.0.5-beta.8: test version, small fixes on the couch
 
 This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
 steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
@@ -10,12 +10,24 @@ pretend games. Nobody has used it on a real TV or with a real controller.
 
 **New since the last test version**
 
-- **The menu opens over the game itself.** Some full-screen games minimise themselves as soon as the menu
-  opens. What the game was showing now stays behind the menu, and closing it brings the game back.
-  Games that stay on screen are still live behind it. Whether a game pauses meanwhile is up to the game.
+- **Leaving the TV no longer gets stuck on another program.** If a program on your desk had stopped
+  responding, Maru waited for it without end while putting your windows back, with its loading screen
+  over the desk. It now passes over that program's window and puts everything else back.
+- **The game behind the menu looks as bright as the game.** With HDR on, the picture behind the menu was
+  far too bright.
+- **Closing the menu no longer presses a button in the game.** The B that closed the menu also reached
+  the game or the app under it.
+- **The controller always moves the menu over a game that minimises itself.** Sometimes Windows brought
+  another open program forward, and the menu showed but did not react.
+- **Every button on Home and Watch can be reached.** Below the first shelf, Up went past Play, Details and
+  "+" to the shelf before. Up now goes to the buttons for the cover you are on, and Up again to the
+  shelf before. LT still goes straight from shelf to shelf.
 
 **New in 1.0.5**
 
+- **The menu opens over the game itself.** Some full-screen games minimise themselves as soon as the menu
+  opens. What the game was showing now stays behind the menu, and closing it brings the game back.
+  Games that stay on screen are still live behind it. Whether a game pauses meanwhile is up to the game.
 - **YouTube listens again after the menu closes.** Closing the quick menu left YouTube ignoring the
   controller, because Microsoft Edge went on telling it that it was hidden.
 - **No Edge message over Netflix, Disney+ and other apps.** Edge signed itself in with your Windows

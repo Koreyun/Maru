@@ -910,6 +910,12 @@ public sealed class ShellHost : IShellNavigator
         }, DispatcherPriority.Input);
     }
 
+    /// <summary>The controller this moment, whatever is in front (the quick menu waits for its buttons to be let go).</summary>
+    public GamepadState PadNow() => TestPad?.Invoke() ?? _gamepad?.Read() ?? GamepadState.None;
+
+    /// <summary>A pretend controller for the game test run (TestPlay, --test-play-menu); null: the real one.</summary>
+    internal Func<GamepadState>? TestPad { get; set; }
+
     private void Poll()
     {
         // Only the window in front reacts: while a game runs the same pad belongs to the game,

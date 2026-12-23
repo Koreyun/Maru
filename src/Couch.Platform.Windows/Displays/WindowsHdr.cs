@@ -62,6 +62,34 @@ public sealed unsafe class WindowsHdr : IHdr
         return Get(pk) == 0 ? *(int*)(pk + 20) : -1;
     }
 
+    private const int GetSdrWhiteLevel = 11, GetSdrWhiteLevelSize = 24;
+
+    /// <summary>The main screen's ordinary white in units of 80 nits (the "SDR content brightness" slider), or null.</summary>
+    public static double? MainScreenSdrWhite()
+    {
+        var flags = QUERY_DISPLAY_CONFIG_FLAGS.QDC_ONLY_ACTIVE_PATHS;
+        if (PInvoke.GetDisplayConfigBufferSizes(flags, out uint numPaths, out uint numModes) != WIN32_ERROR.ERROR_SUCCESS) return null;
+        var paths = new DISPLAYCONFIG_PATH_INFO[numPaths + 2];
+        var modes = new DISPLAYCONFIG_MODE_INFO[numModes + 2];
+        fixed (DISPLAYCONFIG_PATH_INFO* p = paths)
+        fixed (DISPLAYCONFIG_MODE_INFO* m = modes)
+        {
+            if (PInvoke.QueryDisplayConfig(flags, &numPaths, p, &numModes, m, null) != WIN32_ERROR.ERROR_SUCCESS) return null;
+        }
+        byte* pk = stackalloc byte[64];
+        for (int i = 0; i < numPaths; i++)
+        {
+            uint mode = paths[i].sourceInfo.Anonymous.modeInfoIdx;
+            if (mode >= numModes) continue;
+            var at = modes[mode].Anonymous.sourceMode.position;
+            if (at.x != 0 || at.y != 0) continue;
+            var t = paths[i].targetInfo;
+            Packet(pk, GetSdrWhiteLevelSize, GetSdrWhiteLevel, new Target(((long)t.adapterId.HighPart << 32) | t.adapterId.LowPart, t.id));
+            return Get(pk) == 0 && *(uint*)(pk + 20) is > 0 and var level ? level / 1000.0 : null;
+        }
+        return null;
+    }
+
     private static string FriendlyName(Target t)
     {
         byte* pk = stackalloc byte[GetTargetNameSize];

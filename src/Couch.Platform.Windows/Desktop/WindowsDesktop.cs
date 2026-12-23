@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using Couch.Core.Desktop;
 using Couch.Core.Session;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -47,10 +49,48 @@ public sealed unsafe class WindowsDesktop : IDesktop
         catch (EntryPointNotFoundException) { return false; }
     }
 
+    // A window that is moved waits for its program. One that does not answer would hold the
+    // whole way back to the desk, so it is asked first and passed over, and one
+    // that stops answering in between is left behind after a moment.
+    private const uint AnswerMs = 500;
+    private static readonly TimeSpan MoveLimit = TimeSpan.FromSeconds(3);
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")]
+    private static extern nint SendMessageTimeout(nint window, uint message, nint w, nint l, uint flags, uint timeoutMs, out nint result);
+
+    private static bool Answers(nint window) =>
+        SendMessageTimeout(window, 0 /* WM_NULL */, 0, 0, 0x0002 /* SMTO_ABORTIFHUNG */, AnswerMs, out _) != 0
+        || !PInvoke.IsWindow(new HWND((void*)window)); // gone: passed over as such below
+
+    private static string Owner(HWND h)
+    {
+        uint pid = 0;
+        PInvoke.GetWindowThreadProcessId(h, &pid);
+        return $"{WindowsForeground.ProcessName(pid)} {pid}";
+    }
+
+    public IReadOnlyList<string> NotAnswering { get; private set; } = [];
+
     public int RestoreWindows(IReadOnlyList<string> lines)
     {
         int done = 0;
+        var stuck = new List<string>();
         foreach (var w in WindowLine.InRestoreOrder(lines))
+        {
+            nint window = (nint)w.Handle;
+            if (!Answers(window)) { stuck.Add(Owner(new HWND((void*)window))); continue; }
+            int moved = 0;
+            if (TimeLimit.Run(() => moved = RestoreOne([w]), MoveLimit)) done += moved;
+            else stuck.Add(Owner(new HWND((void*)window)));
+        }
+        NotAnswering = stuck;
+        return done;
+    }
+
+    private static int RestoreOne(IReadOnlyList<WindowLine> one)
+    {
+        int done = 0;
+        foreach (var w in one)
         {
             try
             {

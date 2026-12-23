@@ -48,7 +48,7 @@ public class QuickPressTests
 
     /// <summary>
     /// The owner's case, at several points of the glides: down two rows, along the row, up, down,
-    /// up, up. Before the fix, one of these speeds landed on Details: the run's column was read
+    /// up, up, up (each shelf has its buttons over it). Before the fix, one of these speeds landed on Details: the run's column was read
     /// from a tile still on its way to the first column.
     /// </summary>
     [Theory]
@@ -62,7 +62,7 @@ public class QuickPressTests
     {
         using var ui = new ShellUi();
         ui.Show(new HomePage(Games()));
-        ui.Press(NavAction.Down, NavAction.Down, NavAction.Right, NavAction.Right, NavAction.Up, NavAction.Down, NavAction.Up, NavAction.Up);
+        ui.Press(NavAction.Down, NavAction.Down, NavAction.Right, NavAction.Right, NavAction.Up, NavAction.Down, NavAction.Up, NavAction.Up, NavAction.Up);
         Assert.Equal("Play", HintText.GetActivate((Control)ui.Focused!));
     }, scale));
 
@@ -107,7 +107,7 @@ public class QuickPressTests
         }
         for (int row = 1; row >= 1; row--)
         {
-            ui.Press(NavAction.Up);
+            ui.Press(NavAction.Up, NavAction.Up); // over the shelf's own buttons
             Assert.Equal(row, layout.FocusedRow);
         }
 
@@ -117,7 +117,7 @@ public class QuickPressTests
         Assert.True(Gliding(ShellUi.RowOf((Visual)left!)!), "the row should still be gliding");
         ui.Press(NavAction.Down);
         Assert.Equal(2, layout.FocusedRow);
-        ui.Press(NavAction.Up);
+        ui.Press(NavAction.Up, NavAction.Up);
         Assert.Same(left, ui.Focused);
         ui.Press(NavAction.Right);
         Assert.NotSame(left, ui.Focused);

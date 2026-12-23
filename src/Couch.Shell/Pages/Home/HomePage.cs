@@ -22,7 +22,7 @@ namespace Couch.Shell.Pages.Home;
 /// Host/FloorHome. Rebuilt when the games library changes
 /// (a scan finished, a game ended), when the films library changes and after Remove from Continue.
 /// </summary>
-public sealed class HomePage : KeptPage, IOptionsSource, IWordsByHintBar, IInkFoot
+public sealed class HomePage : KeptPage, IOptionsSource, IWordsByHintBar, IInkFoot, IGoesToTop, IInitialFocus, Couch.Shell.Input.INavActionHandler
 {
     private readonly GamesContext _ctx;
     private readonly HomeViewModel _vm;
@@ -133,6 +133,16 @@ public sealed class HomePage : KeptPage, IOptionsSource, IWordsByHintBar, IInkFo
     /// <summary>The shelf and rows (tests and screenshots read where they stand).</summary>
     public FloorHome Layout => _layout;
     Rect? IWordsByHintBar.WordsByHintBar => _layout.NameBox;
+
+    /// <summary>Up between the covers and the buttons over them, on every shelf (FloorHome).</summary>
+    public bool HandleAction(Couch.Shell.Input.NavAction action) => _layout.IsVisible && _layout.HandleAction(action);
+
+    /// <summary>The buttons, also from a lower shelf: the first shelf's covers, out of view over it, are the top-most by layout then.</summary>
+    Avalonia.Input.InputElement? IInitialFocus.InitialFocus => _layout.IsVisible && ReferenceEquals(_shelf.Content, _gameShelf.Buttons.View)
+        ? _gameShelf.Buttons.Row.Children.FirstOrDefault(b => b.IsVisible && b.IsEnabled) : null;
+
+    bool IGoesToTop.BelowTop => _layout.BelowTop;
+    void IGoesToTop.ToTop() => _layout.ToTop();
 
     /// <summary>The shelf's game swaps (tests).</summary>
     public GameShelf Shelf => _gameShelf;
@@ -493,8 +503,9 @@ public sealed class HomePage : KeptPage, IOptionsSource, IWordsByHintBar, IInkFo
         _kept = _keeping;
         string? shown = _lastKey ?? _vm.Featured?.Id;
         _layout.SetRows(rows, shown);
-        // The risen cover's picture: the one that had focus last, else the featured game's.
-        if (shown is not null && !string.Equals(shown, _vm.Featured?.Id, StringComparison.OrdinalIgnoreCase)
+        // The risen cover's picture: the one that had focus last, else the featured game's. On the
+        // buttons of a lower shelf always the cover's there, which they act for.
+        if ((_layout.BelowTop || shown is not null && !string.Equals(shown, _vm.Featured?.Id, StringComparison.OrdinalIgnoreCase))
             && _layout.CurrentCover is { } cover && _shows.TryGetValue(cover, out var show)) show();
         else ShowFeatured();
         _vm.ForgetSpentRemovals();

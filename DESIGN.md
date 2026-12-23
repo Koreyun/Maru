@@ -154,6 +154,7 @@ Shows, with how many there are. The one you are in has the wood fill, the one wi
 Moving along the line changes the place at once; only what is under the line fades.
 - **Up next** is Home's own layout with posters: Continue watching, Your watchlist, Recently added
   and New episodes, never more. The name and its buttons start at y 208 to leave the line its room.
+  Up from a cover goes to its buttons on every shelf, and Up again to the shelf before (as on Home).
 - **Films** and **Shows** are every one of them, on floors (below), with the sort and the filters
   right under the line. A new way to find something is a filter here, not another shelf in Up next.
 - From the first shelf: Up, Up, Right is every film; Down from there is the sort. A on a place goes
@@ -235,3 +236,5 @@ focused cover is larger and outlined; a focused pill turns paper. Targets 64+ px
   Settings 3a from the mockups.
 - 2026-12-21: Watch in three places, Up next, Films and Shows (Noah: too many shelves to go through,
   and the sorting too far away). Up next has four shelves; length, decade and series are filters.
+- 2026-12-23: Up from a cover on Home and Up next goes to its buttons on every shelf (Noah: on a lower
+  shelf Up went past them to the shelf before, so they could not be reached).

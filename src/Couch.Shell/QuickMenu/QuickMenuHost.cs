@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Couch.Core.Input;
 using Couch.Core.Ipc;
 using Couch.Core.IO;
 using Couch.Core.Logging;
@@ -154,7 +155,13 @@ public sealed class QuickMenuHost
         _leaving = null;
         Design.Controls.SidePanelMotion.StartAway(_panel);
         window.ShowPanel(_panel);
+        // Opened again before the focus went back: it is still the menu's own, and goes back to the same window.
+        nint waiting = _handBack is null ? 0 : _previous;
+        _handBack?.Dispose();
+        _handBack = null;
+        _hideAfterHandBack = false;
         _previous = _foreground?.Foreground() ?? 0;
+        if (waiting != 0 && _previous == window.Handle) _previous = waiting;
         string before = _foreground?.Describe(_previous) ?? "?";
         if (_foreground is not null && _previous != 0)
         {
@@ -179,6 +186,7 @@ public sealed class QuickMenuHost
         }
         // Over a game or an app only: over Maru's own pages the main window may have the front.
         _keepsFront = _previous != 0 && _previous != MainHandle ? FrontTries : 0;
+        _openFor.Restart();
         _log.Line($"quick menu: focus before {before}; now {_foreground?.Describe(_foreground.Foreground()) ?? "?"}");
         // Where the open's time went on the interface thread (the first open was 60 to 80 ms in the
         // navigation profile, over the 50 ms budget).
@@ -216,7 +224,7 @@ public sealed class QuickMenuHost
                     System.Runtime.InteropServices.Marshal.Copy(shot.Pixels, y * shot.Width * 4, to.Address + y * to.RowBytes, shot.Width * 4);
             _picture = bitmap;
             window.Behind = bitmap;
-            _log.Line($"quick menu: the game's picture ({shot.Width} x {shot.Height}) is behind the menu, taken in {taken:0} ms, ready in {took.Elapsed.TotalMilliseconds:0} ms (QuickMenuKeepsGamePicture)");
+            _log.Line($"quick menu: the game's picture ({shot.Width} x {shot.Height}) is behind the menu ({shot.How}), taken in {taken:0} ms, ready in {took.Elapsed.TotalMilliseconds:0} ms (QuickMenuKeepsGamePicture)");
             LookAtGame(window);
         }
         catch (Exception ex)
@@ -250,6 +258,8 @@ public sealed class QuickMenuHost
     private void HideWhenGameIsBack()
     {
         _leaving = null;
+        // A window hidden while it has the focus hands it on by itself, before the button is let go.
+        if (_handBack is not null) { _hideAfterHandBack = true; return; }
         if (_picture is null || _gameWindow is null || _foreground is null) { HideWindow(); return; }
         nint game = _previous;
         var since = System.Diagnostics.Stopwatch.StartNew();
@@ -265,7 +275,7 @@ public sealed class QuickMenuHost
         }, TimeSpan.FromMilliseconds(30));
     }
 
-    /// <summary>How many times an open menu takes the front back from Maru's main window: enough for a game that minimizes, never a tug of war.</summary>
+    /// <summary>How many times an open menu takes the front back from another window: enough for a game that minimizes, never a tug of war.</summary>
     private const int FrontTries = 3;
     private int _keepsFront;
 
@@ -275,19 +285,40 @@ public sealed class QuickMenuHost
     /// A full-screen game may minimize as the menu takes the front, and Windows then activates Maru's main
     /// window, which covers the menu with the loading screen (Overcooked, 2026-12-23). The menu goes back on top.
     /// </summary>
-    private void MainWindowActivated()
+    private void MainWindowActivated() => TakeFrontBack(evenIfInFront: true);
+
+    /// <summary>
+    /// Windows may activate any window that was open at the desk instead, as the game minimises: the menu
+    /// still showed, but the controller did nothing in it. Only right after the open, and never from the game itself.
+    /// </summary>
+    private void MenuDeactivated()
+    {
+        if (!IsOpen || _keepsFront <= 0 || _openFor.Elapsed > FrontWithin) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            nint front = _foreground?.Foreground() ?? 0;
+            if (_window is not { } window || front == window.Handle || (front == _previous && _gameWindow?.Minimised(front) != true)) return;
+            TakeFrontBack(evenIfInFront: false);
+        }, DispatcherPriority.Input);
+    }
+
+    private static readonly TimeSpan FrontWithin = TimeSpan.FromSeconds(2);
+    private readonly System.Diagnostics.Stopwatch _openFor = new();
+
+    private void TakeFrontBack(bool evenIfInFront)
     {
         if (!IsOpen || _keepsFront <= 0) return;
         Dispatcher.UIThread.Post(() =>
         {
             if (!IsOpen || _keepsFront <= 0 || _window is not { } window) return;
+            if (!evenIfInFront && _foreground?.Foreground() == window.Handle) return;
             _keepsFront--;
             string before = _foreground?.Describe(_foreground.Foreground()) ?? "?";
             window.Topmost = false;
             window.Topmost = true;
             window.Activate();
             if (_foreground is { } fg && fg.Foreground() != window.Handle) fg.BringToFront(window.Handle);
-            _log.Line($"quick menu: Maru's own window came over the menu (the game under it minimized?): in front was {before}; menu back on top, now {_foreground?.Describe(_foreground.Foreground()) ?? "?"}");
+            _log.Line($"quick menu: another window took the front from the menu (the game under it minimized?): in front was {before}; menu back on top, now {_foreground?.Describe(_foreground.Foreground()) ?? "?"}");
         }, DispatcherPriority.Input);
     }
 
@@ -473,7 +504,7 @@ public sealed class QuickMenuHost
     {
         _musicLook?.Stop();
         if (_window is null) return;
-        // The focus goes back at once (below); only the picture takes its time to leave.
+        // The focus goes back once the buttons are let go (below), while the picture leaves.
         if (_panel is { } going)
         {
             Design.Controls.SidePanelMotion.Out(going);
@@ -484,6 +515,31 @@ public sealed class QuickMenuHost
         Closed?.Invoke();
         WindowAbove.Tell(_host.Frame.CurrentPage, false, "the quick menu closed");
         if (_foreground is null || _previous == 0 || _previous == _window.Handle) return;
+        // Maru's own pages forget what is held as they come to the front; a game or an app does not.
+        if (_previous == MainHandle) { GiveFocusBack(); return; }
+        var wait = new Couch.Core.QuickMenu.FocusHandBack();
+        var since = System.Diagnostics.Stopwatch.StartNew();
+        _handBack = DispatcherTimer.Run(() =>
+        {
+            GamepadState pad;
+            try { pad = _host.PadNow(); }
+            catch (Exception ex) { _log.Warn("quick menu: the controller could not be read: " + ex.Message); pad = GamepadState.None; }
+            if (!wait.Ready(pad, since.Elapsed)) return true;
+            _handBack = null;
+            _log.Line($"quick menu: the buttons are {(pad.Buttons == GamepadButtons.None ? "let go" : "still held (" + pad.Buttons + ")")} {since.ElapsedMilliseconds} ms after it closed; the focus goes back now");
+            GiveFocusBack();
+            if (_hideAfterHandBack) { _hideAfterHandBack = false; HideWhenGameIsBack(); }
+            return false;
+        }, TimeSpan.FromMilliseconds(15), DispatcherPriority.Input);
+    }
+
+    // The closed menu still has the focus, until the buttons are let go; and its window hides after that.
+    private IDisposable? _handBack;
+    private bool _hideAfterHandBack;
+
+    private void GiveFocusBack()
+    {
+        if (_foreground is null) return;
         if (!_foreground.Exists(_previous))
         {
             _log.Line("quick menu: the window that had the focus is gone; leaving the focus where it is");
@@ -518,6 +574,7 @@ public sealed class QuickMenuHost
         if (_window is not null) return _window;
         _window = new QuickMenuWindow();
         _window.Activated += (_, _) => Activated?.Invoke();
+        _window.Deactivated += (_, _) => MenuDeactivated();
         _host.Window.Activated += (_, _) => MainWindowActivated();
         _window.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {

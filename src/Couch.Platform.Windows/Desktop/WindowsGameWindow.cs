@@ -13,6 +13,8 @@ public sealed class WindowsGameWindow : IGameWindow
         int w = GetSystemMetrics(0), h = GetSystemMetrics(1); // the main screen, from 0,0
         if (window == 0 || IsIconic(window) || !GetWindowRect(window, out var r)) return null;
         if (r.Left > 0 || r.Top > 0 || r.Right < w || r.Bottom < h) return null;
+        // An HDR screen first (GDI would cut its bright parts off); an ordinary one as it is.
+        if (Displays.HdrScreenPicture.Take(out string how) is { } hdr && hdr.Width == w && hdr.Height == h) return hdr with { How = how };
         nint screen = GetDC(0);
         if (screen == 0) return null;
         nint dc = 0, bitmap = 0, old = 0;
@@ -30,7 +32,7 @@ public sealed class WindowsGameWindow : IGameWindow
             if (!copied) return null;
             var pixels = GC.AllocateUninitializedArray<byte>(w * h * 4);
             Marshal.Copy(bits, pixels, 0, pixels.Length);
-            return new GamePicture(w, h, pixels);
+            return new GamePicture(w, h, pixels) { How = "plain copy: " + how };
         }
         finally
         {

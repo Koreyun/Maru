@@ -157,7 +157,9 @@ and folder names. A started film resumes where you left it; the next episode is 
 
 Watch has three places, named in a line under the tabs. Go Up to the line, then Left or Right:
 
-- **Up next**: what you are watching, your watchlist, what was added lately and new episodes.
+- **Up next**: what you are watching, your watchlist, what was added lately and new episodes. Down
+  goes to the next shelf; Up goes to the buttons for the cover you are on, and Up again to the shelf
+  before. Home works the same way.
 - **Films** and **Shows**: every one of them. Press Down for the sort (A to Z, recently added, year,
   highest rated) and the filters: genre, unwatched, and for films also under 2 hours, decade and
   film series. Filters work together, and Maru remembers the sort and filters of each list.

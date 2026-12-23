@@ -23,6 +23,16 @@ public interface IInitialFocus
 }
 
 /// <summary>
+/// A page whose start can be on show for something further down (Home's buttons, for a cover on a lower
+/// shelf): B there goes back to the top first, though the cursor stands where the page starts.
+/// </summary>
+public interface IGoesToTop
+{
+    bool BelowTop { get; }
+    void ToTop();
+}
+
+/// <summary>
 /// Connects the pure FocusNavigator to Avalonia: finds the focusable controls on a page,
 /// measures them, and moves Avalonia's keyboard focus. Focus is always set with
 /// NavigationMethod.Directional, so Avalonia puts the :focus-visible pseudo-class on the
@@ -342,7 +352,7 @@ public static class FocusController
     private static readonly ConditionalWeakTable<Visual, StartEntry> StartCache = new();
 
     /// <summary>Focus is somewhere other than where the page starts (B would go back there first).</summary>
-    public static bool AwayFromStart(Visual page) => Focused(page) is { } now && StartOf(page, cached: true) is { } start && !ReferenceEquals(now, start);
+    public static bool AwayFromStart(Visual page) => page is IGoesToTop { BelowTop: true } || Focused(page) is { } now && StartOf(page, cached: true) is { } start && !ReferenceEquals(now, start);
 
     /// <summary>
     /// B deep in a page (tvOS): focus goes back to where the page starts (<see cref="StartOf"/>), the
@@ -352,9 +362,16 @@ public static class FocusController
     public static bool BackToStart(Visual page)
     {
         var before = Focused(page);
-        if (before is null || StartOf(page) is not { } start || ReferenceEquals(start, before)) return false;
+        if (before is null || StartOf(page) is not { } start) return false;
+        var below = page is IGoesToTop { BelowTop: true } top ? top : null;
+        if (ReferenceEquals(start, before))
+        {
+            if (below is null) return false;
+            Design.Controls.CouchSounds.Player.Play(Couch.Core.Design.UiSound.Move); // the cursor stays, the page goes
+        }
         _lastWasVertical = false;
-        if (!start.Focus(NavigationMethod.Directional)) return false;
+        below?.ToTop();
+        if (!ReferenceEquals(start, before) && !start.Focus(NavigationMethod.Directional)) return false;
         foreach (var sv in page.GetVisualDescendants().OfType<ScrollViewer>())
             if (sv.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled && sv.Offset.X > 0 && !sv.IsVisualAncestorOf((Visual)start))
                 sv.Offset = new Vector(0, sv.Offset.Y);
