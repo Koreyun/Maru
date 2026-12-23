@@ -55,6 +55,14 @@ public sealed partial class CouchSettings
     public bool WebAppTvFullPicture { get; init; } = true;
 
     /// <summary>
+    /// Workaround: YouTube tells a signed-in person that the device is no longer fully supported, on
+    /// top of the home screen. On: Maru takes that message out of the page (Core
+    /// TvPage.DeviceNoticeScript); how YouTube treats the PC stays the same. Needs WebAppTvUserAgent.
+    /// </summary>
+    [SettingInfo(SettingGroup.GamesAndApps, "Hide YouTube's device message", "Workaround: YouTube says this device is no longer fully supported, at the top of its home screen. On: the message is left out. It changes nothing else about YouTube.", Workaround = true, Tier = SettingTier.Tester)]
+    public bool WebAppHideDeviceNotice { get; init; } = true;
+
+    /// <summary>
     /// Workaround: Edge puts a "To exit full screen, press and hold Esc" box over every app that
     /// opens full screen. On: the app window is opened the way Edge opens a kiosk (Core EdgeLaunch,
     /// --kiosk with --app), which has no box and still keeps the sign-in. Off: --start-fullscreen.

@@ -76,7 +76,7 @@ public static class EdgeLaunch
     /// youtube.com/tv). A workaround (setting WebAppTvUserAgent). Edge ignores its own
     /// --user-agent on youtube.com, so it is said again over the DevTools pipe (<see cref="TvPage"/>).
     /// A 2025 Samsung TV, as Samsung writes it (developer.samsung.com, "User-Agent String Format"):
-    /// YouTube tells old TVs that they are no longer fully supported, so this needs a newer year now and then.
+    /// It does not decide YouTube's "no longer fully supports YouTube" message (TvPage.DeviceNoticeScript).
     /// </summary>
     public const string TvUserAgent =
         "Mozilla/5.0 (SMART-TV; Linux; Tizen 9.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/8.0 Chrome/120.0.6099.5 TV Safari/537.36";

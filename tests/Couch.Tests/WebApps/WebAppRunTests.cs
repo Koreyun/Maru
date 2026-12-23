@@ -126,7 +126,7 @@ public sealed class WebAppRunTests
         run.Run(WebAppGames.From(YouTube), _ => { }, CancellationToken.None);
         Assert.Equal("https://www.youtube.com/tv", edge.Tv?.Url);
         Assert.Equal(EdgeLaunch.TvUserAgent, edge.Tv?.UserAgent);
-        Assert.Equal(TvPage.PictureScript, edge.Tv?.Script);
+        Assert.Equal(TvPage.PictureScript + "\n" + TvPage.DeviceNoticeScript, edge.Tv?.Script);
         Assert.Contains(edge.Calls, c => c.Contains("--app=" + TvPage.StartPage, StringComparison.Ordinal));
         Assert.DoesNotContain(edge.Calls, c => c.Contains("youtube.com", StringComparison.Ordinal));
         Assert.Contains(lines, l => l.Contains("as on a TV (WebAppTvUserAgent)", StringComparison.Ordinal));
@@ -141,6 +141,19 @@ public sealed class WebAppRunTests
         Assert.Contains(edge.Calls, c => c.Contains("--app=https://www.youtube.com/tv", StringComparison.Ordinal));
         Assert.Null(TvPage.For(YouTube, tvUserAgent: true, fullPicture: false)?.Script);
         Assert.Null(TvPage.For(Netflix, tvUserAgent: true, fullPicture: true));
+    }
+
+    [Fact]
+    public void YouTubes_device_message_is_left_out_unless_the_setting_is_off()
+    {
+        Assert.Contains("window, '" + TvPage.DeviceNoticeName + "'", TvPage.DeviceNoticeScript);
+        Assert.Equal(TvPage.DeviceNoticeScript, TvPage.For(YouTube, tvUserAgent: true, fullPicture: false, hideDeviceNotice: true)!.Script);
+        Assert.True(WebAppRunSettings.From(new Couch.Core.Settings.CouchSettings()).HideDeviceNotice);
+
+        var (run, edge, lines) = Make(new WebAppRunSettings { HideDeviceNotice = false }, new FakeEdge { ProfileFolder = YouTubeProfile, QuitsAt = 10 });
+        run.Run(WebAppGames.From(YouTube), _ => { }, CancellationToken.None);
+        Assert.Equal(TvPage.PictureScript, edge.Tv?.Script);
+        Assert.DoesNotContain(lines, l => l.Contains("WebAppHideDeviceNotice", StringComparison.Ordinal));
     }
 
     [Fact]

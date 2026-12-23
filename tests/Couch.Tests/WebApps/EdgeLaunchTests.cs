@@ -34,7 +34,7 @@ public sealed class EdgeLaunchTests
     }
 
     [Fact]
-    public void The_tv_it_says_it_is_is_not_one_youtube_calls_too_old()
+    public void The_tv_it_says_it_is_is_a_recent_one()
     {
         var tizen = System.Text.RegularExpressions.Regex.Match(EdgeLaunch.TvUserAgent, @"Tizen (\d+)\.");
         Assert.True(int.Parse(tizen.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) >= 9);

@@ -103,7 +103,18 @@ public sealed class WindowsWebAppHost : IWebAppHost
                 ? $"the TV screens are up ({at})"
                 : $"the site did not keep the TV screens: asked for {asked.Host}{asked.AbsolutePath}, now on {at}");
         }
-        while (!link.Ended) await Task.Delay(1000).ConfigureAwait(false);
+        // YouTube's device message comes with the home screen, which can wait for "who is watching": asked for a few minutes, said when the answer changes.
+        bool notice = page.Script?.Contains(TvPage.DeviceNoticeName, StringComparison.Ordinal) == true;
+        string said = "";
+        for (int s = 0; !link.Ended; s++)
+        {
+            if (notice && s < 300 && s % 5 == 0 && link.Evaluate(TvPage.DeviceNoticeExpression, TimeSpan.FromSeconds(3)) is { Length: > 0 } did && did != said)
+            {
+                said = did;
+                note($"YouTube's message about old devices: {did}");
+            }
+            await Task.Delay(1000).ConfigureAwait(false);
+        }
         Interlocked.CompareExchange(ref _showing, null, link);
         link.Dispose();
     }

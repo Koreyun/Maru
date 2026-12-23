@@ -21,18 +21,67 @@ public sealed record TvPage
 
     /// <summary>The TV page for this app and these settings, or null when it opens as any other site.</summary>
     /// <param name="holdPicture">Add <see cref="PictureHoldScript"/>: the sound may go through the surround router (setting SurroundAiSplit).</param>
-    public static TvPage? For(WebApp app, bool tvUserAgent, bool fullPicture, bool holdPicture = false) => !app.WantsTvUserAgent || !tvUserAgent ? null : new TvPage
+    /// <param name="hideDeviceNotice">Add <see cref="DeviceNoticeScript"/> (setting WebAppHideDeviceNotice).</param>
+    public static TvPage? For(WebApp app, bool tvUserAgent, bool fullPicture, bool holdPicture = false, bool hideDeviceNotice = false) => !app.WantsTvUserAgent || !tvUserAgent ? null : new TvPage
     {
         Url = app.Url,
         UserAgent = EdgeLaunch.TvUserAgent,
-        Script = (fullPicture, holdPicture) switch
-        {
-            (true, true) => PictureScript + "\n" + PictureHoldScript,
-            (true, false) => PictureScript,
-            (false, true) => PictureHoldScript,
-            _ => null,
-        },
+        Script = Join(fullPicture ? PictureScript : null, holdPicture ? PictureHoldScript : null, hideDeviceNotice ? DeviceNoticeScript : null),
     };
+
+    private static string? Join(params string?[] scripts) => string.Join("\n", scripts.Where(s => s is not null)) is { Length: > 0 } all ? all : null;
+
+    /// <summary>What <see cref="DeviceNoticeScript"/> did, in the page.</summary>
+    public const string DeviceNoticeName = "__maruDeviceNotice";
+
+    /// <summary>The expression that answers what became of YouTube's device message; empty until it came.</summary>
+    public const string DeviceNoticeExpression = $"window.{DeviceNoticeName} || ''";
+
+    /// <summary>
+    /// YouTube puts "This device no longer fully supports YouTube" on the home screen of a signed-in
+    /// person (December 2026), whatever TV Edge says it is. It comes with the home screen's data, in the
+    /// person's language, so it is known by the address in it (yt.be/device-upgrade). This takes the
+    /// piece around that address out before the page draws it, so no empty row is left to stop on.
+    /// Nothing that holds a video is ever taken out, and an answer that is not a list of videos is left
+    /// as it is. It says where the message was (names of fields only, nothing about the person).
+    /// </summary>
+    public const string DeviceNoticeScript = """
+        (() => {
+          if (location.hostname !== 'www.youtube.com') return;
+          const mark = 'device-upgrade', parse = JSON.parse;
+          let state = '';
+          Object.defineProperty(window, '__maruDeviceNotice', { get: () => state });
+          const holds = (value, word) => JSON.stringify(value).includes(word);
+          const clean = data => {
+            if (!data || typeof data !== 'object' || !holds(data, 'sectionListRenderer') || !holds(data, '"videoId"')) {
+              state = state || 'seen outside a list of videos, left there';
+              return data;
+            }
+            const path = [];
+            let at = data;
+            while (at && typeof at === 'object') {
+              const key = Object.keys(at).find(k => at[k] && typeof at[k] === 'object' && holds(at[k], mark));
+              if (key === undefined || /^tile/.test(key)) break; // a video that happens to name it
+              path.push(Array.isArray(at) ? '[]' : key);
+              if (!holds(at[key], '"videoId"') && (Array.isArray(at) || /(Renderer|ViewModel)$/.test(key))) {
+                if (Array.isArray(at)) at.splice(+key, 1); else delete at[key];
+                state = 'taken out at ' + path.join('.');
+                return holds(data, mark) ? clean(data) : data;
+              }
+              at = at[key];
+            }
+            state = 'seen at ' + path.join('.') + ', left there';
+            return data;
+          };
+          const read = (text, reviver) => {
+            const data = parse(text, reviver);
+            if (typeof text !== 'string' || !text.includes(mark)) return data;
+            try { return clean(data); } catch (e) { state = 'stopped: ' + e.message; return parse(text, reviver); }
+          };
+          JSON.parse = read;
+          Response.prototype.json = function () { return this.text().then(text => read(text)); };
+        })();
+        """;
 
     /// <summary>What Maru sets in the page to hold the picture back, in milliseconds (<see cref="HoldExpression"/>).</summary>
     public const string HoldName = "__maruPictureHold";

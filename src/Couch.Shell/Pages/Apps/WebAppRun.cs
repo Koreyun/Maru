@@ -20,6 +20,7 @@ public sealed record WebAppRunSettings
     public bool HideFullScreenBox { get; init; } = true;
     public bool TvUserAgent { get; init; } = true;
     public bool TvFullPicture { get; init; } = true;
+    public bool HideDeviceNotice { get; init; } = true;
 
     /// <summary>The TV page's sound may go through the surround router, so its picture can be held back to match (SurroundAiSplit; Core TvPage.PictureHoldScript).</summary>
     public bool TvHoldPicture { get; init; }
@@ -38,6 +39,7 @@ public sealed record WebAppRunSettings
         HideFullScreenBox = s.WebAppHideFullScreenBox,
         TvUserAgent = s.WebAppTvUserAgent,
         TvFullPicture = s.WebAppTvFullPicture,
+        HideDeviceNotice = s.WebAppHideDeviceNotice,
         TvHoldPicture = Couch.Core.Audio.Surround.SurroundAuto.ForYouTube(s) is not null,
     };
 }
@@ -165,7 +167,7 @@ public sealed class WebAppRun : IGameRun
             }
             else
             {
-                var tv = TvPage.For(app, s.TvUserAgent, s.TvFullPicture, s.TvHoldPicture);
+                var tv = TvPage.For(app, s.TvUserAgent, s.TvFullPicture, s.TvHoldPicture, s.HideDeviceNotice);
                 if (tv is not null && before.Count > 0)
                 {
                     // A start would only hand its address to the Edge still running, which has no link to say it is a TV.
@@ -187,7 +189,8 @@ public sealed class WebAppRun : IGameRun
                         : _host.StartTv(edge, args, tv, line => _log.Line($"webapps: {app.Name}: {line}"));
                     _log.Line($"webapps: started {edge} {args} (pid {pid})" +
                               (tv is null ? "" : $"; then opened {tv.Url} as on a TV (WebAppTvUserAgent), {(s.TvFullPicture ? "up to 4K (WebAppTvFullPicture)" : "its picture limits left as they are")}" +
-                               (s.TvHoldPicture ? "; its picture can be held back for surround sound (SurroundAiSplit)" : "")));
+                               (s.TvHoldPicture ? "; its picture can be held back for surround sound (SurroundAiSplit)" : "") +
+                               (s.HideDeviceNotice ? "; its message about old devices is left out (WebAppHideDeviceNotice)" : "")));
                 }
                 catch (Exception ex)
                 {
