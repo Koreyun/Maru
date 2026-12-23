@@ -1,14 +1,25 @@
 # Changes
 
-## 1.0.5-beta.4: test version, one quick menu
+## 1.0.5-beta.5: test version, small fixes on the couch
 
 This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
 steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
 
-**Not tried yet:** what is new since the last test version was tested on a desk with a stand-in for the
-TV. Nobody has used it with a real controller, on a real TV, or over the real YouTube and Netflix apps.
+**Not tried yet:** nobody has used what is new since the last test version on a real TV or with a real
+controller. It has only been through automatic tests.
 
 **New since the last test version**
+
+- **The controller works again after the menu closes.** Over YouTube, closing the quick menu could leave
+  the app ignoring the controller. Maru now hands the focus back in a gentler way, over every app and
+  game. The cause is not confirmed yet, so please say if it still happens.
+- **More under Options in Continue watching.** An episode has **Go to show** for its seasons and
+  episodes, Play from start, Mark as watched and Remove from Continue. Films can be removed there too,
+  and what you remove on Home is gone from Watch as well, until you play it again.
+- **Small words over a film are all there.** The age rating in the player's Info could be an empty box
+  with a few specks in it. The rating and the other small words in the player's menus now show whole.
+
+**New in 1.0.5**
 
 - **One menu, everywhere.** The bar at the foot of the screen now does everything. Tap Menu or View in
   Maru, also in a film; hold View + Menu together in a game, YouTube, Netflix or any other app. It is the
@@ -24,9 +35,6 @@ TV. Nobody has used it with a real controller, on a real TV, or over the real Yo
 - **More time for slow projectors.** Settings, Picture and TV, Screens: up to 2 minutes.
 - **Links and actions.** `maru://start`, `maru://desk` and `maru://toggle` for a Stream Deck or a
   shortcut, and a web address or script to run as Maru opens on the TV and as you exit. Off until you set them.
-
-**New in 1.0.5**
-
 - **Get test versions early.** A new switch in Settings, Updates. On: Maru offers versions like this
   one as soon as they are out. Off, as it comes: only the regular ones.
 - **Tabs open at once.** Maru gets the other tabs ready while nobody is pressing anything, so there
@@ -57,6 +65,9 @@ TV. Nobody has used it with a real controller, on a real TV, or over the real Yo
 
 **Worth trying**
 
+- Open the quick menu over YouTube and close it with B. Does the controller still work in YouTube?
+- Press Options on something in Continue watching, then try Go to show or Remove from Continue.
+- Open the player's Info during a film or an episode. Can you read the age rating?
 - Go to the TV and back: are the desktop icons where they were?
 - Choose the Xbox button in Button combinations. Does one press open Maru? This depends on the
   controller and has not been tried with every kind.

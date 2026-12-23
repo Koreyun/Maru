@@ -309,6 +309,26 @@ public sealed class MediaShell : IDisposable
     /// <summary>A film's or show's own picture and sound; null: X has no Picture and sound.</summary>
     public Profiles.TitleProfilesShell? TitleProfiles { get; init; }
 
+    /// <summary>
+    /// "Remove from Continue", the same removals as Home's (GamesContext.Continue), asked for when
+    /// needed: Home's side may not be made yet. Null (captures, most tests): X does not offer it.
+    /// </summary>
+    public Func<Home.ContinueRemovals>? Removals { get; init; }
+
+    /// <summary>The item as the profile in use last played it (as Home's row has it), else as the library says.</summary>
+    private Couch.Core.Browse.ContinueCandidate Seen(Couch.Core.Browse.ContinueCandidate item) => Profile?.Invoke().Continue(item) ?? item;
+
+    /// <summary>Removed from Continue, on Home or in Watch, and not played since.</summary>
+    public bool IsRemoved(Couch.Core.Browse.ContinueCandidate item) => Couch.Core.Browse.ContinueRule.IsDismissed(Seen(item), Removals?.Invoke().All);
+
+    /// <summary>Puts an item aside until it is played again, on Home too (it is asleep under Watch and compares <see cref="Changes"/> when it wakes).</summary>
+    public void RemoveFromContinue(Couch.Core.Browse.ContinueCandidate item)
+    {
+        if (Removals?.Invoke() is not { } removals) return;
+        removals.Remove(Seen(item), UtcNow());
+        Changes.Changed("removed from Continue");
+    }
+
     /// <summary>A stretch of watching ended (kind, key, start, end): the profile in use keeps it for its Continue and stats.</summary>
     public Action<string, DateTime, DateTime>? Watched { get; init; }
 

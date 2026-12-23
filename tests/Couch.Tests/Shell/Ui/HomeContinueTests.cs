@@ -182,7 +182,8 @@ public sealed class HomeContinueTests : IDisposable
         severance.Focus(Avalonia.Input.NavigationMethod.Directional);
         Assert.True(ui.Press(NavAction.X));
         var sheet = Assert.IsType<CouchSheet>(ui.Frame.TopOverlay);
-        Assert.Equal(["Details", HomePage.MarkAsWatched, HomePage.RemoveFromContinue], sheet.Rows.Select(r => r.Title));
+        // An episode leads to its show; not started, so A already plays it from the start.
+        Assert.Equal(["Go to show", HomePage.MarkAsWatched, HomePage.RemoveFromContinue], sheet.Rows.Select(r => r.Title));
 
         // B closes the options and nothing else: Home, the same tile.
         ui.Press(NavAction.Back);
@@ -199,6 +200,10 @@ public sealed class HomeContinueTests : IDisposable
         Assert.Equal(1, _w.State(Ep5).PlayCount);
         Assert.Equal(["Alien", "Hades", "Celeste"], ContinueTiles(page).Select(t => t.Title));
         Assert.Equal("Alien", ((CouchTile)ui.Focused!).Title); // the neighbour has the focus
+
+        // A film stopped part-way can start over.
+        Assert.Equal(["Play from start", "Details", HomePage.MarkAsWatched, HomePage.RemoveFromContinue],
+            page.OptionsFor(ContinueTiles(page)[0])!.Value.Choices.Select(c => c.Title));
 
         // A game's options: Details and Remove from Continue (nothing to mark).
         ContinueTiles(page)[1].Focus(Avalonia.Input.NavigationMethod.Directional);

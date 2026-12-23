@@ -110,6 +110,18 @@ public sealed class MpvOverlayPresenterTests : IDisposable
         p.Frame();
     }
 
+    /// <summary>
+    /// Every layer handed to the capture asks for grey smoothing itself (it is drawn on its own, so
+    /// nothing above it counts). With the default, words up to 48 pixels high come out with no alpha
+    /// and mpv draws nothing of them: the age rating's box stood empty on the TV, 2026-12-22.
+    /// </summary>
+    [Fact]
+    public void Each_layer_draws_its_words_in_grey_so_small_ones_are_seen_over_the_film() => Headless.Run(() =>
+    {
+        var view = new PlayerOverlayView(Vm());
+        Assert.All(new Visual[] { view.RestLayer, view.PanelLayer }, l => Assert.Equal(TextRenderingMode.Antialias, TextOptions.GetTextRenderingMode(l)));
+    });
+
     [Fact]
     public void The_bar_shows_in_the_video_and_goes_when_it_hides() => Headless.Run(() =>
     {

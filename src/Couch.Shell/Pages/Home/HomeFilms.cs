@@ -43,6 +43,9 @@ public sealed record HomeFilm(long Id, string Title, string? Subtitle, string De
     /// <summary>X, Details: the film's or show's page (a Media page's target), or null.</summary>
     public object? DetailsTarget { get; init; }
 
+    /// <summary>X, Play from start (a Media page's target), or null when A already plays it from there.</summary>
+    public object? FromStartTarget { get; init; }
+
     /// <summary>X, Mark as watched: what it marks (a Media page's target), or null when there is nothing to mark.</summary>
     public object? WatchTarget { get; init; }
 }
@@ -106,7 +109,7 @@ public sealed class MediaHomeFilms(MediaShell shell, Action openSpace) : IHomeFi
 
     public IReadOnlyList<HomeFilm> ContinueWatching() =>
         [.. WatchRows.Continuing(Films, Shows, shell.Rules)
-            .Select(c => ToHome(c.Tile) with { About = c.About, DetailsTarget = c.Details, WatchTarget = c.MarkWatched })];
+            .Select(ToHome)];
 
     public IReadOnlyList<HomeFilm> RecentlyAdded() =>
         [.. WatchRows.RecentlyAdded(Films, Shows).Select(ToHome)];
@@ -144,6 +147,12 @@ public sealed class MediaHomeFilms(MediaShell shell, Action openSpace) : IHomeFi
 
     public bool ArtFailed(HomeFilm film) =>
         shell.Artwork.Failed(film.Poster) || shell.Artwork.Failed(film.Art) || shell.Artwork.Failed(film.Logo);
+
+    /// <summary>A tile of Home's Continue row, with what its X options need.</summary>
+    internal static HomeFilm ToHome(ContinueTile c) => ToHome(c.Tile) with
+    {
+        About = c.About, DetailsTarget = c.Details, WatchTarget = c.MarkWatched, FromStartTarget = c.FromStart,
+    };
 
     internal static HomeFilm ToHome(MediaTileItem t) => new(t.Id, t.Title, t.Subtitle, t.HeroDetails ?? "", t.Backdrop ?? t.Art)
     {

@@ -39,7 +39,7 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHi
 
     public MediaHomePage(MediaShell shell) : base(shell)
     {
-        _vm = new MediaHomeViewModel(shell.Library, shell.Rules, shell.UtcNow);
+        _vm = new MediaHomeViewModel(shell.Library, shell.Rules, shell.UtcNow, shell.IsRemoved);
         _settle.Instant = shell.Capture;
         _shelf.Instant = shell.Capture;
         _floor = new FloorHome(_shelf) { Instant = shell.Capture };
@@ -103,9 +103,9 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHi
 
     /// <summary>
     /// Watch's rows change only with the library (a play state, a watched mark, a scan, an
-    /// identify, the profile: MediaChanges) and the scan's state.
+    /// identify, the profile: MediaChanges), what was removed from Continue (on Home too) and the scan's state.
     /// </summary>
-    protected override object? BuildStamp() => (Shell.Changes.Version, Shell.Scan.HasFolders || Shell.Remote ? (bool?)null : Shell.FoldersWaiting(), Shell.Scan.Status, Plex.PlexRow.Stamp());
+    protected override object? BuildStamp() => (Shell.Changes.Version, Shell.Scan.HasFolders || Shell.Remote ? (bool?)null : Shell.FoldersWaiting(), Shell.Scan.Status, Plex.PlexRow.Stamp(), Shell.Removals?.Invoke().All);
 
     /// <summary>The top tabs, or null on a Plex server's own page (tests).</summary>
     public CouchTabBar? Tabs { get; }
@@ -160,7 +160,7 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHi
 
     /// <summary>
     /// The buttons, pointed at what the page shows, as on Home and in Games: a film's Play or Resume,
-    /// a show's Up next, an episode's Play, then Details and "+".
+    /// a show's Up next, an episode's Play, then Details (an episode's is its show's page) and "+".
     /// </summary>
     private void PointButtons(MediaTileItem item)
     {
@@ -182,6 +182,7 @@ public sealed class MediaHomePage : MediaPage, Host.IStaysUnder, Host.IWordsByHi
                 break;
             case MediaTileKind.Episode when item.Target is Play { Request: var request }:
                 play = new(MediaText.PlayLabel(request), "IconPlay", true, item.Target);
+                page = item.Carries?.Details;
                 break;
             case MediaTileKind.Plex:
                 play = new(item.Target is OpenPlex { MachineId: null } ? "Sign in" : "Open", "IconChevron", true, item.Target);

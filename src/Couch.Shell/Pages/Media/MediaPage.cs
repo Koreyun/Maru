@@ -143,7 +143,9 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
 
     /// <summary>
     /// X on a film: Play (or Resume and Play from start), Details, Mark as watched or unwatched;
-    /// on a show: Open; on an episode tile: Play. The same choices as the film's own page.
+    /// on a show: Open; on an episode in Continue watching: Resume, Play from start, Go to show, Mark
+    /// as watched. The same choices as the film's own page. Whatever is in Continue watching also has
+    /// Remove from Continue.
     /// </summary>
     public virtual (string Title, System.Collections.Generic.IReadOnlyList<Design.Controls.MenuChoice> Choices)? OptionsFor(InputElement focused)
     {
@@ -164,6 +166,8 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
                 int at = film.Actions.Count(a => a.Target is Play);
                 list.Insert(at, new("Details", "IconInfo", () => Go(new OpenFilm(item.Id))));
                 if (film.Film is { HasVersions: true } several) list.Insert(at + 1, ChooseVersion(several));
+                // Beside Details: a long list's end goes behind More (Sheets.MaxRows).
+                if (RemoveChoice(item) is { } removeFilm) list.Insert(at + 1, removeFilm);
                 if (PictureAndSound(film.Film is { } f ? WatchRows.ProfileKey(f) : Couch.Core.Profiles.TitleKeys.Film(item.Id), item.Title) is { } filmPicture) list.Add(filmPicture);
                 list.AddRange(IdentifyChoices(Couch.Media.Metadata.IdentifyKind.Film, item.Id));
                 break;
@@ -175,12 +179,25 @@ public abstract class MediaPage : UserControl, Host.IOptionsSource, Host.IInkFoo
             case MediaTileKind.Episode:
                 // A started episode resumes, as a started film's X says (MediaText.PlayLabel).
                 list.Add(new(item.Target is Play ep ? MediaText.PlayLabel(ep.Request) : "Play", "IconPlay", () => Go(item.Target)));
+                if (item.Carries is { } carries)
+                {
+                    if (carries.FromStart is { } start) list.Add(new("Play from start", "IconRestart", () => Go(start)));
+                    list.Add(new(ContinueTile.DetailsLabel(carries.About.Kind), "IconInfo", () => Go(carries.Details)));
+                    list.Add(new("Mark as watched", "IconCheck", () => Go(carries.MarkWatched)));
+                }
+                if (RemoveChoice(item) is { } removeEpisode) list.Add(removeEpisode);
                 break;
             default:
                 return null;
         }
         return (item.Title, list);
     }
+
+    /// <summary>"Remove from Continue", as on Home, for what is in Continue watching; null elsewhere.</summary>
+    private Design.Controls.MenuChoice? RemoveChoice(MediaTileItem item) =>
+        item.Carries is { } c && Shell.Removals is not null
+            ? new(Home.HomePage.RemoveFromContinue, "IconClose", () => { Shell.RemoveFromContinue(c.About); Rebuild(); })
+            : null;
 
     /// <summary>"Picture and sound" for a film or show, or null when the shell offers none (captures,
     /// tests).</summary>

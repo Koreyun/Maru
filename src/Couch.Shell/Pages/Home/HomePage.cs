@@ -156,7 +156,8 @@ public sealed class HomePage : KeptPage, IOptionsSource, IWordsByHintBar, IInkFo
     public StatusNote? Note { get; private set; }
 
     /// <summary>
-    /// X on a Continue tile: Details, Mark as watched (a film or episode), Remove from Continue.
+    /// X on a Continue tile: Play from start (a film or episode stopped part-way), Details (an
+    /// episode's is Go to show), Mark as watched (a film or episode), Remove from Continue.
     /// X on another game tile, or on the shelf's buttons (the featured game): Play, Details,
     /// Favourite, Add to collection, Hide.
     /// </summary>
@@ -190,7 +191,8 @@ public sealed class HomePage : KeptPage, IOptionsSource, IWordsByHintBar, IInkFo
             list.Add(new("Details", "IconInfo", () => _ctx.Navigate(ShellRoutes.GameDetails, game.Id)));
         else if (item.Film is { } film && _ctx.Films() is { } films)
         {
-            if (film.DetailsTarget is not null) list.Add(new("Details", "IconInfo", () => films.OpenDetails(film)));
+            if (film.FromStartTarget is { } start) list.Add(new("Play from start", "IconRestart", () => films.Open(film with { Target = start })));
+            if (film.DetailsTarget is not null) list.Add(new(Media.ContinueTile.DetailsLabel(item.About.Kind), "IconInfo", () => films.OpenDetails(film)));
             if (film.WatchTarget is not null) list.Add(new(MarkAsWatched, "IconCheck", () => films.MarkWatched(film)));
         }
         list.Add(new(RemoveFromContinue, "IconClose", () => _ctx.Continue.Remove(item.About, _ctx.Library.UtcNow)));

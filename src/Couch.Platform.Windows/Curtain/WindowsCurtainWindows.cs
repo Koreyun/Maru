@@ -87,12 +87,8 @@ public sealed unsafe class WindowsCurtainWindows : ICurtainWindows
         p.Kill();
     }
 
-    private static void TapAlt()
-    {
-        // Tap Alt so Windows allows the focus change.
-        PInvoke.keybd_event(0x12, 0, 0, 0);
-        PInvoke.keybd_event(0x12, 0, KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP, 0);
-    }
+    /// <summary>Tap Alt so Windows allows the focus change.</summary>
+    private static void TapAlt() => Desktop.WindowsForeground.TapAlt();
 
     public void BringToFront(nint h)
     {

@@ -255,6 +255,7 @@ public static class MediaRoute
             Profile = () => Profiles.ProfilesShell.For(host).Scope,
             Watched = (key, start, end) => Profiles.ProfilesShell.For(host).Record(Couch.Core.Profiles.ProfileSession.Watch, key, start, end),
             Changes = MediaChanges.Shared,
+            Removals = () => Home.HomeRoutes.For(host).Continue,
             Trickplay = TrickplayFor(host, cacheDir, Settings, log),
             Intros = IntrosFor(host, cacheDir, Settings, log),
             Quiet = QuietFor(appPaths, Settings, log),

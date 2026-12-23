@@ -136,8 +136,7 @@ public sealed class WindowsWebAppHost : IWebAppHost
             if (IsIconic(hwnd)) ShowWindow(hwnd, SwRestore);
             if (_tapAltForFocus)
             {
-                keybd_event(VkMenu, 0, 0, 0);
-                keybd_event(VkMenu, 0, KeyUp, 0);
+                foreach (var (key, up) in Couch.Core.Input.AltTap.Keys) keybd_event(key, 0, up ? KeyUp : 0, 0);
             }
             SetForegroundWindow(hwnd);
         }
@@ -245,7 +244,6 @@ public sealed class WindowsWebAppHost : IWebAppHost
     private const uint WmClose = 0x0010;
     private const int SwMinimize = 6, SwRestore = 9;
     private const uint GwOwner = 4;
-    private const byte VkMenu = 0x12;
     private const uint KeyUp = 0x0002;
 
     private delegate bool EnumWindowsProc(nint hwnd, nint lParam);

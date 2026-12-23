@@ -310,6 +310,7 @@ public static class PlexRoute
             Remote = true,
             // Watch and Home show the same titles: what is watched here moves there.
             Changes = MediaChanges.Shared,
+            Removals = local.Removals,
             RequestHeaders = HeadersFor,
             Streams = Streams,
             EmptyStates = state => Empty(state, server, library),

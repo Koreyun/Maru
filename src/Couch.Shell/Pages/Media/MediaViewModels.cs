@@ -46,12 +46,19 @@ public sealed record MediaTileItem(MediaTileKind Kind, long Id, string Title, st
     /// <summary>The title's logo (TMDB, visual upgrade 3), shown on the shelf in place of the typed name; null when there is none.</summary>
     public string? HeroLogo { get; init; }
     public required MediaTarget Target { get; init; }
+    /// <summary>On Continue watching only: what X offers there beside playing on (MediaPage.OptionsFor); null on every other shelf.</summary>
+    public ContinueTile? Carries { get; init; }
 }
 
 public enum SectionLook { Poster, Wide, Feature }
 
 /// <summary>A film or episode that carries on (<see cref="WatchRows.Continuing"/>): its tile, and what Home's Continue row and its X options need.</summary>
-public sealed record ContinueTile(MediaTileItem Tile, Couch.Core.Browse.ContinueCandidate About, MediaTarget Details, SetWatched MarkWatched);
+/// <param name="FromStart">Plays it from the beginning; null when A already does (the next episode, not started).</param>
+public sealed record ContinueTile(MediaTileItem Tile, Couch.Core.Browse.ContinueCandidate About, MediaTarget Details, SetWatched MarkWatched, Play? FromStart)
+{
+    /// <summary>X's words for <see cref="Details"/>: an episode leads to its show's seasons and episodes, a film to its own page.</summary>
+    public static string DetailsLabel(Couch.Core.Browse.ContinueKind kind) => kind == Couch.Core.Browse.ContinueKind.Episode ? "Go to show" : "Details";
+}
 
 public sealed record MediaSection(string Title, SectionLook Look, IReadOnlyList<MediaTileItem> Tiles);
 
@@ -228,8 +235,10 @@ public static class WatchRows
     }
 
     /// <summary>Films stopped part-way, and shows started and not finished, most recent first.</summary>
-    public static IReadOnlyList<MediaTileItem> ContinueWatching(IReadOnlyList<FilmItem> films, IReadOnlyList<ShowItem> shows, PlaybackRules rules) =>
-        [.. Continuing(films, shows, rules).Take(RowLimit).Select(c => c.Tile)];
+    /// <param name="removed">Put aside with "Remove from Continue" and not played since (MediaShell.IsRemoved); null: nothing is.</param>
+    public static IReadOnlyList<MediaTileItem> ContinueWatching(IReadOnlyList<FilmItem> films, IReadOnlyList<ShowItem> shows, PlaybackRules rules,
+        Func<Couch.Core.Browse.ContinueCandidate, bool>? removed = null) =>
+        [.. Continuing(films, shows, rules).Where(c => removed?.Invoke(c.About) != true).Take(RowLimit).Select(c => c.Tile with { Carries = c })];
 
     /// <summary>
     /// What carries on, with what Home's one Continue row needs beside the tile: when it was last
@@ -247,7 +256,8 @@ public static class WatchRows
             if (f.CurrentFile is not null && (rules.ResumeAt(f.State) is not null || f.AtLaterPart))
                 continuing.Add(new(MediaTiles.Resume(f, rules),
                     new Couch.Core.Browse.ContinueCandidate(Couch.Core.Browse.ContinueCandidate.FilmKey(StableId(f)), Couch.Core.Browse.ContinueKind.Film, f.State.LastPlayedUtc ?? DateTime.MinValue),
-                    new OpenFilm(f.Id), new SetWatched([.. f.Files.Select(x => x.Id)], true)));
+                    new OpenFilm(f.Id), new SetWatched([.. f.Files.Select(x => x.Id)], true),
+                    new Play(PlayRequest.ForFilm(f, f.Files[0], null))));
         }
         foreach (var s in shows)
         {
@@ -260,7 +270,8 @@ public static class WatchRows
             if ((next.Season, next.Number).CompareTo((last.Season, last.Number)) < 0) continue;
             continuing.Add(new(MediaTiles.UpNext(s, next, rules),
                 new Couch.Core.Browse.ContinueCandidate(Couch.Core.Browse.ContinueCandidate.ShowKey(s.Id), Couch.Core.Browse.ContinueKind.Episode, last.State.LastPlayedUtc!.Value),
-                new OpenShow(s.Id), new SetWatched([file], true)));
+                new OpenShow(s.Id), new SetWatched([file], true),
+                rules.ResumeAt(next.State) is null ? null : new Play(PlayRequest.ForEpisode(s, next, null))));
         }
         return [.. continuing.OrderByDescending(c => c.About.ActivityUtc)];
     }
@@ -296,7 +307,9 @@ public static class WatchRows
 /// episodes. Everything else is in Films and Shows, by sort and filter (MediaGridViewModel). Built once
 /// per <see cref="Load"/>; the page calls it again when a scan changes the library.
 /// </summary>
-public sealed class MediaHomeViewModel(IMediaLibrary library, PlaybackRules rules, Func<DateTime>? utcNow = null)
+/// <param name="removed">What "Remove from Continue" put aside (MediaShell.IsRemoved): left out of Continue watching here as on Home.</param>
+public sealed class MediaHomeViewModel(IMediaLibrary library, PlaybackRules rules, Func<DateTime>? utcNow = null,
+    Func<Couch.Core.Browse.ContinueCandidate, bool>? removed = null)
 {
     /// <summary>Most tiles on a shelf.</summary>
     public const int RowLimit = WatchRows.RowLimit;
@@ -342,7 +355,7 @@ public sealed class MediaHomeViewModel(IMediaLibrary library, PlaybackRules rule
         }
         DateTime now = (utcNow ?? (() => DateTime.UtcNow))();
 
-        Add("Continue watching", SectionLook.Feature, WatchRows.ContinueWatching(films, shows, rules));
+        Add("Continue watching", SectionLook.Feature, WatchRows.ContinueWatching(films, shows, rules, removed));
         Add("Your watchlist", SectionLook.Poster, WatchRows.Watchlist(library.Watchlist(), films, shows));
         Add("Recently added", SectionLook.Poster, WatchRows.RecentlyAdded(films, shows));
         Add("New episodes", SectionLook.Poster, [.. WatchRows.WithNewEpisodes(shows, now).Take(RowLimit).Select(MediaTiles.Show)]);

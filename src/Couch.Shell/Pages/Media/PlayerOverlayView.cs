@@ -194,6 +194,11 @@ public sealed class PlayerOverlayView : UserControl
         // in it draws the panel alone, not the whole picture with it (MpvOverlayPresenter).
         RestLayer = new Panel { Children = { _dim, _ink, _top, _bottom, _waiting, _upNext, _skip, _hints, _search, _problem, _toast } };
         PanelLayer = new Panel { Children = { _panel } };
+        // Words in plain grey smoothing. The default colours each letter's edges for an opaque screen, and
+        // on a see-through picture it leaves no alpha: mpv then drew nothing of any word up to 48 pixels
+        // high (the age rating's box stood empty on the TV, 2026-12-22). On the layers themselves,
+        // because each is drawn on its own and takes nothing from what is above it.
+        foreach (var layer in new[] { RestLayer, PanelLayer }) TextOptions.SetTextRenderingMode(layer, TextRenderingMode.Antialias);
         // As high as the menu can be, at the foot: what is drawn for a press is no more than that.
         var foot = new Panel { Height = T.Size.PlayerMenuRoom, VerticalAlignment = VerticalAlignment.Bottom, Children = { PanelLayer } };
         Content = new Panel { Children = { RestLayer, foot } };

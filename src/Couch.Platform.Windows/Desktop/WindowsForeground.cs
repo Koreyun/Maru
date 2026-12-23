@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Couch.Core.Input;
 using Couch.Core.QuickMenu;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -10,8 +11,9 @@ namespace Couch.Platform.Windows.Desktop;
 /// <summary>
 /// The window in front, for the quick menu: which one it is, and putting one in front.
 /// Windows only lets the program the user last used move the focus, so by default an Alt tap
-/// comes first, the same workaround the loading screen uses (WindowsCurtainWindows); it is the
-/// QuickMenuTapAltForFocus setting and can be switched off.
+/// comes first when another program is in front (Core AltTap: never Alt alone, which would leave
+/// Edge listening for its toolbar instead of the page); it is the QuickMenuTapAltForFocus setting and can
+/// be switched off.
 /// </summary>
 public sealed unsafe class WindowsForeground(bool tapAltForFocus) : IForegroundWindows, IDisposable
 {
@@ -67,13 +69,16 @@ public sealed unsafe class WindowsForeground(bool tapAltForFocus) : IForegroundW
     public bool BringToFront(nint window)
     {
         if (!Exists(window)) return false;
-        if (tapAltForFocus)
-        {
-            PInvoke.keybd_event(0x12, 0, 0, 0);
-            PInvoke.keybd_event(0x12, 0, KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP, 0);
-        }
         if (PInvoke.IsIconic(H(window))) PInvoke.ShowWindow(H(window), SHOW_WINDOW_CMD.SW_RESTORE);
-        return PInvoke.SetForegroundWindow(H(window));
+        uint front;
+        PInvoke.GetWindowThreadProcessId(PInvoke.GetForegroundWindow(), &front);
+        return AltTap.Ask(tapAltForFocus, front == (uint)Environment.ProcessId, TapAlt, () => PInvoke.SetForegroundWindow(H(window)));
+    }
+
+    /// <summary>The Alt tap (Core AltTap), also the loading screen's.</summary>
+    internal static void TapAlt()
+    {
+        foreach (var (key, up) in AltTap.Keys) PInvoke.keybd_event(key, 0, up ? KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP : 0, 0);
     }
 
     public nint UnderSwitcher(nint window)

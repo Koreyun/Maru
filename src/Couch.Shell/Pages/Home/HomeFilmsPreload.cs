@@ -110,7 +110,7 @@ public sealed class PreloadedHomeFilms(FilmSnapshot snapshot, Func<ProfileScope>
 
     public IReadOnlyList<HomeFilm> ContinueWatching() =>
         [.. WatchRows.Continuing(Films(), Shows(), PlaybackRules.Default)
-            .Select(c => MediaHomeFilms.ToHome(c.Tile) with { About = c.About, DetailsTarget = c.Details, WatchTarget = c.MarkWatched })];
+            .Select(MediaHomeFilms.ToHome)];
 
     public IReadOnlyList<HomeFilm> RecentlyAdded() => [.. WatchRows.RecentlyAdded(Films(), Shows()).Select(MediaHomeFilms.ToHome)];
 

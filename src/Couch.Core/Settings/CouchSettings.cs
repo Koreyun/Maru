@@ -185,7 +185,7 @@ public sealed partial class CouchSettings
 
     /// <summary>
     /// Workaround: Windows lets only the program last used move the focus, so the quick menu
-    /// taps Alt before it takes the focus from a game and before it gives it back. false = off.
+    /// taps Alt before it takes the focus from a game or an app (Core AltTap). false = off.
     /// </summary>
     [SettingInfo(SettingGroup.ControllersAndRemote, "Tap Alt to move focus", "Workaround: Windows lets only the program used last move the focus, so the quick menu taps Alt first.", Workaround = true, RequiresRestart = true, Tier = SettingTier.Tester)]
     public bool QuickMenuTapAltForFocus { get; init; } = true;
