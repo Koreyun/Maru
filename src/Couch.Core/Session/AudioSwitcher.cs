@@ -15,6 +15,11 @@ namespace Couch.Core.Session;
 /// </summary>
 public sealed class AudioSwitcher(IAudio audio, IClock clock, ILogger log)
 {
+    /// <summary>What the desk used when couch mode began, for <see cref="Settle"/>; null = not read.</summary>
+    private Seen? _seen;
+
+    private sealed record Seen(string Main, string Comms, IReadOnlyList<AudioDevice> Devices);
+
     public string CurrentId()
     {
         try { return audio.DefaultPlaybackId() ?? ""; }
@@ -27,6 +32,7 @@ public sealed class AudioSwitcher(IAudio audio, IClock clock, ILogger log)
     /// </summary>
     public void RememberDesk(CouchState s, CouchSettings settings)
     {
+        _seen = null;
         IReadOnlyList<AudioDevice> devices;
         string main, comms;
         try
@@ -44,13 +50,38 @@ public sealed class AudioSwitcher(IAudio audio, IClock clock, ILogger log)
             return;
         }
 
+        _seen = new Seen(main, comms, devices);
         s.SavedAudioId = Pick(main, s.LastDeskAudioId, "device", devices, settings);
         s.SavedCommsAudioId = Pick(comms, s.LastDeskCommsAudioId, "communications device", devices, settings);
-        if (s.SavedAudioId.Length > 0) s.LastDeskAudioId = s.SavedAudioId;
-        if (s.SavedCommsAudioId.Length > 0) s.LastDeskCommsAudioId = s.SavedCommsAudioId;
+        Learn(s);
         // Which devices, by name: on 2026-12-01 the one put back was gone ("No enabled AudioDevice
         // found with that ID") and nothing said which it had been.
         log.Line($"audio: desk sound remembered: {Named(s.SavedAudioId, devices)}; communications: {Named(s.SavedCommsAudioId, devices)}");
+    }
+
+    /// <summary>
+    /// Once the couch device is known, the desk's devices are judged again. By its name part alone a
+    /// desk monitor of the TV's make is taken for the TV: with CouchAudioDevice "LG", the desk's
+    /// "LG ULTRAGEAR+" was never remembered, and every leave from 2026-12-19 to 12-23 waited 10 s
+    /// for speakers unplugged long ago. A device that is not the one the sound went to is the desk's.
+    /// </summary>
+    private void Settle(CouchState s, string couchId)
+    {
+        if (_seen is not { } seen) return;
+        bool changed = false;
+        if (Mistaken(seen.Main, s.SavedAudioId)) { s.SavedAudioId = seen.Main; changed = true; }
+        if (Mistaken(seen.Comms, s.SavedCommsAudioId)) { s.SavedCommsAudioId = seen.Comms; changed = true; }
+        if (!changed) return;
+        Learn(s);
+        log.Line($"audio: the desk's own device has the couch device's name in it; desk sound remembered: {Named(s.SavedAudioId, seen.Devices)}; communications: {Named(s.SavedCommsAudioId, seen.Devices)}");
+
+        bool Mistaken(string was, string saved) => was.Length > 0 && was != saved && was != couchId;
+    }
+
+    private static void Learn(CouchState s)
+    {
+        if (s.SavedAudioId.Length > 0) s.LastDeskAudioId = s.SavedAudioId;
+        if (s.SavedCommsAudioId.Length > 0) s.LastDeskCommsAudioId = s.SavedCommsAudioId;
     }
 
     private static string Named(string id, IReadOnlyList<AudioDevice> devices) =>
@@ -94,7 +125,8 @@ public sealed class AudioSwitcher(IAudio audio, IClock clock, ILogger log)
     /// 2026-12-01) held the loading screen over a ready Maru for the whole 15 s. The TV's own
     /// device came 1 to 4 s after the screens switched (November's logs).
     /// </param>
-    public void SwitchTo(string namePart, int waitSeconds, int settleSeconds = 0)
+    /// <param name="s">The session's state, so the desk's devices can be judged again (<see cref="Settle"/>).</param>
+    public void SwitchTo(string namePart, int waitSeconds, int settleSeconds = 0, CouchState? s = null)
     {
         try
         {
@@ -108,7 +140,9 @@ public sealed class AudioSwitcher(IAudio audio, IClock clock, ILogger log)
             while (true)
             {
                 devices = audio.PlaybackDevices();
-                dev = devices.FirstOrDefault(d => d.Name.Contains(namePart, StringComparison.OrdinalIgnoreCase));
+                // One that was not there at the desk first: a desk monitor can have the TV's name part too.
+                var named = devices.Where(d => d.Name.Contains(namePart, StringComparison.OrdinalIgnoreCase)).ToList();
+                dev = named.FirstOrDefault(d => _seen is { } desk && desk.Devices.All(at => at.Id != d.Id)) ?? named.FirstOrDefault();
                 if (dev is not null || clock.UtcNow >= deadline) break;
                 string ids = string.Join("|", devices.Select(d => d.Id).Order(StringComparer.Ordinal));
                 if (ids != seen)
@@ -128,6 +162,7 @@ public sealed class AudioSwitcher(IAudio audio, IClock clock, ILogger log)
             {
                 audio.SetDefault(dev.Id);
                 log.Line($"audio -> {dev.Name}");
+                if (s is not null) Settle(s, dev.Id);
             }
             else
             {

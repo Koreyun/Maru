@@ -406,8 +406,11 @@ public sealed class Tray : ApplicationContext
         var (action, _) = _host.Recover("tray start");
         // Install and restart chosen on the TV: this is the new version; back to the TV, once.
         bool back = Couch.Core.Install.CouchAfterUpdate.Take(new Couch.Core.IO.PhysicalFileSystem(), _host.Files.Directory, DateTime.UtcNow, out string why);
-        if (back || why != "no update asked to come back to the TV") _host.Log.Line($"tray start: {why}{(back ? "; back to the TV" : "")}");
-        if (back && action == RecoveryAction.Nothing && !_host.State.Load().Couch) BackToTv("update: back to the TV after the update");
+        // A session just put back, or still to be put back, keeps the desk: the leave before the update did not finish.
+        bool go = back && action == RecoveryAction.Nothing && !_host.State.Load().Couch;
+        if (back || why != "no update asked to come back to the TV")
+            _host.Log.Line($"tray start: {why}{(go ? "; back to the TV" : back ? "; staying at the desk, the last session had to be recovered" : "")}");
+        if (go) BackToTv("update: back to the TV after the update");
         if (action == RecoveryAction.Restore)
             _ui.Post(_ => { Refresh(); _icon.ShowBalloonTip(10000, TrayText.RecoveredTitle, TrayText.RecoveredText, ToolTipIcon.Info); }, null);
         else if (action == RecoveryAction.Offer)

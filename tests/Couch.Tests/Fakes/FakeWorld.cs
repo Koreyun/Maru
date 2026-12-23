@@ -236,6 +236,9 @@ public sealed class FakeAudio(FakeWorld w) : IAudio
     /// <summary>Devices not there yet (the desk monitor's HDMI sound appears seconds after its screen).</summary>
     public HashSet<string> Absent { get; } = [];
 
+    /// <summary>More devices, listed first (a desk monitor of the TV's make).</summary>
+    public List<AudioDevice> More { get; } = [];
+
     /// <summary>The next this many reads of the devices fail (the audio service restarting).</summary>
     public int FailNextReads { get; set; }
 
@@ -246,7 +249,7 @@ public sealed class FakeAudio(FakeWorld w) : IAudio
     public IReadOnlyList<AudioDevice> PlaybackDevices()
     {
         if (FailNextReads > 0) { FailNextReads--; throw new System.Runtime.InteropServices.COMException("The audio service is not running"); }
-        var list = new List<AudioDevice>
+        var list = new List<AudioDevice>(More)
         {
             new(DeskSpeakers, "Speakers (Realtek(R) Audio)"),
             new(Headset, "Headset (USB Audio)"),

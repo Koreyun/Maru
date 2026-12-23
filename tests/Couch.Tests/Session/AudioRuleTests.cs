@@ -85,6 +85,34 @@ public class AudioRuleTests : SessionTestBase
     }
 
     [Fact]
+    public void A_desk_monitor_of_the_tvs_make_is_not_taken_for_the_tv()
+    {
+        // The owner's log, 2026-12-19 to 12-23: CouchAudioDevice "LG", the desk's sound on "LG ULTRAGEAR+",
+        // and every leave tried speakers unplugged long ago for 10 s.
+        const string monitor = "{0.0.0.00000000}.{33333333-4444-5555-6666-777777777777}";
+        W.Settings = TestPc.After(new CouchSettings { CouchAudioDevice = "NVIDIA" }); // in both names, as "LG" was
+        HaveTvSnapshotFromThisBoot();
+        W.Audio.More.Add(new(monitor, "LG ULTRAGEAR+ (NVIDIA High Definition Audio)"));
+        W.Audio.Default = monitor;
+        W.Audio.Comms = FakeAudio.Headset;
+        var s = State;
+        s.LastDeskAudioId = "{0.0.0.00000000}.{unplugged-long-ago}";
+        W.State.Save(s);
+        var session = W.Session();
+
+        session.Enter();
+        Assert.Equal(FakeAudio.Hisense, W.Audio.Default);
+        Assert.Equal(monitor, State.SavedAudioId);
+        Assert.Equal(monitor, State.LastDeskAudioId);
+        Assert.Equal(FakeAudio.Headset, State.SavedCommsAudioId);
+
+        session.Leave(true);
+        Assert.Equal(monitor, W.Audio.Default);
+        Assert.Equal(FakeAudio.Headset, W.Audio.Comms);
+        Assert.DoesNotContain(W.LogLines(), l => l.StartsWith("audio error") || l.Contains("did not come back"));
+    }
+
+    [Fact]
     public void With_no_desk_device_known_the_desk_audio_device_setting_is_used()
     {
         W.Settings = TestPc.After(new CouchSettings { DeskAudioDevice = "Headset" });

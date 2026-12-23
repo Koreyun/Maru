@@ -1,6 +1,6 @@
 # Changes
 
-## 1.0.5-beta.8: test version, small fixes on the couch
+## 1.0.5-beta.9: test version, small fixes on the couch
 
 This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
 steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
@@ -9,6 +9,12 @@ steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/
 pretend games. Nobody has used it on a real TV or with a real controller.
 
 **New since the last test version**
+
+- **Your desk's sound comes back right away.** With a monitor of the same make as your TV, Maru could take
+  the monitor's own sound for the TV's. Leaving the TV then waited 10 seconds for an older sound device,
+  and left the choice to Windows.
+
+**New in 1.0.5**
 
 - **Leaving the TV no longer gets stuck on another program.** If a program on your desk had stopped
   responding, Maru waited for it without end while putting your windows back, with its loading screen
@@ -22,9 +28,6 @@ pretend games. Nobody has used it on a real TV or with a real controller.
 - **Every button on Home and Watch can be reached.** Below the first shelf, Up went past Play, Details and
   "+" to the shelf before. Up now goes to the buttons for the cover you are on, and Up again to the
   shelf before. LT still goes straight from shelf to shelf.
-
-**New in 1.0.5**
-
 - **The menu opens over the game itself.** Some full-screen games minimise themselves as soon as the menu
   opens. What the game was showing now stays behind the menu, and closing it brings the game back.
   Games that stay on screen are still live behind it. Whether a game pauses meanwhile is up to the game.

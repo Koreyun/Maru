@@ -343,7 +343,8 @@ public sealed class CouchSession
                 // loading screen so its ambient tone follows.
                 if (_s.CouchAudioDevice.Length > 0)
                 {
-                    _audio.SwitchTo(_s.CouchAudioDevice, 15, _s.CouchAudioSettleSeconds);
+                    _audio.SwitchTo(_s.CouchAudioDevice, 15, _s.CouchAudioSettleSeconds, s);
+                    _state.Save(s);
                     _p.Curtain.AudioChanged();
                 }
                 if (!FrontendNone) WaitFrontendWindow(25);
