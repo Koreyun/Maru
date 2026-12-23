@@ -18,6 +18,12 @@ public sealed class QuickMenuWindow : Window
 {
     private readonly Panel _canvas = new() { Width = T.ReferenceWidth, Height = T.ReferenceHeight };
 
+    // The game's own picture, for a game that minimised under the menu; nothing over any other.
+    private readonly Image _behind = new() { Stretch = Stretch.Fill };
+
+    /// <summary>What stands behind the menu over the whole screen; null: see-through.</summary>
+    public IImage? Behind { get => _behind.Source; set => _behind.Source = value; }
+
     public QuickMenuWindow()
     {
         Title = Couch.Core.Brand.QuickMenuTitle;
@@ -28,7 +34,7 @@ public sealed class QuickMenuWindow : Window
         Background = Brushes.Transparent;
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
         Styles.Add(FocusVisual.NoFocusRings());
-        Content = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
+        Content = new Panel { Children = { _behind, new Viewbox { Stretch = Stretch.Uniform, Child = _canvas } } };
     }
 
     public void ShowPanel(QuickMenuPanel panel)

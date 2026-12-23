@@ -191,6 +191,13 @@ public sealed partial class CouchSettings
     public bool QuickMenuTapAltForFocus { get; init; } = true;
 
     /// <summary>
+    /// Workaround: some games minimise as soon as another window has the focus, and the quick menu then stood
+    /// over Maru's loading screen (Overcooked, 2026-12-23). The game's last picture is shown behind the menu.
+    /// </summary>
+    [SettingInfo(SettingGroup.ControllersAndRemote, "Keep the game's picture behind the quick menu", "Workaround: some games minimise themselves when the quick menu opens. On: what the game was showing stays behind the menu until the game is back.", Workaround = true, Tier = SettingTier.Tester)]
+    public bool QuickMenuKeepsGamePicture { get; init; } = true;
+
+    /// <summary>
     /// Keyboard shortcut that switches between the TV and the desk while the tray runs, such as
     /// Win+Alt+C ('' = off). Checked by Couch.Core.Input.Hotkey.
     /// </summary>

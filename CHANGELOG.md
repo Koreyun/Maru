@@ -1,27 +1,27 @@
 # Changes
 
-## 1.0.5-beta.6: test version, small fixes on the couch
+## 1.0.5-beta.7: test version, small fixes on the couch
 
 This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
 steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
 
-**Not tried on a TV yet:** what is new since the last test version was tried on a desk monitor, in
-YouTube itself and with a pretend game. Nobody has used it on a real TV or with a real controller.
+**Not tried on a TV yet:** what is new since the last test version was tried on a desk monitor, with
+pretend games. Nobody has used it on a real TV or with a real controller.
 
 **New since the last test version**
 
+- **The menu opens over the game itself.** Some full-screen games minimise themselves as soon as the menu
+  opens. What the game was showing now stays behind the menu, and closing it brings the game back.
+  Games that stay on screen are still live behind it. Whether a game pauses meanwhile is up to the game.
+
+**New in 1.0.5**
+
 - **YouTube listens again after the menu closes.** Closing the quick menu left YouTube ignoring the
   controller, because Microsoft Edge went on telling it that it was hidden.
-- **The menu shows over games that minimise themselves.** In some full-screen games Maru's loading
-  screen covered the menu. The menu now stays on top, with "... is running" behind it, and closing it
-  brings the game back.
 - **No Edge message over Netflix, Disney+ and other apps.** Edge signed itself in with your Windows
   account inside each app, synced your browsing data there and put a message on top that a controller
   could not close. New apps now stay signed out of Edge, and ones it had signed in no longer sync. Your
   sign-in to the app itself is kept.
-
-**New in 1.0.5**
-
 - **More under Options in Continue watching.** An episode has **Go to show** for its seasons and
   episodes, Play from start, Mark as watched and Remove from Continue. Films can be removed there too,
   and what you remove on Home is gone from Watch as well, until you play it again.

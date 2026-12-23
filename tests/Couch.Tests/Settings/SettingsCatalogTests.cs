@@ -97,7 +97,7 @@ public class SettingsCatalogTests
         var marked = SettingsCatalog.All.Where(d => d.Info.Workaround).Select(d => d.Name).ToArray();
         Assert.Equal(
             [nameof(CouchSettings.RefreshHdrOnReturn), nameof(CouchSettings.TvResendInputFromStandby), nameof(CouchSettings.WindowRecheckSeconds), nameof(CouchSettings.ReadXboxButton),
-             nameof(CouchSettings.QuickMenuTapAltForFocus), nameof(CouchSettings.GameEndSettleSeconds), nameof(CouchSettings.DeskAudioWaitSeconds), nameof(CouchSettings.CouchAudioSettleSeconds),
+             nameof(CouchSettings.QuickMenuTapAltForFocus), nameof(CouchSettings.QuickMenuKeepsGamePicture), nameof(CouchSettings.GameEndSettleSeconds), nameof(CouchSettings.DeskAudioWaitSeconds), nameof(CouchSettings.CouchAudioSettleSeconds),
              nameof(CouchSettings.PassthroughExclusiveForHd), nameof(CouchSettings.PassthroughFallbackToPcm), nameof(CouchSettings.SurroundSteadyDolbyDigital), nameof(CouchSettings.ShellGpuPictureMemoryMb),
              nameof(CouchSettings.RefreshMatchPauseSeconds), nameof(CouchSettings.ShellStepsAsideForGames), nameof(CouchSettings.PlayerOverlayInVideo),
              nameof(CouchSettings.PlayerVideoReadyAtFullSize), nameof(CouchSettings.PlayerPauseForQuickMenu),

@@ -145,12 +145,33 @@ public class SessionActionTests
             string cmd = Path.Combine(dir, "say it.cmd"), ps = Path.Combine(dir, "say it.ps1");
             File.WriteAllText(cmd, "@echo %MARU_EVENT%> cmd.txt\r\n@exit /b 3\r\n");
             File.WriteAllText(ps, "Set-Content ps.txt $env:MARU_EVENT\r\n");
-            var runner = new WindowsSessionActionRunner();
+            // PowerShell alone took over the real 10 seconds to start on GitHub once: what is tested here is not how fast.
+            var runner = new WindowsSessionActionRunner(limit: TimeSpan.FromMinutes(2));
             Assert.Equal("ended with 3", await runner.Run(cmd, "start"));
             Assert.Equal("ended with 0", await runner.Run(ps, "stop"));
             Assert.Equal("start", File.ReadAllText(Path.Combine(dir, "cmd.txt")).Trim());
             Assert.Equal("stop", File.ReadAllText(Path.Combine(dir, "ps.txt")).Trim());
         }
         finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public async Task The_real_runner_stops_waiting_for_a_script_that_goes_on()
+    {
+        string dir = Directory.CreateTempSubdirectory("maru action ").FullName;
+        string cmd = Path.Combine(dir, "wait.cmd"), go = Path.Combine(dir, "go"), left = Path.Combine(dir, "left");
+        File.WriteAllText(cmd, "@echo off\r\n:again\r\nif exist go goto done\r\nping -n 2 127.0.0.1 >nul\r\ngoto again\r\n:done\r\necho.> left\r\n");
+        try { Assert.Equal("is still running", await new WindowsSessionActionRunner(limit: TimeSpan.FromMilliseconds(200)).Run(cmd, "start")); }
+        finally
+        {
+            // Let it end by itself, then clear up as far as Windows allows.
+            File.WriteAllText(go, "");
+            for (int i = 0; i < 100 && !File.Exists(left); i++) await Task.Delay(100);
+            for (int i = 0; i < 50 && Directory.Exists(dir); i++)
+            {
+                try { Directory.Delete(dir, true); }
+                catch (IOException) { await Task.Delay(100); }
+            }
+        }
     }
 }

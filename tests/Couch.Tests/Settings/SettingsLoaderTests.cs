@@ -43,7 +43,7 @@ public class SettingsLoaderTests
             "RestoreDeskWhenFrontendCloses", "CouchAudioDevice",
         ];
         // Workarounds the prototype did without a switch; CLAUDE.md wants each one named.
-        string[] namedWorkarounds = ["WindowRecheckSeconds", "TvResendInputFromStandby", "QuickMenuChord", "ReadXboxButton", "QuickMenuTapAltForFocus"];
+        string[] namedWorkarounds = ["WindowRecheckSeconds", "TvResendInputFromStandby", "QuickMenuChord", "ReadXboxButton", "QuickMenuTapAltForFocus", "QuickMenuKeepsGamePicture"];
         // New settings Couch needs that the prototype did not have.
         string[] added = ["CurtainOverlapsEnter", "ShellStartsDuringSwitch", "KeepLoadingScreenReady", "DeskAudioDevice", "DeskAudioWaitSeconds", "CouchAudioSettleSeconds", "TvBrand", "TvAdbClient", "TvAdbUseSdkKey", "ShellExe", "MediaFolders", "UpdateSource", "GetTestVersions", "GameFolders", "QuickMenuChordHoldMs", "CouchChord", "Hotkey", "UseSteamStoreMetadata", "SubtitleSize", "RatingCountry", "TvAudioPassthrough",
             "UiSoundVolume", "Theme", "AccentColor", "FocusTilt", "ControllerRumble", "PadNavigationBeyondXbox", "ShellGpuPictureMemoryMb", "ShellArtworkMemoryMb", "CrashReportsKept", "ShellWarmGpuAtStart", "ShellStageRowTiles", "ShellWarmTabs", "ShellWarmPage", "KeepPostersReady", "FastControllerReading", "PadBluetoothBattery",

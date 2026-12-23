@@ -40,6 +40,8 @@ public sealed class QuickMenuHost
     private QuickMenuModel? _model;
     private QuickMenuPanel? _panel;
     private nint _previous;
+    private readonly IGameWindow? _gameWindow;
+    private Avalonia.Media.Imaging.WriteableBitmap? _picture;
 
     public QuickMenuHost(ShellHost host)
     {
@@ -56,6 +58,7 @@ public sealed class QuickMenuHost
             // The last app in front, so closing the menu never lands in Windows' app switcher.
             foreground.RememberForeground(h => _window is { } w && h == w.Handle);
             _foreground = foreground;
+            _gameWindow = new WindowsGameWindow();
             _game = new TrackedGame(new WindowsProcessWatcher(), _log);
             _log.Line($"quick menu: ready (QuickMenuTapAltForFocus = {tapAlt})");
         }
@@ -164,6 +167,7 @@ public sealed class QuickMenuHost
                 _previous = under;
             }
         }
+        KeepPicture(window, app is null && play?.IsPlaying == true);
         window.PlaceOnMainDisplay();
         window.Topmost = true;
         window.Show();
@@ -185,6 +189,80 @@ public sealed class QuickMenuHost
         AskWhatPlays("the quick menu opened");
         _musicLook ??= new DispatcherTimer(MusicLookEvery, DispatcherPriority.Background, (_, _) => AskWhatPlays(null));
         _musicLook.Start();
+    }
+
+    /// <summary>A game that minimises does so at once; one still there this long after the menu opened is shown live.</summary>
+    private static readonly TimeSpan MinimisesWithin = TimeSpan.FromMilliseconds(700);
+    /// <summary>The picture stays this long after the game's window is back, so it has drawn, and never longer than PictureAtMost.</summary>
+    private static readonly TimeSpan DrawnAfter = TimeSpan.FromMilliseconds(400), PictureAtMost = TimeSpan.FromSeconds(3);
+
+    /// <summary>Takes what the game shows, before the menu's window takes the focus, and puts it behind the menu (QuickMenuKeepsGamePicture).</summary>
+    private void KeepPicture(QuickMenuWindow window, bool overGame)
+    {
+        // Opened again while the last picture still stands: that is the game's picture.
+        if (_picture is not null && overGame) { LookAtGame(window); return; }
+        DropPicture();
+        if (!overGame || _gameWindow is null || _previous == 0 || _previous == MainHandle) return;
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            if (!global::Couch.Shell.Pages.Settings.SettingsRoutes.For(_host).Store.Load().QuickMenuKeepsGamePicture) return;
+            if (_gameWindow.Take(_previous) is not { } shot) { _log.Line("quick menu: no picture of the game taken (not over the whole screen, or Windows refused)"); return; }
+            double taken = took.Elapsed.TotalMilliseconds;
+            if (shot.Blank) { _log.Line("quick menu: the picture of the game came out black; not shown"); return; }
+            var bitmap = new Avalonia.Media.Imaging.WriteableBitmap(new Avalonia.PixelSize(shot.Width, shot.Height), new Avalonia.Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
+            using (var to = bitmap.Lock())
+                for (int y = 0; y < shot.Height; y++)
+                    System.Runtime.InteropServices.Marshal.Copy(shot.Pixels, y * shot.Width * 4, to.Address + y * to.RowBytes, shot.Width * 4);
+            _picture = bitmap;
+            window.Behind = bitmap;
+            _log.Line($"quick menu: the game's picture ({shot.Width} x {shot.Height}) is behind the menu, taken in {taken:0} ms, ready in {took.Elapsed.TotalMilliseconds:0} ms (QuickMenuKeepsGamePicture)");
+            LookAtGame(window);
+        }
+        catch (Exception ex)
+        {
+            DropPicture();
+            _log.Warn("quick menu: no picture of the game: " + ex.Message);
+        }
+    }
+
+    /// <summary>A game that has not minimised is shown itself, behind the see-through menu.</summary>
+    private void LookAtGame(QuickMenuWindow window)
+    {
+        nint game = _previous;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (!IsOpen || _picture is null || _previous != game || _gameWindow is null) return;
+            if (_gameWindow.Minimised(game)) { _log.Line("quick menu: the game has minimised; its picture stays behind the menu"); return; }
+            _log.Line("quick menu: the game is still on screen; its picture is taken away");
+            DropPicture();
+        }, MinimisesWithin);
+    }
+
+    private void DropPicture()
+    {
+        if (_window is not null) _window.Behind = null;
+        _picture?.Dispose();
+        _picture = null;
+    }
+
+    /// <summary>Hides the menu's window; with the game's picture in it, only once the game is back on screen (or gone).</summary>
+    private void HideWhenGameIsBack()
+    {
+        _leaving = null;
+        if (_picture is null || _gameWindow is null || _foreground is null) { HideWindow(); return; }
+        nint game = _previous;
+        var since = System.Diagnostics.Stopwatch.StartNew();
+        TimeSpan? back = null;
+        _leaving = DispatcherTimer.Run(() =>
+        {
+            bool there = _foreground.Exists(game);
+            if (there && back is null && !_gameWindow.Minimised(game) && _foreground.Foreground() == game) back = since.Elapsed;
+            if (there && since.Elapsed < PictureAtMost && (back is null || since.Elapsed - back < DrawnAfter)) return true;
+            _log.Line($"quick menu: the game's picture is taken away {since.ElapsedMilliseconds} ms after the menu went ({(!there ? "the game's window has gone" : back is null ? "the game did not come back in time" : "the game is back")})");
+            HideWindow();
+            return false;
+        }, TimeSpan.FromMilliseconds(30));
     }
 
     /// <summary>How many times an open menu takes the front back from Maru's main window: enough for a game that minimizes, never a tug of war.</summary>
@@ -400,7 +478,7 @@ public sealed class QuickMenuHost
         {
             Design.Controls.SidePanelMotion.Out(going);
             _leaving?.Dispose();
-            _leaving = Design.MotionEnd.Then(going, Design.CouchMotion.CloseTime, () => going.Opacity <= 0, HideWindow);
+            _leaving = Design.MotionEnd.Then(going, Design.CouchMotion.CloseTime, () => going.Opacity <= 0, HideWhenGameIsBack);
         }
         else HideWindow();
         Closed?.Invoke();
@@ -432,6 +510,7 @@ public sealed class QuickMenuHost
         _window.Topmost = false;
         _window.Hide();
         _window.ClearPanel();
+        DropPicture();
     }
 
     private QuickMenuWindow Window()

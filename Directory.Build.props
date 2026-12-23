@@ -4,7 +4,7 @@
     libraries) and the installer (scripts/package.ps1 reads it from here) use this number.
   -->
   <PropertyGroup>
-    <Version>1.0.5-beta.6</Version>
+    <Version>1.0.5-beta.7</Version>
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
   </PropertyGroup>
 
