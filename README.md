@@ -10,7 +10,7 @@ controller and the TV wakes, changes to your PC and opens your games, films and 
 
 [![Download Maru for Windows](https://img.shields.io/badge/Download-Maru%20for%20Windows-b8732f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Koreyun/Maru/releases/latest/download/MaruApp-win-Setup.exe)
 
-Free and open source · Windows 10 and 11 · [All releases](https://github.com/Koreyun/Maru/releases)
+Free and open source · Windows 10 and 11 · [Website](https://koreyun.github.io/Maru/) · [All releases](https://github.com/Koreyun/Maru/releases)
 
 [![See Maru in action](docs/images/trailer.webp)](https://youtu.be/cMOWz3ScYYc)
 
