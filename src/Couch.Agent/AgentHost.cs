@@ -73,6 +73,7 @@ public sealed class AgentHost
             Flashes = new global::Couch.Platform.Windows.Quiet.WindowsTaskbarFlashes(),
             AutoHdr = new global::Couch.Platform.Windows.Quiet.WindowsAutoHdr(),
             Power = new global::Couch.Platform.Windows.Quiet.WindowsPower(),
+            ScreenAwake = new global::Couch.Platform.Windows.Quiet.WindowsScreenAwake(),
             // The TV's volume keys: DryRun.TvVolume unless --live, so a dry run never presses them.
             DesktopIcons = new WindowsDesktopIcons(),
             PictureAnswer = new WindowsPictureAnswer(() => Controllers()),

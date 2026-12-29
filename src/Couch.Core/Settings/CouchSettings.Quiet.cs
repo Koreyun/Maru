@@ -45,6 +45,13 @@ public sealed partial class CouchSettings
     public bool StopTaskbarFlashesInCouchMode { get; init; } = true;
 
     /// <summary>
+    /// Couch mode keeps Windows from turning the TV's signal off after its own "turn off the screen
+    /// after" time (IScreenAwake). Off: Windows' time counts on the couch as at the desk.
+    /// </summary>
+    [SettingInfo(SettingGroup.PictureAndTv, "Keep the TV's signal on", "While you are on the TV, Windows does not turn the picture off after a few minutes without a press, for example in a paused app. Some TVs do not come back from that. Your desk screens still turn off as usual.", Tier = SettingTier.More)]
+    public bool KeepTvSignalInCouchMode { get; init; } = true;
+
+    /// <summary>
     /// Workaround, off unless switched on: couch mode turns Windows' Auto HDR on (Settings, Display, HDR) and puts the
     /// person's own setting back on leaving. With Auto HDR off, a full-screen SDR game on the TV in
     /// HDR froze an LG OLED outright, remote and all, until it was unplugged (docs/LESSONS.md,

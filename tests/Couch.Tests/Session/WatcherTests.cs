@@ -17,6 +17,35 @@ public class WatcherTests : SessionTestBase
     }
 
     [Fact]
+    public void Windows_leaves_the_TV_on_during_couch_mode_and_not_at_the_desk()
+    {
+        // 2026-12-29: a paused YouTube, and Windows' own 10 minutes turned the TV's signal off.
+        var (session, watcher) = InCouch();
+        Assert.True(W.ScreenAwake.Held);
+
+        session.Leave(closeFrontend: true);
+        watcher.Step();
+        Assert.False(W.ScreenAwake.Held);
+    }
+
+    [Fact]
+    public void With_KeepTvSignalInCouchMode_off_Windows_keeps_its_own_time()
+    {
+        W.Settings = TestPc.After(new CouchSettings { KeepTvSignalInCouchMode = false });
+        InCouch();
+        Assert.False(W.ScreenAwake.Held);
+    }
+
+    [Fact]
+    public void Windows_refusing_to_leave_the_screen_on_does_not_stop_the_watcher()
+    {
+        W.ScreenAwake.Throws = true;
+        InCouch();
+        Assert.True(State.Couch);
+        Assert.Single(W.LogLines(), l => l.Contains("screen-off time could not be changed"));
+    }
+
+    [Fact]
     public void Keyboard_use_inside_the_grace_period_does_not_leave()
     {
         var (_, watcher) = InCouch();

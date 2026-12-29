@@ -207,6 +207,7 @@ public sealed class DisplaySwitcher(
                 clock.Sleep(TimeSpan.FromMilliseconds(1000));
             }
             log.Line($"display: one-step switch to the TV -> result {r} after {tries} tries (0 = ok)");
+            _refused = r != 0;
             if (r != 0) return false;
             return WaitDisplay(() => Primary(Tv) && !DeskActive(false), 6);
         }
@@ -221,9 +222,20 @@ public sealed class DisplaySwitcher(
     /// </summary>
     public bool TvMissing { get; private set; }
 
+    /// <summary>Windows gave an error for every try at the TV-only arrangement in this <see cref="SetCouchDisplay"/>.</summary>
+    private bool _refused;
+
+    /// <summary>
+    /// Windows refused the TV and now lists no screen in use at all. That report is never "trusted"
+    /// (nothing is on, yet Windows still counts the desk's screens), so the step-by-step way went on
+    /// blind and couch mode opened with every screen dark (2026-12-29, result 31).
+    /// </summary>
+    private bool RefusedAndDark() => _refused && !WaitDisplay(() => Report().ActiveCount > 0, 2);
+
     public void SetCouchDisplay(CouchState s)
     {
         TvMissing = false;
+        _refused = false;
         _tvBy = clock.UtcNow.AddSeconds(settings.TvWaitSeconds);
         _toldWaiting = false;
         string mode = settings.CouchDisplay;
@@ -256,6 +268,13 @@ public sealed class DisplaySwitcher(
             }
 
             MmtUntil($"/enable {Tv}", () => Active(Tv), 6, "TV on");
+            if (RefusedAndDark())
+            {
+                log.Line("display: Windows refused the TV and no screen is on; the TV counts as missing");
+                WriteState("couch (refused)");
+                TvMissing = displays is not DryRun.Displays;
+                return;
+            }
             if (Trusted() && !Active(Tv) && files.FileExists(paths.TvOnlyLayout))
             {
                 log.Line("display: loading the saved TV-only layout instead");

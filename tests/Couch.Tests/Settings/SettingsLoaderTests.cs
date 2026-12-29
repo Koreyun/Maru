@@ -66,7 +66,7 @@ public class SettingsLoaderTests
         // The TV matched to the film (CouchSettings.Display.cs, P8).
         string[] display = ["MatchRefreshRate", "RefreshMatchAllowMultiples", "RefreshMatchPauseSeconds", "RefreshMatchWhitelist", "CouchTvRateForFilms"];
         // A quiet couch and the power menu (CouchSettings.Quiet.cs).
-        string[] quiet = ["DoNotDisturbInCouchMode", "DoNotDisturbApplyLive", "HoldUpdateRestartsInCouchMode", "UpdateHoldHours", "StopTaskbarFlashesInCouchMode", "AutoHdrInCouchMode", "SleepTimerOffAction", "PowerTvOffWaitSeconds"];
+        string[] quiet = ["DoNotDisturbInCouchMode", "DoNotDisturbApplyLive", "HoldUpdateRestartsInCouchMode", "UpdateHoldHours", "StopTaskbarFlashesInCouchMode", "KeepTvSignalInCouchMode", "AutoHdrInCouchMode", "SleepTimerOffAction", "PowerTvOffWaitSeconds"];
         // The screensaver (CouchSettings.ArtMode.cs).
         string[] artMode = ["ScreensaverMinutes", "ScreensaverDimMinutes", "ScreensaverDimPercent", "ScreensaverTvOffMinutes"];
         // Web apps and mouse mode (CouchSettings.WebApps.cs).

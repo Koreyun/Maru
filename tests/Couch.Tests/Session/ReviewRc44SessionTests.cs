@@ -154,6 +154,46 @@ public class ReviewRc44SessionTests : SessionTestBase
         Assert.Equal("desk", W.Displays.Arrangement);
     }
 
+    [Fact]
+    public void When_Windows_refuses_the_TV_and_every_screen_goes_dark_the_desk_comes_back()
+    {
+        // 2026-12-29: result 31 six times, no screen in use, Windows still counting two. Couch mode
+        // went on with every screen dark.
+        HaveTvSnapshotFromThisBoot();
+        var dark = new RefusesTheTv(W.Displays);
+        var session = W.Session(W.Ports with { Displays = dark });
+
+        Assert.False(session.Enter());
+
+        Assert.False(dark.Dark);
+        Assert.Equal("desk", W.Displays.Arrangement);
+        Assert.False(State.Couch);
+        Assert.False(State.Entering);
+        Assert.Equal(1, W.Desktop.MinAnimate);
+        Assert.Equal(FakeAudio.DeskSpeakers, W.Audio.Default);
+        Assert.DoesNotContain(W.Steps.Runs, a => a.StartsWith("/disable") || a.StartsWith("/SetPrimary"));
+        Assert.Contains(W.LogLines(), l => l.Contains("Windows refused the TV and no screen is on"));
+    }
+
+    /// <summary>Error 31 for the TV-only arrangement, which leaves no screen in use; the desk's own still works.</summary>
+    private sealed class RefusesTheTv(FakeDisplays inner) : IDisplays
+    {
+        public bool Dark { get; private set; }
+        public Couch.Core.Displays.DisplayReport Read()
+        {
+            var r = inner.Read();
+            return Dark ? r with { Monitors = r.Monitors.Select(m => m with { Active = false, Primary = false }).ToList() } : r;
+        }
+        public byte[]? Snapshot() => inner.Snapshot();
+        public int Restore(byte[] snapshot)
+        {
+            Dark = System.Text.Encoding.ASCII.GetString(snapshot).Trim() == "tv";
+            return Dark ? 31 : inner.Restore(snapshot);
+        }
+        public uint CurrentTopology() => inner.CurrentTopology();
+        public int SetTopology(uint preset) => inner.SetTopology(preset);
+    }
+
     /// <summary>Windows' screen report that does not agree with its own screen count.</summary>
     private sealed class UntrustedDisplays(FakeDisplays inner) : IDisplays
     {

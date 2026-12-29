@@ -1,21 +1,27 @@
 # Changes
 
-## 1.0.5-beta.9: test version, small fixes on the couch
+## 1.0.5-beta.10: test version, small fixes on the couch
 
 This is a **test version**: it is out early and has not been tried on many TVs yet. Prefer the
 steadier one? Take [the latest regular version](https://github.com/Koreyun/Maru/releases/latest).
 
-**Not tried on a TV yet:** what is new since the last test version was tried on a desk monitor, with
-pretend games. Nobody has used it on a real TV or with a real controller.
+**Not tried on a TV yet:** what is new since the last test version passed Maru's own tests, but
+nobody has used it on a real TV yet.
 
 **New since the last test version**
+
+- **The TV's picture stays on while you are on the TV.** Windows turns screens off after a few minutes
+  without a press, also in a paused app on the TV, and some TVs did not come back from that. Maru now
+  holds that off until you are back at the desk. A paused app therefore stays on the screen; if you
+  prefer the old way, switch off Settings, Picture and TV, More options, **Keep the TV's signal on**.
+- **No more dark screens when Windows refuses the TV.** Maru went on as if the TV were there, with
+  nothing on any screen. It now puts your desk back.
+
+**New in 1.0.5**
 
 - **Your desk's sound comes back right away.** With a monitor of the same make as your TV, Maru could take
   the monitor's own sound for the TV's. Leaving the TV then waited 10 seconds for an older sound device,
   and left the choice to Windows.
-
-**New in 1.0.5**
-
 - **Leaving the TV no longer gets stuck on another program.** If a program on your desk had stopped
   responding, Maru waited for it without end while putting your windows back, with its loading screen
   over the desk. It now passes over that program's window and puts everything else back.

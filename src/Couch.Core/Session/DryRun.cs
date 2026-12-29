@@ -31,6 +31,7 @@ public static class DryRun
         Flashes = new Flashes(real.Flashes, log),
         AutoHdr = new AutoHdr(real.AutoHdr, log),
         Power = new Power(log),
+        ScreenAwake = new ScreenAwake(log),
         TvVolume = new TvVolume(log),
         DesktopIcons = new DesktopIcons(real.DesktopIcons, log),
         // Nothing was switched, so there is nothing to ask about.
@@ -178,6 +179,11 @@ public static class DryRun
         public void Watch(Action<FlashSeen> flashed) => real.Watch(flashed);
         public void Unwatch() => real.Unwatch();
         public bool StopFlash(nint window) { Would(log, $"stop the taskbar flash of window {window}"); return true; }
+    }
+
+    public sealed class ScreenAwake(ILogger log) : IScreenAwake
+    {
+        public void Hold(bool on) => Would(log, on ? "keep Windows from turning the screens off" : "let Windows turn the screens off again");
     }
 
     /// <summary>The PC never sleeps, shuts down or restarts in a dry run.</summary>

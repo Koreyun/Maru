@@ -112,6 +112,33 @@ public sealed class ControllerWatcher
 
     public void Run(CancellationToken stop)
     {
+        try { Loop(stop); }
+        finally { KeepScreenOn(false); }
+    }
+
+    private bool _keptOn;
+
+    /// <summary>
+    /// Couch mode: Windows does not turn the TV's signal off. After 10 minutes of a paused YouTube it
+    /// did (2026-12-29); on waking, the desk's monitors came on instead of the TV, and Windows refused
+    /// the TV from then on. Maru's screensaver dims, and turns the TV off, by its own settings.
+    /// </summary>
+    private void KeepScreenOn(bool couch)
+    {
+        bool on = couch && _s.KeepTvSignalInCouchMode;
+        if (on == _keptOn) return;
+        _keptOn = on; // said once, also when Windows refuses
+        try
+        {
+            _p.ScreenAwake.Hold(on);
+            _log.Line(on ? "watch: couch mode: Windows is asked not to turn the screen off (KeepTvSignalInCouchMode)"
+                : "watch: Windows may turn the screens off again");
+        }
+        catch (Exception ex) { _log.Warn("watch: Windows' screen-off time could not be changed: " + ex.Message); }
+    }
+
+    private void Loop(CancellationToken stop)
+    {
         while (!stop.IsCancellationRequested)
         {
             try
@@ -183,6 +210,7 @@ public sealed class ControllerWatcher
         if (couch && (!_wasCouch || state.CouchSinceTicks != _couchSince)) { _frontendSeen = false; _missing = 0; }
         _couchSince = state.CouchSinceTicks;
         _wasCouch = couch;
+        KeepScreenOn(couch);
 
         if (!couch)
         {

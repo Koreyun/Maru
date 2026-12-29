@@ -85,6 +85,16 @@ public interface ITaskbarFlashes
     bool StopFlash(nint window);
 }
 
+/// <summary>
+/// Windows' own "turn off the screen after": held off while couch mode runs. Windows counts the
+/// keyboard, the mouse and playing video, not a paused app watched from the couch.
+/// </summary>
+public interface IScreenAwake
+{
+    /// <summary>Asks Windows to leave the screens on, or takes that back. Windows drops it by itself when the process ends.</summary>
+    void Hold(bool on);
+}
+
 /// <summary>The PC's power. Every call goes through DryRun unless the agent runs --live.</summary>
 public interface IPower
 {
@@ -99,7 +109,7 @@ public interface IPower
 }
 
 /// <summary>Nothing to read or change (screenshots, setup's rehearsal, a session not wired with the real ones).</summary>
-public sealed class NoQuiet : IDoNotDisturb, IUpdateRestarts, ITaskbarFlashes, IPower, IAutoHdr
+public sealed class NoQuiet : IDoNotDisturb, IUpdateRestarts, ITaskbarFlashes, IPower, IAutoHdr, IScreenAwake
 {
     public static readonly NoQuiet Instance = new();
 
@@ -118,6 +128,8 @@ public sealed class NoQuiet : IDoNotDisturb, IUpdateRestarts, ITaskbarFlashes, I
     public void Watch(Action<FlashSeen> flashed) { }
     public void Unwatch() { }
     public bool StopFlash(nint window) => false;
+
+    void IScreenAwake.Hold(bool on) { }
 
     public void Sleep() => throw new NotSupportedException("power is not available here");
     public void ShutDown() => throw new NotSupportedException("power is not available here");

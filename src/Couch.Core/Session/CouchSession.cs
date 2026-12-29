@@ -44,6 +44,10 @@ public sealed record SessionPorts(
     /// <summary>Windows' Auto HDR (CouchQuiet). None unless the agent wires the real one.</summary>
     public IAutoHdr AutoHdr { get; init; } = NoQuiet.Instance;
 
+    /// <summary>Windows' screen-off time, held off in couch mode (ControllerWatcher). None unless the
+    /// agent wires the real one.</summary>
+    public IScreenAwake ScreenAwake { get; init; } = NoQuiet.Instance;
+
     /// <summary>Sleep, shut down and restart (Couch.Core.Power.PowerControl). None unless the agent
     /// wires the real one.</summary>
     public IPower Power { get; init; } = NoQuiet.Instance;

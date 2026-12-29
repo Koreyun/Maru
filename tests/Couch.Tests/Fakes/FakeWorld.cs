@@ -48,6 +48,7 @@ public sealed class FakeWorld
         DoNotDisturb = new FakeDoNotDisturb(this);
         UpdateRestarts = new FakeUpdateRestarts(this);
         Flashes = new FakeFlashes(this);
+        ScreenAwake = new FakeScreenAwake();
         AutoHdr = new FakeAutoHdr(this);
         Power = new FakePower(this);
         Icons = new FakeDesktopIcons(this);
@@ -74,6 +75,7 @@ public sealed class FakeWorld
     public FakeDoNotDisturb DoNotDisturb { get; }
     public FakeUpdateRestarts UpdateRestarts { get; }
     public FakeFlashes Flashes { get; }
+    public FakeScreenAwake ScreenAwake { get; }
     public FakeAutoHdr AutoHdr { get; }
     public FakePower Power { get; }
     public FakeDesktopIcons Icons { get; }
@@ -85,7 +87,7 @@ public sealed class FakeWorld
     public SessionFiles Paths { get; }
     public JsonStateStore State { get; }
 
-    public SessionPorts Ports => new(Displays, Steps, Hdr, Audio, Tv, Controller, Idle, Desktop, Frontend, Curtain, Clock, Lock, Files) { DisplayModes = Modes, DoNotDisturb = DoNotDisturb, UpdateRestarts = UpdateRestarts, Flashes = Flashes, Power = Power, AutoHdr = AutoHdr, DesktopIcons = Icons, PictureAnswer = Answer };
+    public SessionPorts Ports => new(Displays, Steps, Hdr, Audio, Tv, Controller, Idle, Desktop, Frontend, Curtain, Clock, Lock, Files) { DisplayModes = Modes, DoNotDisturb = DoNotDisturb, UpdateRestarts = UpdateRestarts, Flashes = Flashes, ScreenAwake = ScreenAwake, Power = Power, AutoHdr = AutoHdr, DesktopIcons = Icons, PictureAnswer = Answer };
 
     public CouchSession Session(SessionPorts? ports = null) => new(Settings, ports ?? Ports, Paths, State, Log);
 
@@ -552,6 +554,18 @@ public sealed class FakeFlashes(FakeWorld w) : ITaskbarFlashes
 
     /// <summary>A window starts flashing (nothing happens when nobody watches, as with the real hook).</summary>
     public void Flash(nint window, string describe = "Discord") => _handler?.Invoke(new FlashSeen(window, describe));
+}
+
+/// <summary>Whether Windows is asked to leave the screens on.</summary>
+public sealed class FakeScreenAwake : IScreenAwake
+{
+    public bool Held { get; private set; }
+    public bool Throws { get; set; }
+    public void Hold(bool on)
+    {
+        if (Throws) throw new System.ComponentModel.Win32Exception(5, "Access is denied");
+        Held = on;
+    }
 }
 
 /// <summary>The PC's power: recorded, never real.</summary>
